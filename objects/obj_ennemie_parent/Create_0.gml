@@ -1,0 +1,71 @@
+// --- INFORMATIONS POUR LE COMBAT (À PASSER À LA NOUVELLE SALLE) ---
+mob_type = "obj_mob_parent";  // Type spécifique pour le setup de l'ennemi dans la salle de combat
+max_hp = 50;                // Points de vie max (pour configurer le combat)
+combat_difficulty = 1;      // Niveau de difficulté ou force
+
+peut_jouer = false;
+//stats
+hp = 50;
+max_hp = 50;
+attack = 5;
+defense = 5;
+vitesse = 2;
+niveau = 1;
+
+// --- STATISTIQUES ET PARAMÈTRES DU MONDE RÉEL ---
+speed_base = 1.5;         // Vitesse de déplacement du mob (pixels par frame)
+target = noone;           // Cible actuelle (sera obj_maman ou obj_enfant)
+
+// --- ÉTAT DU MOB ---
+state = "IDLE";           // État initial : "IDLE" (immobile)
+
+_controllerTactique = instance_find(objCombat_tactical, 0);
+array_push(_controllerTactique._ennemies_array, self)
+
+menu_interaction_maman = instance_find(obj_menu_maman_chien, 0);
+actionner = false;
+
+hit_from = 60;
+
+cooldown_hit = 60;
+timer_hit = 0;
+poid = 0.8;
+
+list_hitbox= []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun)
+array_push(list_hitbox, [1, 0, 0, 1, 1, 5, 10, 8, 30]);
+
+// PATHFINDING SETUP
+cell_size = 32;
+grid_width = room_width div cell_size;
+grid_height = room_height div cell_size;
+
+grid = mp_grid_create(0, 0, grid_width, grid_height, cell_size, cell_size);
+
+// Ajouter tous les obstacles
+obj_collision = grab;
+mp_grid_add_instances(grid, obj_collision, false);
+
+// Créer le path
+path = path_add();
+following_path = false;
+
+hit_timer = 0;
+target_last_x = 0;
+target_last_y = 0;
+
+roomSpeedDefault = room_speed;
+image_index_precedent = image_index;
+
+//SPRITE
+sprite_attack_down = obj_test_ennemie_attack;
+sprite_attack_down_right = obj_test_ennemie_attack;
+sprite_attack_up = obj_test_ennemie_attack;
+sprite_attack_up_right = obj_test_ennemie_attack;
+sprite_attack_right = obj_test_ennemie_attack;
+
+sprite_initial = testPnj;
+sprite_run_right = testPerso;
+sprite_run_up = OmbreMaman;
+sprite_run_up_right = OmbreMaman;
+sprite_run_down = testPersoM
+sprite_run_down_right = testPersoM
