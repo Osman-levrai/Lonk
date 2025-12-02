@@ -49,7 +49,6 @@ if (peut_jouer) {
         case "CHASE":
 			// On récupère la direction du path
 		    dir = direction;
-			show_debug_message(dir);
 
 		    // Le path ne donne rien si idle → fallback à sprite_initial
 		    if (dir == 0) {

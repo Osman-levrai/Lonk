@@ -1,13 +1,21 @@
 visible = false;
-shield_timer = 0;
+
 shield_duration = 120;
+shield_timer = shield_duration;
 player = obj_enfant_irreel;
 
+casser = false;
 
 function activer_shield(){
-	shield_timer = shield_duration;
-	visible = true;
-	player.state = "SHIELD";
-	player.vitesse =0;
+	if(!casser){
+		visible = true;
+		player.state = "SHIELD";
+		player.vitesse =0;
+	}
+}
+function desactiver_shield(){
+	visible = false;
+	player.state = "IDLE";
+	player.vitesse = player.vitesse_max;
 
 }
