@@ -1,0 +1,84 @@
+// Inherit the parent event
+event_inherited();
+actuel = false;
+mere = obj_maman_irreel;
+change = ord("S");
+attraper = ord("E");
+maman_moov = ord("T");
+switchKey = ord("F");
+shield = ord("R");
+mode_tactical = keyboard_check_pressed(ord("X"));
+tirage = ord(" ");
+pause = false;
+
+//changement de personnage mode
+switch_mode = false;
+attrape = false;
+DefaultRoomSpeed =room_speed;
+
+distanceMax = 250;
+distanceTirage = 50; //Distance ou l'on peut tirer en plus l'elastic pour mécanique de gameplay
+
+
+// Apparence du lien
+lien_couleur = c_white;  // tu peux changer la couleur
+lien_epaisseur = 2;
+
+// Variables de Ressort/Tirage
+rigidite = 0.05;    // Votre rigidité de base
+puissanceRessort = 20; // Facteur multiplicateur pour le jet (à ajuster)
+entrain_tirer = false; // Pour savoir si on est en train de tirer
+tirage_relache = false; // Pour signaler le relâchement
+distanceTirage_actuelle = 0; // Distance ajoutée au maximum actuel (commence à 0)
+vitesseTirage = 0.5;         // Vitesse à laquelle cette distance augmente (à ajuster)
+vitesse = 3;
+vitesse_max = 3;
+vx = 0;
+vy = 0;
+
+dash_speed = 10;           // Vitesse maximale du dash
+dash_time = 8;             // Durée en frames (≈0.13s à 60fps)
+dash_cooldown = 30;        // Temps avant de pouvoir redasher
+dash_timer = 0;
+dash_cooldown_timer = 0;
+is_dashing = false;
+
+attack_range = 40;      // portée de l'attaque (pixels)
+attack_damage = 10;     // dégâts
+attack_cooldown = 30;   // durée entre deux attaques (en frames)
+attack_timer = 0;       // timer de recharge
+
+last_dir_angle = 0; // angle sauvegardé de la dernière direction
+attack_distance = 20; // distance constante de création de la hitbox
+
+//Ombre durant le switch
+record = false;
+play = true;
+vx = 0;
+vy = 0;
+ombre = instance_find(ombreM, 1);
+temps_record_max = 200; // Durée max de l'enregistrement (en steps/frames)
+temps_ecoule = 0;      // Compteur d'étapes
+// Nouvelle liste pour stocker les DIRECTIONS de mouvement (au lieu des coordonnées)
+mouvements_enregistres = ds_list_create();
+irections_enregistrees = ds_list_create();
+function initier_ombre(){
+	ombre.x = x;
+	ombre.y = y;
+}
+state = "IDLE";
+play_step_counter = 0;
+speedOmbre= vitesse_max*4;
+
+x_attack = 0;
+y_attack = 0;
+
+shield_obj = instance_find(obj_shield, 0);
+sprite_inital = sprite_index;
+list_hitbox_attack= []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hitstun)
+array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 50, 10, 8, 15]);
+
+cooldown_speed_switch = 20;
+cooldown_speed_switch_timer = cooldown_speed_switch;
+
+historique_option = [];
