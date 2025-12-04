@@ -1,4 +1,4 @@
-show_debug_message(shield_timer);
+
 if(visible){
 	if(shield_timer <0 || !keyboard_check(player.shield)){
 		player.state = "IDLE";

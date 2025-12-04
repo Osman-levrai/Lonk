@@ -11,7 +11,7 @@ state = "IDLE";           // État initial : "IDLE" (immobile)
 
 combat_room_to_go = tactical; // La salle de combat que vous avez créée (doit exister)
 
-mob = obj_ennemie_parent;
+mob = obj_ennemie_TestD1;
 
 mob2 = obj_ennemie_parent;
 

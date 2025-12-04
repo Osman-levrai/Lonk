@@ -56,6 +56,9 @@ target_last_y = 0;
 roomSpeedDefault = room_speed;
 image_index_precedent = image_index;
 
+
+archetype = "NORMAL";
+
 //SPRITE
 sprite_attack_down = obj_test_ennemie_attack;
 sprite_attack_down_right = obj_test_ennemie_attack;
@@ -69,3 +72,10 @@ sprite_run_up = OmbreMaman;
 sprite_run_up_right = OmbreMaman;
 sprite_run_down = testPersoM
 sprite_run_down_right = testPersoM
+
+function on_shield_knockback(knockback){
+	return knockback;
+}
+function on_shield_lag(lag){
+	return lag;
+}
