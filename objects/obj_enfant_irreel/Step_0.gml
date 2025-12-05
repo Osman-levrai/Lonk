@@ -7,7 +7,7 @@ event_inherited();
 	
 	var _keydown = keyboard_check(vk_down);
 	
-	var keyShield = keyboard_check(shield);
+	var keyShield = keyboard_check_pressed(shield);
 	var keySwitch = keyboard_check(switchKey);
 	var dx = mere.x - x;
 	var dy = mere.y - y;
@@ -175,7 +175,10 @@ if(actuel){
 	}
 	if(keyShield){
 		shield_obj.activer_shield();
-		array_push(historique_option, state);
+		if(shield_obj.visible){
+			array_push(historique_option, state);
+		}
+		
 	}
 	if(state ==  "ATTACK"){
 		 // === Création de la hitbox ==

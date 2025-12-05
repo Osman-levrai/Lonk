@@ -80,7 +80,7 @@ function on_shield_lag(lag){
 	return lag;
 }
 
-spacing = 20; // Zone ou l'ennemie est à l'aise
+spacing = 100; // Zone ou l'ennemie est à l'aise
 
 point_attack = 0;
 point_defense = 2;
@@ -88,3 +88,5 @@ point_dodge = 2;
 point_nothing = 0;
 point_dash_back = 1;
 point_dash_in = 0;
+point_fuir = 2;
+point_grab = 1;

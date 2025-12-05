@@ -74,6 +74,7 @@
     {"id":{"name":"scr_move_with_collision","path":"scripts/scr_move_with_collision/scr_move_with_collision.yy",},},
     {"id":{"name":"scr_obj_tp_obj","path":"scripts/scr_obj_tp_obj/scr_obj_tp_obj.yy",},},
     {"id":{"name":"scr_pause_tactical","path":"scripts/scr_pause_tactical/scr_pause_tactical.yy",},},
+    {"id":{"name":"scr_point_ennemie_defensive","path":"scripts/scr_point_ennemie_defensive/scr_point_ennemie_defensive.yy",},},
     {"id":{"name":"scr_point_ennemie_lv1","path":"scripts/scr_point_ennemie_lv1/scr_point_ennemie_lv1.yy",},},
     {"id":{"name":"scr_start_combat","path":"scripts/scr_start_combat/scr_start_combat.yy",},},
     {"id":{"name":"scr_start_tactical","path":"scripts/scr_start_tactical/scr_start_tactical.yy",},},
