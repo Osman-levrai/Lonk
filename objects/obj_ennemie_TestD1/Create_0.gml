@@ -73,6 +73,8 @@ sprite_run_up_right = spr_ennemie_testD1_up;
 sprite_run_down = sprite_index;
 sprite_run_down_right = sprite_index;
 
+sprite_get_hit = sprite_index;
+
 function on_shield_knockback(knockback){
 	return knockback;
 }
@@ -90,3 +92,7 @@ point_dash_back = 1;
 point_dash_in = 0;
 point_fuir = 2;
 point_grab = 1;
+
+
+shield = instance_create_layer(0, 0, "Instances_1", obj_shield_ennemie);
+shield.ennemie = self;

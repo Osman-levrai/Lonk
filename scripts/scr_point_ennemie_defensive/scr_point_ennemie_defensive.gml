@@ -108,22 +108,28 @@ function scr_point_ennemie_defensive(){
     array_sort(choices, function(a,b){
         return b[1] - a[1];
     });
-	show_debug_message(choices[0][0]);
+	show_debug_message(choices);
     /// ---------------------------------------------------
     /// 5 — Boucle aléatoire en cascade
     /// ---------------------------------------------------
     for (var i = 0; i < array_length(choices)-1; i++){
         
-        var score1 = choices[i][1];
+        var score1 = choices[0][1];
         var score2 = choices[i+1][1];
         var diff = score1 - score2;
 
         // Si égalité → aucun aléatoire → choisir le suivant directement
         if (diff <= 0){
-            continue; 
+            if (random(1) >= 1/2){
+				return choices[i][0];
+			} else{
+				return choices[i+1][0];
+			}
         }
 
-        var proba = 1 / diff;
+        var proba = 1 / (diff*2);
+		show_debug_message(proba);
+		show_debug_message(random(1));
 
         if (random(1) >= proba){
             // On garde ce choix

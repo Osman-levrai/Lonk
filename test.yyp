@@ -14,6 +14,7 @@
     {"$GMFolder":"","%Name":"Object","folderPath":"folders/Object.yy","name":"Object","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Ennemie_overworld","folderPath":"folders/Object/Ennemie_overworld.yy","name":"Ennemie_overworld","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Ennemie_tactical","folderPath":"folders/Object/Ennemie_tactical.yy","name":"Ennemie_tactical","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"mecanique","folderPath":"folders/Object/Ennemie_tactical/mecanique.yy","name":"mecanique","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"HUD","folderPath":"folders/Object/HUD.yy","name":"HUD","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"rpg_tactical","folderPath":"folders/Object/HUD/rpg_tactical.yy","name":"rpg_tactical","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"joueur","folderPath":"folders/Object/joueur.yy","name":"joueur","resourceType":"GMFolder","resourceVersion":"2.0",},
@@ -34,7 +35,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.1.210",
+    "IDEVersion":"2024.14.0.207",
   },
   "name":"test",
   "resources":[
@@ -58,6 +59,7 @@
     {"id":{"name":"obj_menu_tactical_mode","path":"objects/obj_menu_tactical_mode/obj_menu_tactical_mode.yy",},},
     {"id":{"name":"obj_menu_tactical","path":"objects/obj_menu_tactical/obj_menu_tactical.yy",},},
     {"id":{"name":"obj_mob_parent","path":"objects/obj_mob_parent/obj_mob_parent.yy",},},
+    {"id":{"name":"obj_shield_ennemie","path":"objects/obj_shield_ennemie/obj_shield_ennemie.yy",},},
     {"id":{"name":"obj_shield","path":"objects/obj_shield/obj_shield.yy",},},
     {"id":{"name":"objCombat_tactical","path":"objects/objCombat_tactical/objCombat_tactical.yy",},},
     {"id":{"name":"objController","path":"objects/objController/objController.yy",},},

@@ -241,50 +241,7 @@ if (peut_jouer) {
 		/// ===== DEFENSE ========= (SHIELD)
 		/// =======================
 		case "DEFENSE":
-
-		    if (target != noone) {
-
-		        var dist = point_distance(x, y, target.x, target.y);
-
-		        // Si on a mis assez de distance, retour à chase
-		        if (dist > spacing + 16) {
-		            path_end();
-		            following_path = false;
-		            speed = speed_base;
-		            state = "CHASE";
-		            break;
-		        }
-
-		        // Direction opposée
-		        var dir_opposee = point_direction(target.x, target.y, x, y);
-
-		        // Point de fuite
-		        var flee_x = x + lengthdir_x(spacing, dir_opposee);
-		        var flee_y = y + lengthdir_y(spacing, dir_opposee);
-
-		        // Tentative de pathfinding vers ce point
-		        if (!following_path) {
-
-		            if (mp_grid_path(grid, path, x, y, flee_x, flee_y, true)) {
-		                path_start(path, speed_base, path_action_stop, false);
-		                following_path = true;
-		            } else {
-		                // Si le path échoue : fuite brute
-		                hspeed = lengthdir_x(speed_base, dir_opposee);
-		                vspeed = lengthdir_y(speed_base, dir_opposee);
-		            }
-		        }
-
-		        // Sprite (simple, tu peux améliorer)
-		        sprite_index = sprite_run_right;
-		        image_xscale = (dir_opposee > 90 && dir_opposee < 270) ? -1 : 1;
-
-		    } else {
-		        // plus de cible → idle
-		        path_end();
-		        following_path = false;
-		        state = "IDLE";
-		    }
+			shield.activer_shield();
 
 		break;
     }
