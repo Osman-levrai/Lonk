@@ -11,6 +11,8 @@ function scr_create_hitboxs(list_hitbox, vise_x, vise_y, ){
         var damage = _hitbox_data[6];
         var knockback = _hitbox_data[7];
 		var hit_stun = _hitbox_data[8];
+		 var knockback_OS = _hitbox_data[9];
+		var hit_stun_OS = _hitbox_data[10];
 	
         if (image_index_precedent < _frame_start && image_index>= _frame_start) {
 				// Direction vers la cible
@@ -30,6 +32,8 @@ function scr_create_hitboxs(list_hitbox, vise_x, vise_y, ){
 			hb.damage = damage;
 			hb.hit_timer = hit_stun;
 			hb.knockback_force = knockback;
+			hb.knockback_onshield = knockback_OS;
+			hb.hitstun_onshield = hit_stun_OS;
         }
 				
     }

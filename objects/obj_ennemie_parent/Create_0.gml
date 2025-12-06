@@ -31,8 +31,8 @@ cooldown_hit = 60;
 timer_hit = 0;
 poid = 0.8;
 
-list_hitbox= []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun)
-array_push(list_hitbox, [1, 0, 0, 1, 1, 5, 10, 8, 30]);
+list_hitbox= []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun, on shield knockback, on shield lag)
+array_push(list_hitbox, [1, 0, 0, 1, 1, 5, 10, 8, 30, 20, 10]);
 
 // PATHFINDING SETUP
 cell_size = 32;
@@ -72,10 +72,3 @@ sprite_run_up = OmbreMaman;
 sprite_run_up_right = OmbreMaman;
 sprite_run_down = testPersoM
 sprite_run_down_right = testPersoM
-
-function on_shield_knockback(knockback){
-	return knockback;
-}
-function on_shield_lag(lag){
-	return lag;
-}

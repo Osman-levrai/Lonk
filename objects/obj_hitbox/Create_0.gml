@@ -12,4 +12,7 @@ force = 2;
 
 hit_timer = 20;
 
+knockback_onshield = 0;
+hitstun_onshield = 0;
+
 obj_hittable = [obj_ennemie_parent, player_parent];

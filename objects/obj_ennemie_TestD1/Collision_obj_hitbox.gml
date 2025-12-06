@@ -4,15 +4,17 @@ if(state == "DEFENSE"){
 	if(shield.shield_timer- other.damage >0){
 		shield.shield_timer -= other.damage; 
 		// ---- AJOUT : appliquer le recul au mob ----
-        var kb = obj_creator.on_shield_knockback(other.knockback_force); // force du recul selon le mob
-        var lag = obj_creator.on_shield_lag(other.hit_timer);
+         var kb = other.knockback_onshield;
+        var lag = other.hitstun_onshield;
 		var dir = point_direction(obj_creator.x,obj_creator.y, x, y);
         obj_creator.hspeed = -lengthdir_x(kb, dir);
         obj_creator.vspeed = -lengthdir_y(kb, dir);
 		obj_creator.state = "SHIELD-LAG";
 		obj_creator.hit_timer = lag;
         // -------------------------------------------
-		
+		array_push(other.already_hit, id);
+		shield.desactiver_shield();
+		state = "CHASE";
 		exit;
 	}
 	else{shield.shield_timer = 0;}
