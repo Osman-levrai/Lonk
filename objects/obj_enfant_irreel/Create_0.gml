@@ -75,10 +75,11 @@ y_attack = 0;
 
 shield_obj = instance_find(obj_shield, 0);
 sprite_inital = sprite_index;
+sprite_get_hit = spr_testPerso_get_hit;
+sprite_dodge = spr_testPerso_dodge;
 list_hitbox_attack = []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun, on shield knockback, on shield lag)
 array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 8, 15,6, 60]);
 
 cooldown_speed_switch = 20;
 cooldown_speed_switch_timer = cooldown_speed_switch;
 
-historique_option = [];

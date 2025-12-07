@@ -1,1 +1,0 @@
-direction_vitesse_y = 0;

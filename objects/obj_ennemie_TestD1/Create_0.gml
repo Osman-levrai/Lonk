@@ -32,7 +32,7 @@ timer_hit = 0;
 poid = 0.8;
 
 list_hitbox= []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun, on shield knockback, on shield lag)
-array_push(list_hitbox, [1, 0, 0, 1, 1, 5, 10, 8, 30, 20, 10]);
+array_push(list_hitbox, [5, 0, 0, 1, 1, 5, 10, 8, 30, 20, 10]);
 
 // PATHFINDING SETUP
 cell_size = 1;

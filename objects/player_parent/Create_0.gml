@@ -1,10 +1,11 @@
 vitesse = 1;
+vitesse_max = vitesse;
 actuel = false;
 
 vx =0;
 vy =0;
 sprite_shield = sprite_index;
-sprite_inital = sprite_index;
+sprite_initial = sprite_index;
 sprite_get_hit = sprite_index;
 
 
@@ -31,3 +32,14 @@ poid = 0.8; // plus c'est proche de 1, plus c'est leger plus c'est proche de 0 p
 
 shield = noone;
 
+last_dir_x = 0;
+last_dir_y = 1; // par défaut vers le bas
+
+dodge = instance_create_layer(0, 0, "Instances_1", obj_dodge_player);
+dodge.dodge_duration = 60;
+
+invulnerable = false;
+
+sprite_dodge = spr_ennemie_testD1_attack; // remplace par ton sprite
+sprite_get_hit = spr_ennemie_testD1_attack;
+historique_option = [];

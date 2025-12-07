@@ -65,7 +65,7 @@ function scr_point_ennemie_defensive(){
     switch(h1) {
 	    case "ATTACK":    score_defense    += 1;break;
 	    case "SHIELD":    score_grab   += 1; break;
-	    case "DODGE":     score_nothing     += 1; break;
+	    case "DODGE":     score_attack     += 1; break;
 	    case "IDLE":   score_attack   += 1; break;
 	    case "DASH_BACK": score_nothing += 1; break;
 	    case "DASH_IN":   score_dash_back   += 1; break;
@@ -74,7 +74,7 @@ function scr_point_ennemie_defensive(){
 	switch(h2) {
 	    case "ATTACK":    score_defense    += 1;break;
 	    case "SHIELD":    score_grab   += 1; break;
-	    case "DODGE":     score_nothing     += 1; break;
+	    case "DODGE":     score_attack     += 1; break;
 	    case "IDLE":   score_attack   += 1; break;
 	    case "DASH_BACK": score_nothing += 1; break;
 	    case "DASH_IN":   score_dash_back   += 1; break;
@@ -83,7 +83,7 @@ function scr_point_ennemie_defensive(){
 	switch(h3) {
 	    case "ATTACK":    score_defense    += 1; break;
 	    case "SHIELD":    score_grab   += 1; break;
-	    case "DODGE":     score_nothing     += 1; break;
+	    case "DODGE":     score_attack     += 3; break;
 	    case "IDLE":   score_attack   += 1; break;
 	    case "DASH_BACK": score_nothing += 1; break;
 	    case "DASH_IN":   score_dash_back   += 1; break;
@@ -94,7 +94,7 @@ function scr_point_ennemie_defensive(){
     /// 4 — Rassemblement des options dans une structure
     /// ---------------------------------------------------
     var choices = [
-        ["ATTACK",    score_attack],
+        ["COMBAT_TRIGGERED",    score_attack],
         ["DEFENSE",   score_defense],
         ["DODGE",     score_dodge],
         ["NOTHING",   score_nothing],

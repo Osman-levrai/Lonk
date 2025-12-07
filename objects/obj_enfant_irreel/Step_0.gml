@@ -149,7 +149,7 @@ if(actuel){
 	        // Direction du dash
 	        var dash_dir;
         
-	        dash_dir = point_direction(0, 0, direction_vitesse_x, direction_vitesse_y);
+	        dash_dir = point_direction(0, 0, last_dir_x, last_dir_y);
 
 	        // Application instantanée de la vitesse du dash
 	        vx = lengthdir_x(dash_speed, dash_dir);
@@ -165,7 +165,7 @@ if(actuel){
 	        is_dashing = false;
 	    }
 	}
-	if (keyboard_check_pressed(ord("A")) && attack_timer <= 0) {
+	if (keyboard_check_pressed(ord("M")) && attack_timer <= 0) {
 	    attack_timer = attack_cooldown;
 		state = "ATTACK";
 		array_push(historique_option, state);
@@ -182,7 +182,7 @@ if(actuel){
 	}
 	if(state ==  "ATTACK"){
 		 // === Création de la hitbox ==
-		scr_create_hitboxs(list_hitbox_attack, x+ (_keyright - _keyleft)* 10 , y+ (_keydown- _keyup)*10);
+		scr_create_hitboxs(list_hitbox_attack, x+ last_dir_x * 10,  y+ last_dir_y *10);
 		image_index_precedent = image_index;
 		if(image_index >= image_number-1){
 			state="IDLE";

@@ -1,8 +1,11 @@
 
 if(visible){
+	ennemie.state ="DEFENSE-ACTIVE";
 	if(shield_timer <0 ){
 		if(shield_timer<=0){casser = true;} 
+		ennemie.state ="CHASE";
 		desactiver_shield();
+		
 	}else{shield_timer --;}
 	x = ennemie.x;
 	y = ennemie.y;

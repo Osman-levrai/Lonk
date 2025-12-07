@@ -2,7 +2,10 @@
     var obj_creator = other.creator.object_index;
 
 if(object_get_parent(obj_creator) == player_parent){exit;}
-sprite_index = sprite_get_hit;
+if(invulnerable){exit;}
+if(state="DODGE"){
+	dodge.desac_dodge();
+}
 if(state == "SHIELD"){
 	if(shield_obj.shield_timer- other.damage >0){
 		shield_obj.shield_timer -= other.damage; 

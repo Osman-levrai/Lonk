@@ -1,4 +1,60 @@
 
+var dx = 0;
+var dy = 0;
+if(actuel){
+	
+
+	if (InputCheck(INPUT_VERB.LEFT))  dx -= 1;
+	if (InputCheck(INPUT_VERB.RIGHT)) dx += 1;
+	if (InputCheck(INPUT_VERB.UP))    dy -= 1;
+	if (InputCheck(INPUT_VERB.DOWN))  dy += 1;
+
+	// === Mouvement (normalisé pour diagonales) ===
+	if (dx != 0 || dy != 0)
+	{
+	    var mag = point_distance(0, 0, dx, dy);
+	    var nx = dx / mag;
+	    var ny = dy / mag;
+
+	    x += nx * vitesse;
+	    y += ny * vitesse;
+
+	    // Mise à jour **seulement** si on a bien une entrée
+	    last_dir_x = nx;
+	    last_dir_y = ny;
+	    // On marque que le joueur est actif (si tu utilises ça ailleurs)
+	    is_active = true;
+	}
+	switch (state)
+	{
+	    case "IDLE":
+	        // ==== Dodge déclenché ici ====
+	        if (InputPressed(INPUT_VERB.DODGE))
+	        {
+	            state = "DODGE";
+				array_push(historique_option, state);
+				vitesse = 0;
+	            invulnerable = true;
+	            dodge.dodge_timer = dodge.dodge_duration;
+
+	            sprite_index = sprite_dodge;
+
+	            // direction du dodge = last_dir
+	            dodge_x = dx;
+	            dodge_y = dy;
+	        }
+
+	        break;
+
+
+
+	    // ------------------------------------------------
+	    case "DODGE":
+	    // ------------------------------------------------
+	        dodge.dodge_actif();
+	        break;
+		}
+}
 if (hit_timer > 0) {
 	
     hit_timer--;
@@ -7,7 +63,7 @@ if (hit_timer > 0) {
 	actuel = false;
     if (hit_timer == 0) {
 		actuel = changer_actuel;
-		sprite_index = sprite_inital;
+		sprite_index = sprite_initial;
         state = "IDLE"; // ou ton état normal
 		has_changed = false;
 	}

@@ -268,7 +268,7 @@ if (hit_timer > 0) {
 	path_end();
     following_path = false;
     hit_timer--;
-    // l'ennemi est secoué → tu peux réduire la vitesse petit à petit
+    // l'ennemi est secoué → il faut réduire la vitesse petit à petit
     hspeed *= poid;
     vspeed *= poid;
 

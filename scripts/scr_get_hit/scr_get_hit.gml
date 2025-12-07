@@ -3,7 +3,7 @@ function scr_get_hit(){
 	    exit; // cette hitbox a déjà frappé cet ennemi
 	}
 	array_push(other.already_hit, id);
-
+	sprite_index = sprite_get_hit;
 	// === APPLY DAMAGE ===
 	hp -= other.damage;
 

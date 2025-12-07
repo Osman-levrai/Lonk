@@ -1,6 +1,6 @@
-sprite_index = sprite_get_hit;
+
 var obj_creator = other.creator.object_index;
-if(state == "DEFENSE"){
+if(state == "DEFENSE-ACTIVE"){
 	if(shield.shield_timer- other.damage >0){
 		shield.shield_timer -= other.damage; 
 		// ---- AJOUT : appliquer le recul au mob ----
