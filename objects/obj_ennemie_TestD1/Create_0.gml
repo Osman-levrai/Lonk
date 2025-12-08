@@ -73,6 +73,12 @@ sprite_run_up_right = spr_ennemie_testD1_up;
 sprite_run_down = sprite_index;
 sprite_run_down_right = sprite_index;
 
+sprite_dodge = spr_ennemie_testD1_attack;
+dodge = instance_create_layer(0, 0, "Instances_1", obj_dodge_ennemie);
+dodge.player = self;
+
+invulnerable = false;
+
 sprite_get_hit = sprite_index;
 
 

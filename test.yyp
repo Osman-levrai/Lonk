@@ -81,7 +81,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.1.210",
+    "IDEVersion":"2024.14.0.207",
   },
   "name":"test",
   "resources":[
@@ -94,6 +94,7 @@
     {"id":{"name":"menu_parent","path":"objects/menu_parent/menu_parent.yy",},},
     {"id":{"name":"obj_case_selectionne","path":"objects/obj_case_selectionne/obj_case_selectionne.yy",},},
     {"id":{"name":"obj_case","path":"objects/obj_case/obj_case.yy",},},
+    {"id":{"name":"obj_dodge_ennemie","path":"objects/obj_dodge_ennemie/obj_dodge_ennemie.yy",},},
     {"id":{"name":"obj_dodge_player","path":"objects/obj_dodge_player/obj_dodge_player.yy",},},
     {"id":{"name":"obj_enfant_irreel","path":"objects/obj_enfant_irreel/obj_enfant_irreel.yy",},},
     {"id":{"name":"obj_ennemie_chien","path":"objects/obj_ennemie_chien/obj_ennemie_chien.yy",},},

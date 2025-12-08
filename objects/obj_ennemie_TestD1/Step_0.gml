@@ -1,6 +1,7 @@
 var _mere = instance_find(obj_maman_irreel, 0);
 var _enfant = instance_find(obj_enfant_irreel, 0);
 var _cible_proche = noone;
+if(invulnerable){show_debug_message("Invincible");}
 if (peut_jouer) {
 	/// ---------------------------
     /// Les différents states
@@ -242,6 +243,15 @@ if (peut_jouer) {
 		/// =======================
 		case "DEFENSE":
 			shield.activer_shield();
+
+		break;
+		case "DODGE":
+			sprite_index = sprite_dodge;
+			state = "DODGE-ACTIVE";
+			invulnerable = true;
+			dodge.dodge_timer = dodge.dodge_duration;
+		case "DODGE-ACTIVE":
+			dodge.dodge_actif();
 
 		break;
     }
