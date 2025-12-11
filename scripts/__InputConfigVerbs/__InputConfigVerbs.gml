@@ -13,6 +13,7 @@ function __InputConfigVerbs()
         SPECIAL,
         PAUSE,
 		DODGE,
+		GRAB,
     }
     
     enum INPUT_CLUSTER
@@ -34,6 +35,7 @@ function __InputConfigVerbs()
         InputDefineVerb(INPUT_VERB.SPECIAL, "special",     vk_shift,            gp_face4);
         InputDefineVerb(INPUT_VERB.PAUSE,   "pause",       vk_escape,           gp_start);
 		InputDefineVerb(INPUT_VERB.DODGE,   "dodge",       vk_alt,           gp_shoulderlb);
+		InputDefineVerb(INPUT_VERB.GRAB,   "grab",       "E",           gp_shoulderrb);
     }
     else //Flip A/B over on Switch
     {

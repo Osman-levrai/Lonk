@@ -1,9 +1,12 @@
 {
   "$GMObject":"",
-  "%Name":"grab",
-  "eventList":[],
+  "%Name":"obj_grab",
+  "eventList":[
+    {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":0,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
+    {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":3,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
+  ],
   "managed":true,
-  "name":"grab",
+  "name":"obj_grab",
   "overriddenProperties":[],
   "parent":{
     "name":"Object",
@@ -28,8 +31,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"Sprite4",
-    "path":"sprites/Sprite4/Sprite4.yy",
+    "name":"spr_grab_zone_debug",
+    "path":"sprites/spr_grab_zone_debug/spr_grab_zone_debug.yy",
   },
   "spriteMaskId":null,
   "visible":true,

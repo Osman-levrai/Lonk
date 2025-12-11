@@ -42,7 +42,7 @@ grid_height = room_height div cell_size;
 grid = mp_grid_create(0, 0, grid_width, grid_height, cell_size, cell_size);
 
 // Ajouter tous les obstacles
-obj_collision = grab;
+obj_collision = obj_grab;
 mp_grid_add_instances(grid, obj_collision, false);
 
 // Créer le path

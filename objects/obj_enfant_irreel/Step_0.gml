@@ -173,6 +173,13 @@ if(actuel){
 	   sprite_index = obj_test_ennemie_attack;
 
 	}
+	if (InputCheck(INPUT_VERB.GRAB) && state = "IDLE") {
+		state = "GRAB";
+		array_push(historique_option, state);
+		
+	   sprite_index = sprite_grab;
+
+	}
 	if(keyShield){
 		shield_obj.activer_shield();
 		if(shield_obj.visible){
@@ -183,6 +190,16 @@ if(actuel){
 	if(state ==  "ATTACK"){
 		 // === Création de la hitbox ==
 		scr_create_hitboxs(list_hitbox_attack, x+ last_dir_x * 10,  y+ last_dir_y *10);
+		image_index_precedent = image_index;
+		if(image_index >= image_number-1){
+			state="IDLE";
+			
+			sprite_index = sprite_inital;
+		}
+	}
+	if(state ==  "GRAB"){
+		 // === Création de la hitbox ==
+		scr_create_grab(list_grab, x+ last_dir_x * 10,  y+ last_dir_y *10);
 		image_index_precedent = image_index;
 		if(image_index >= image_number-1){
 			state="IDLE";

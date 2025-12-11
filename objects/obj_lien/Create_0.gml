@@ -2,7 +2,7 @@
 mere = obj_maman_irreel; // Sera assigné à l'instance de la mère
 fils = obj_enfant_irreel; // Sera assigné à l'instance du fils
 
-obj_ennemi = grab;
+obj_ennemi = obj_grab;
 
 // --- Propriétés du Lien ---
 longueur_max_lien = 300;     // Distance max avant que le lien ne soit "cassé" ou extrêmement tendu
@@ -41,7 +41,7 @@ friction_factor = 0.95; // Perte de mouvement des segments (0.95 = 5% de perte p
 stiffness_factor = 0.5; // À quel point les segments veulent revenir à leur longueur idéale (0=mou, 1=rigide)
 
 // Object parent pour les collisions
-obj_collision_parent = [grab, obj_ennemie_parent];
+obj_collision_parent = [obj_grab, obj_ennemie_parent];
 
 // --- Sphère d'énergie sur le lien ---
 fusee_active = false;  // doit être true pour lancer la sphère

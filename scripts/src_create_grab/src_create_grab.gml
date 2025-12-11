@@ -1,0 +1,29 @@
+//(frame start, x offset, y offset, width, height, lifetime)
+function scr_create_grab(list_hitbox, vise_x, vise_y, ){
+	for (var i = 0; i < array_length(list_hitbox); i++) {
+        var _hitbox_data = list_hitbox[i];
+        var _frame_start = _hitbox_data[0];
+        var _x_off = _hitbox_data[1];
+        var _y_off = _hitbox_data[2];
+        var width = _hitbox_data[3];
+        var height = _hitbox_data[4];
+		var lifetime= _hitbox_data[5];
+        if (image_index_precedent < _frame_start && image_index>= _frame_start) {
+				// Direction vers la cible
+			var dir = point_direction(x, y, vise_x, vise_y);
+
+			// Où spawn la hitbox : offset orienté selon dir
+			var spawn_x = x + lengthdir_x(_x_off, dir);
+			var spawn_y = y + lengthdir_y(_y_off, dir);
+
+			// Création hitbox
+			var hb = instance_create_layer(spawn_x, spawn_y, "Instances", obj_grab);
+            hb.image_xscale = width;
+            hb.image_yscale = height;
+			hb.image_angle = dir+45;
+			hb.creator = id;
+			hb.lifetime = lifetime;
+        }
+				
+    }
+}
