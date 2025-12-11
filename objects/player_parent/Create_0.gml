@@ -1,3 +1,4 @@
+event_inherited();
 vitesse = 1;
 vitesse_max = vitesse;
 actuel = false;

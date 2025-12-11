@@ -30,29 +30,6 @@ function scr_point_ennemie_defensive(){
         
     }
 
-    // Très proche → attaque ou shield
-    if (dist < spacing * 0.7) {
-        score_dash_back += 2;
-		score_dodge += 2;
-        score_defense += 2;
-		score_attack += 1;
-    }
-
-
-    /// ---------------------------------------
-    /// 2 — Activité / Mouvement
-    /// ---------------------------------------
-    if (_speed > 3) {
-        score_defense += 1;
-        score_dash_back += 1;
-    }
-
-    if (_speed < 1) {
-        score_fuir += 1;
-        score_nothing += 1;
-    }
-
-
     /// ---------------------------------------
     /// 3 — Historique (modéré)
     /// ---------------------------------------
@@ -66,6 +43,7 @@ function scr_point_ennemie_defensive(){
 	    case "ATTACK":    score_defense    += 1;break;
 	    case "SHIELD":    score_grab   += 1; break;
 	    case "DODGE":     score_attack     += 1; break;
+		case "GRAB":     score_attack     += 1; break;
 	    case "IDLE":   score_attack   += 1; break;
 	    case "DASH_BACK": score_nothing += 1; break;
 	    case "DASH_IN":   score_dash_back   += 1; break;
@@ -75,6 +53,7 @@ function scr_point_ennemie_defensive(){
 	    case "ATTACK":    score_defense    += 1;break;
 	    case "SHIELD":    score_grab   += 1; break;
 	    case "DODGE":     score_attack     += 1; break;
+		case "GRAB":     score_attack     += 1; break;
 	    case "IDLE":   score_attack   += 1; break;
 	    case "DASH_BACK": score_nothing += 1; break;
 	    case "DASH_IN":   score_dash_back   += 1; break;
@@ -83,7 +62,8 @@ function scr_point_ennemie_defensive(){
 	switch(h3) {
 	    case "ATTACK":    score_defense    += 1; break;
 	    case "SHIELD":    score_grab   += 1; break;
-	    case "DODGE":     score_attack     += 3; break;
+	    case "DODGE":     score_attack     += 1; break;
+		case "GRAB":     score_attack     += 1; break;
 	    case "IDLE":   score_attack   += 1; break;
 	    case "DASH_BACK": score_nothing += 1; break;
 	    case "DASH_IN":   score_dash_back   += 1; break;
@@ -96,7 +76,7 @@ function scr_point_ennemie_defensive(){
     var choices = [
         ["COMBAT_TRIGGERED",    score_attack],
         ["DEFENSE",   score_defense],
-        ["DODGE",     score_dodge+5],
+        ["DODGE",     score_dodge],
         ["NOTHING",   score_nothing],
         ["DASH_BACK", score_dash_back],
         ["DASH_IN",   score_dash_in],

@@ -9,6 +9,7 @@ function scr_create_grab(list_hitbox, vise_x, vise_y, ){
         var height = _hitbox_data[4];
 		var lifetime= _hitbox_data[5];
         if (image_index_precedent < _frame_start && image_index>= _frame_start) {
+			
 				// Direction vers la cible
 			var dir = point_direction(x, y, vise_x, vise_y);
 
@@ -18,6 +19,7 @@ function scr_create_grab(list_hitbox, vise_x, vise_y, ){
 
 			// Création hitbox
 			var hb = instance_create_layer(spawn_x, spawn_y, "Instances", obj_grab);
+			
             hb.image_xscale = width;
             hb.image_yscale = height;
 			hb.image_angle = dir+45;

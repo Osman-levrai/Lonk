@@ -78,6 +78,7 @@ sprite_inital = sprite_index;
 sprite_get_hit = spr_testPerso_get_hit;
 sprite_dodge = spr_testPerso_dodge;
 sprite_grab = spr_testPerso_grab;
+sprite_choix_throw = spr_testPerso_ThrowC;
 list_hitbox_attack = []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun, on shield knockback, on shield lag)
 list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
 array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 8, 15,6, 60]);
@@ -85,4 +86,5 @@ array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
 cooldown_speed_switch = 20;
 cooldown_speed_switch_timer = cooldown_speed_switch;
+attrape = noone;
 

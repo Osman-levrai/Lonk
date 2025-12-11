@@ -89,6 +89,12 @@ event_inherited();
 	x += vx;
 	y += vy;
 if(actuel){
+	if(attrape){
+		state = "THROW";
+		attrape.x = x;
+		attrape.y = y;
+		vitesse = 0;
+	}
 	if(keyboard_check_pressed(change)&& point_distance(x, y, mere.x, mere.y) < 20 ){
 		mere.actuel = ! mere.actuel;
 	} 
@@ -206,6 +212,22 @@ if(actuel){
 			
 			sprite_index = sprite_inital;
 		}
+	}
+	if(state ==  "THROW"){
+	    var _h_input = InputCheck(INPUT_VERB.RIGHT) - InputCheck(INPUT_VERB.LEFT);
+	    var _v_input = InputCheck(INPUT_VERB.DOWN)  - InputCheck(INPUT_VERB.UP);
+		sprite_index = sprite_choix_throw;
+	    if (_h_input != 0 || _v_input != 0) {
+        
+	        var _throw_dir = point_direction(0, 0, _h_input, _v_input);
+			if(InputCheck(INPUT_VERB.GRAB)){
+		        scr_throw(50, 5, _throw_dir,40, attrape);
+				state = "IDLE";
+				attrape = noone;
+				vitesse = vitesse_max;
+				sprite_index = sprite_initial;
+			}
+	    }
 	}
 
 	if(attack_timer>0){attack_timer --;}

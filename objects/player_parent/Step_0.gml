@@ -1,4 +1,4 @@
-
+event_inherited();
 var dx = 0;
 var dy = 0;
 if(actuel){

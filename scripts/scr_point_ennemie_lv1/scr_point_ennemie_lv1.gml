@@ -12,43 +12,6 @@ function scr_point_ennemie_lv1(){
     var score_dash_in    = point_dash_in;
 
 
-    /// ---------------------------------------
-    /// 1 — Distance
-    /// ---------------------------------------
-    
-    // S'il est confortable (spacing)
-    if (dist > spacing) {
-        score_dash_in += 2;
-        score_nothing += 1;
-    }
-
-    // Trop proche → panique / dodge / defense
-    if (dist < spacing) {
-        score_defense += 2;
-        score_dodge += 2;
-        score_dash_back += 1;
-    }
-
-    // Très proche → attaque ou shield
-    if (dist < spacing * 0.7) {
-        score_attack += 2;
-        score_defense += 1;
-    }
-
-
-    /// ---------------------------------------
-    /// 2 — Activité / Mouvement
-    /// ---------------------------------------
-    if (_speed > 3) {
-        score_dodge += 2;
-        score_dash_in += 1;
-    }
-
-    if (_speed < 1) {
-        score_defense += 1;
-        score_nothing += 1;
-    }
-
 
     /// ---------------------------------------
     /// 3 — Historique (modéré)
@@ -63,6 +26,7 @@ function scr_point_ennemie_lv1(){
 	    case "ATTACK":    score_attack    += 1; break;
 	    case "SHIELD":    score_defense   += 1; break;
 	    case "DODGE":     score_dodge     += 1; break;
+		case "GRAB":     score_attack     += 1; break;
 	    case "NOTHING":   score_nothing   += 1; break;
 	    case "DASH_BACK": score_dash_back += 1; break;
 	    case "DASH_IN":   score_dash_in   += 1; break;
@@ -72,6 +36,7 @@ function scr_point_ennemie_lv1(){
 	    case "ATTACK":    score_attack    += 1; break;
 	    case "SHIELD":    score_defense   += 1; break;
 	    case "DODGE":     score_dodge     += 1; break;
+		case "GRAB":     score_attack     += 1; break;
 	    case "NOTHING":   score_nothing   += 1; break;
 	    case "DASH_BACK": score_dash_back += 1; break;
 	    case "DASH_IN":   score_dash_in   += 1; break;
@@ -81,6 +46,7 @@ function scr_point_ennemie_lv1(){
 	    case "ATTACK":    score_attack    += 1; break;
 	    case "SHIELD":    score_defense   += 1; break;
 	    case "DODGE":     score_dodge     += 1; break;
+		case "GRAB":     score_attack     += 1; break;
 	    case "NOTHING":   score_nothing   += 1; break;
 	    case "DASH_BACK": score_dash_back += 1; break;
 	    case "DASH_IN":   score_dash_in   += 1; break;

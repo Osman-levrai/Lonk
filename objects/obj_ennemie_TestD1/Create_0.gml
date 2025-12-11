@@ -1,3 +1,4 @@
+event_inherited();
 // --- INFORMATIONS POUR LE COMBAT (À PASSER À LA NOUVELLE SALLE) ---
 mob_type = "obj_mob_parent";  // Type spécifique pour le setup de l'ennemi dans la salle de combat
 max_hp = 50;                // Points de vie max (pour configurer le combat)
@@ -33,6 +34,8 @@ poid = 0.8;
 
 list_hitbox= []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun, on shield knockback, on shield lag)
 array_push(list_hitbox, [5, 0, 0, 1, 1, 5, 10, 8, 30, 20, 10]);
+list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
+array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
 // PATHFINDING SETUP
 cell_size = 1;
@@ -96,3 +99,5 @@ point_grab = 1;
 
 shield = instance_create_layer(0, 0, "Instances_1", obj_shield_ennemie);
 shield.ennemie = self;
+attrape = noone;
+grab_range = 100;

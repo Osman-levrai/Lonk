@@ -1,7 +1,7 @@
+event_inherited();
 var _mere = instance_find(obj_maman_irreel, 0);
 var _enfant = instance_find(obj_enfant_irreel, 0);
 var _cible_proche = noone;
-if(invulnerable){show_debug_message("Invincible");}
 if (peut_jouer) {
 	/// ---------------------------
     /// Les différents states
@@ -13,9 +13,19 @@ if (peut_jouer) {
 	/// 4: ATTACK : Mets un coup en fonction d'ou est le target et de la list d'hitbox
     /// ---------------------------
 	
+	//X BIS SI il attrape:
+	if(attrape){
+		state = "THROW";
+		attrape.x = x;
+		attrape.y = y;
+		vitesse = 0;
+	}
+	
     /// ---------------------------
     /// 1 — DÉTECTION DE LA CIBLE
     /// ---------------------------
+	
+	
 	var dir;
     if (state == "IDLE" || state == "CHASE") {
 
@@ -245,6 +255,9 @@ if (peut_jouer) {
 			shield.activer_shield();
 
 		break;
+		/// =======================
+		/// ===== DODGE =========
+		/// =======================
 		case "DODGE":
 			sprite_index = sprite_dodge;
 			state = "DODGE-ACTIVE";
@@ -252,8 +265,33 @@ if (peut_jouer) {
 			dodge.dodge_timer = dodge.dodge_duration;
 		case "DODGE-ACTIVE":
 			dodge.dodge_actif();
-
 		break;
+		/// =======================
+		/// ===== GRAB =========
+		/// =======================
+		case "GRAB":
+		scr_create_hitboxs(list_hitbox, target.x, target.y);
+			// Si cible s'éloigne, on recommence la poursuite
+            if (point_distance(x, y, target.x, target.y) > grab_range) {
+                state = "CHASE";
+                sprite_index = sprite_initial;
+                speed = 0;
+            }else{
+				state = "GRAB-TRIGGERED";
+				sprite_index = sprite_attack_down;
+			}
+		break;
+		case "GRAB-TRIGGERED":
+			sprite_index = sprite_attack_down;
+				if(image_index >= image_number-1){
+					image_index = 0;           // <- IMPORTANT
+					sprite_index = sprite_initial;
+					state = "CHASE";
+				}
+	            // Génération des hitboxes
+	            scr_create_grab(list_grab, target.x, target.y);
+				image_index_precedent = image_index;
+				
     }
 
 

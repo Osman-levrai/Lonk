@@ -1,5 +1,5 @@
-// === DESSIN NORMAL DU SPRITE ===
-draw_self();
+event_inherited();
+
 
 // === BARRE DE VIE AU-DESSUS ===
 var bar_width = 40;            // largeur totale
