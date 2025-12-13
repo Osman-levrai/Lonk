@@ -13,7 +13,7 @@ event_inherited();
 	var dy = mere.y - y;
 	var dist = point_distance(x, y, mere.x, mere.y);
 	// Si on dépasse la longueur max de la corde
-	if (dist > distanceMax && !attrape) {
+	if (dist > distanceMax && !InputCheck(INPUT_VERB.GRAB)) {
 
 	    // Détermination de l'état de tirage
 	    var _etait_en_train_tirer = entrain_tirer; // Sauvegarde l'état précédent
@@ -67,7 +67,7 @@ event_inherited();
 	        vx += lengthdir_x(force, dir);
 	        vy += lengthdir_y(force, dir);
 	    }
-	} else if (dist > distanceMax && attrape) {
+	} else if (dist > distanceMax && InputCheck(INPUT_VERB.GRAB)) {
 	    // Direction du lien
 	    var dir = point_direction(mere.x, mere.y, x, y );
 
@@ -102,7 +102,7 @@ if(actuel){
 
 
 	// (Optionnel) Si tu veux limiter la distance stricte :
-	if (dist > distanceMax * 5&& !keyboard_check(change)&& !attrape) {
+	if (dist > distanceMax * 5&& !keyboard_check(change)&& !InputCheck(INPUT_VERB.GRAB)) {
 	    x = mere.x - lengthdir_x(distanceMax, point_direction(mere.x, mere.y, x, y));
 	    y = mere.y - lengthdir_y(distanceMax, point_direction(mere.x, mere.y, x, y));
 	    vx = 0;
@@ -123,7 +123,7 @@ if(actuel){
 		
 	    } 
 	}
-	if(!attrape && (!mere.record && !mere.play)){
+	if(!InputCheck(INPUT_VERB.GRAB) && (!mere.record && !mere.play)){
 		actuel = true;
 	}
 	if(!switch_mode && keySwitch){
@@ -142,56 +142,60 @@ if(actuel){
 		
 	} 
 	
-		// === DASH SYSTEM ===
-	if (!is_dashing) {
-	    if (dash_cooldown_timer > 0) dash_cooldown_timer--;
-
-	    // Déclenchement du dash
-	    if (keyboard_check_pressed(vk_shift) && dash_cooldown_timer <= 0) {
-	        is_dashing = true;
-	        dash_timer = dash_time;
-	        dash_cooldown_timer = dash_cooldown;
-			
-	        // Direction du dash
-	        var dash_dir;
-        
-	        dash_dir = point_direction(0, 0, last_dir_x, last_dir_y);
-
-	        // Application instantanée de la vitesse du dash
-	        vx = lengthdir_x(dash_speed, dash_dir);
-	        vy = lengthdir_y(dash_speed, dash_dir);
-			array_push(historique_option, "DASH");
-	    }
-	} else {
-	    // Tant que le dash est actif
-	    dash_timer--;
-    
-	    // On garde la vitesse, pas de friction
-	    if (dash_timer <= 0) {
-	        is_dashing = false;
-	    }
-	}
-	if (keyboard_check_pressed(ord("M")) && attack_timer <= 0) {
-	    attack_timer = attack_cooldown;
-		state = "ATTACK";
-		array_push(historique_option, state);
-		
-	   sprite_index = obj_test_ennemie_attack;
-
-	}
-	if (InputCheck(INPUT_VERB.GRAB) && state = "IDLE") {
-		state = "GRAB";
-		array_push(historique_option, state);
-		
-	   sprite_index = sprite_grab;
-
-	}
-	if(keyShield){
-		shield_obj.activer_shield();
-		if(shield_obj.visible){
+	
+	//Action faisable si iddle
+	if(state == "IDLE"){
+		if (keyboard_check_pressed(ord("M")) && attack_timer <= 0 ) {
+		    attack_timer = attack_cooldown;
+			state = "ATTACK";
 			array_push(historique_option, state);
+		
+		   sprite_index = obj_test_ennemie_attack;
+
+		}
+		if (InputCheck(INPUT_VERB.GRAB)) {
+			state = "GRAB";
+			array_push(historique_option, state);
+		
+		   sprite_index = sprite_grab;
+
+		}
+		if(keyShield ){
+			shield_obj.activer_shield();
+			if(shield_obj.visible){
+				array_push(historique_option, state);
+			}
 		}
 		
+		// === DASH SYSTEM ===
+		if (!is_dashing) {
+			if (dash_cooldown_timer > 0) dash_cooldown_timer--;
+
+			// Déclenchement du dash
+			if (keyboard_check_pressed(vk_shift) && dash_cooldown_timer <= 0) {
+			    is_dashing = true;
+			    dash_timer = dash_time;
+			    dash_cooldown_timer = dash_cooldown;
+			
+			    // Direction du dash
+			    var dash_dir;
+        
+			    dash_dir = point_direction(0, 0, last_dir_x, last_dir_y);
+
+			    // Application instantanée de la vitesse du dash
+			    vx = lengthdir_x(dash_speed, dash_dir);
+			    vy = lengthdir_y(dash_speed, dash_dir);
+				array_push(historique_option, "DASH");
+			}
+		} else {
+			// Tant que le dash est actif
+			dash_timer--;
+    
+			// On garde la vitesse, pas de friction
+			if (dash_timer <= 0) {
+			    is_dashing = false;
+			}
+		}
 	}
 	if(state ==  "ATTACK"){
 		 // === Création de la hitbox ==
@@ -222,10 +226,11 @@ if(actuel){
 	        var _throw_dir = point_direction(0, 0, _h_input, _v_input);
 			if(InputCheck(INPUT_VERB.GRAB)){
 		        scr_throw(50, 5, _throw_dir,40, attrape);
-				state = "IDLE";
 				attrape = noone;
 				vitesse = vitesse_max;
 				sprite_index = sprite_initial;
+				state = "IDLE";
+				
 			}
 	    }
 	}

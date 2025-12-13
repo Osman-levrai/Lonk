@@ -58,3 +58,5 @@ play_step_counter = 0;
 //changement de personnage mode
 switch_mode = false;
 DefaultRoomSpeed =room_speed;
+
+couleur_contour = c_red;

@@ -1,4 +1,4 @@
-if(keyboard_check(attraper)){
+if(InputCheck(INPUT_VERB.GRAB)){
 	vx = 0;
 	vy = 0;
 	attrape = true;

@@ -291,7 +291,10 @@ if (peut_jouer) {
 	            // Génération des hitboxes
 	            scr_create_grab(list_grab, target.x, target.y);
 				image_index_precedent = image_index;
-				
+		break;
+		case "ATTRAPER":
+			sprite_index = sprite_get_hit;
+		break;
     }
 
 

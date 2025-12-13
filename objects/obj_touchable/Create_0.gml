@@ -23,10 +23,15 @@ part_type_speed(global.p_smoke_custom, 2, 3, -0.1, 0);
 
 // DIRECTION : On laisse à 0, on gère dans le script
 part_type_direction(global.p_smoke_custom, 0, 0, 0, 0);
-
+poid = 0.8;
 knockback_timer = 0;
 // Variable pour le flash blanc
 flash_alpha = 0;
 
 temps_grab = 60;
 timer_grab = 0;
+
+taille_contour = 1.2;
+couleur_contour = c_aqua;
+
+actuel = false;

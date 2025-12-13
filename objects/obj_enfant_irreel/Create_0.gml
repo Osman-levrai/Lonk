@@ -3,7 +3,6 @@ event_inherited();
 actuel = false;
 mere = obj_maman_irreel;
 change = ord("S");
-attraper = ord("E");
 maman_moov = ord("T");
 switchKey = ord("F");
 shield = ord("R");
@@ -13,7 +12,6 @@ pause = false;
 
 //changement de personnage mode
 switch_mode = false;
-attrape = false;
 DefaultRoomSpeed =room_speed;
 
 distanceMax = 250;
@@ -81,9 +79,12 @@ sprite_grab = spr_testPerso_grab;
 sprite_choix_throw = spr_testPerso_ThrowC;
 list_hitbox_attack = []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun, on shield knockback, on shield lag)
 list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
-array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 8, 15,6, 60]);
+array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 8, 100,6, 60]);
 array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
+
+cooldown = 0;
+cooldown_limit = 10;
 cooldown_speed_switch = 20;
 cooldown_speed_switch_timer = cooldown_speed_switch;
 attrape = noone;

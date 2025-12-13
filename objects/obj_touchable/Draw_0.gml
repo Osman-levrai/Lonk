@@ -1,18 +1,68 @@
-// 1. On dessine le monstre normalement
-draw_self();
 
-// 2. Si on a été touché, on dessine la surcouche blanche
-if (flash_alpha > 0) {
-    // On diminue l'opacité (0.1 = vitesse du fondu, plus c'est petit, plus ça dure longtemps)
-    flash_alpha -= 0.1; 
-    
-    // --- L'ASTUCE DU CHEF ---
-    // On force le GPU à tout dessiner en blanc pur
+if (actuel)
+{
+    draw_set_alpha(1);
+    draw_set_color(couleur_contour);
+
+    for (var xx = -taille_contour; xx <= taille_contour; xx++)
+    {
+        for (var yy = -taille_contour; yy <= taille_contour; yy++)
+        {
+            // évite de dessiner au centre
+            if (xx == 0 && yy == 0) continue;
+
+            // dessine seulement le contour, pas un "bloc"
+            if (abs(xx) + abs(yy) > taille_contour) continue;
+
+            draw_sprite_ext(
+                sprite_index,
+                image_index,
+                x + xx,
+                y + yy,
+                image_xscale,
+                image_yscale,
+                image_angle,
+                couleur_contour,
+                image_alpha
+            );
+        }
+    }
+
+    draw_set_color(couleur_contour);
+}
+
+/// --- 2. SPRITE NORMAL ---
+draw_sprite_ext(
+    sprite_index,
+    image_index,
+    x,
+    y,
+    image_xscale,
+    image_yscale,
+    image_angle,
+    c_white,
+    image_alpha
+);
+
+
+/// --- 3. FLASH BLANC  ---
+if (flash_alpha > 0)
+{
+    flash_alpha = max(0, flash_alpha - 0.1);
+
     gpu_set_fog(true, c_white, 0, 0);
-    
-    // On redessine le sprite par dessus, avec la transparence du flash
-    draw_sprite_ext(sprite_index, image_index, x, y, image_xscale, image_yscale, image_angle, c_white, flash_alpha);
-    
-    // On désactive le mode blanc pour ne pas casser le reste du jeu
+
+    draw_sprite_ext(
+        sprite_index,
+        image_index,
+        x,
+        y,
+        image_xscale,
+        image_yscale,
+        image_angle,
+        c_white,
+        flash_alpha
+    );
+
     gpu_set_fog(false, c_white, 0, 0);
 }
