@@ -44,3 +44,19 @@ invulnerable = false;
 sprite_dodge = spr_ennemie_testD1_attack; // remplace par ton sprite
 sprite_get_hit = spr_ennemie_testD1_attack;
 historique_option = [];
+
+
+// ----------- SPRITE ---------------
+// IDLE
+sprite_iddle_down = spr_1632_model_iddle;
+sprite_iddle_ds = spr_1632_model_iddle_ds;
+sprite_iddle_s = spr_1632_model_iddle_s;
+sprite_iddle_us = spr_1632_model_iddle_us;
+sprite_iddle_u = spr_1632_model_iddle_u;
+
+// RUN
+sprite_run_down = spr_1632_model_run;
+sprite_run_ds = spr_1632_model_run_ds;
+sprite_run_s = spr_1632_model_run_s;
+sprite_run_us = spr_1632_model_run_us;
+sprite_run_u = spr_1632_model_run_u;

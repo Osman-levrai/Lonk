@@ -39,8 +39,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"testPerso",
-    "path":"sprites/testPerso/testPerso.yy",
+    "name":"spr_1632_model_iddle",
+    "path":"sprites/spr_1632_model_iddle/spr_1632_model_iddle.yy",
   },
   "spriteMaskId":null,
   "visible":true,

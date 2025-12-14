@@ -24,6 +24,11 @@ if(actuel){
 	    last_dir_y = ny;
 	    // On marque que le joueur est actif (si tu utilises ça ailleurs)
 	    is_active = true;
+		
+		sprite_index = get_dir_sprite(nx, ny, false);
+	}
+	if (dx == 0 && dy == 0 && state == "IDLE"){
+		sprite_index = get_dir_sprite(last_dir_x, last_dir_y, true);
 	}
 	switch (state)
 	{

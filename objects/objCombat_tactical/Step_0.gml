@@ -53,5 +53,9 @@ if(mob_peut_bouger){
 	if(actionner &&  !menu_deja_activer && _enfant.actuel && interface_fils.timer_reset <=0){
 		interface_fils.activer();
 	}
-	
+	if(keyboard_check(ord("Y"))){
+		room_speed = defaultRoomSpeed / RALENTISSEMENT;
+	} else{
+		room_speed = defaultRoomSpeed;
+	}
 }

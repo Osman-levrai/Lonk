@@ -6,7 +6,6 @@ if(actuel){
 		    fusee_progress = nb_segments;
 		    fusee_active = true;
 		}
-		room_speed = room_speed /3;
 		switch_mode = true;
 		tactical_mode = false;
 		record = true;
@@ -18,7 +17,6 @@ if(actuel){
 }
 if(!pause){
 	if(switch_mode && !obj_lien.fusee_active){
-		room_speed = DefaultRoomSpeed;
 		fils.actuel = true;
 		actuel = false;
 		switch_mode = false;

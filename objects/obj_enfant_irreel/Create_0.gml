@@ -54,7 +54,8 @@ record = false;
 play = true;
 vx = 0;
 vy = 0;
-ombre = instance_find(ombreM, 1);
+ombre = instance_create_layer(0,0, "Instances_1", ombreM);
+ombre.sprite_index = spr_testPerso_ombre;
 temps_record_max = 200; // Durée max de l'enregistrement (en steps/frames)
 temps_ecoule = 0;      // Compteur d'étapes
 // Nouvelle liste pour stocker les DIRECTIONS de mouvement (au lieu des coordonnées)
@@ -66,7 +67,7 @@ function initier_ombre(){
 }
 state = "IDLE";
 play_step_counter = 0;
-speedOmbre= vitesse_max*4;
+speedOmbre= vitesse_max*2;
 
 x_attack = 0;
 y_attack = 0;
@@ -85,7 +86,8 @@ array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
 cooldown = 0;
 cooldown_limit = 10;
-cooldown_speed_switch = 20;
+cooldown_speed_switch = 30;
 cooldown_speed_switch_timer = cooldown_speed_switch;
 attrape = noone;
+
 

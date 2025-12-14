@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"get_dir_sprite",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"get_dir_sprite",
+  "parent":{
+    "name":"Sprite",
+    "path":"folders/Scripts/Sprite.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

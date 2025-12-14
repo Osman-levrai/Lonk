@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"scr_get_hit",
   "parent":{
-    "name":"Scripts",
-    "path":"folders/Scripts.yy",
+    "name":"Interaction",
+    "path":"folders/Scripts/Interaction.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

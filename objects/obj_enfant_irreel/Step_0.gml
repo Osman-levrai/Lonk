@@ -131,9 +131,9 @@ if(actuel){
 		    fusee_direction = 1;
 		    fusee_progress = 0;
 		    fusee_active = true;
+			fusee_speed = fusee_speed_initial;
 		}
 		ds_list_clear(mouvements_enregistres);
-		room_speed = room_speed /3;
 		keySwitch = false;
 		switch_mode = true;
 		initier_ombre();
@@ -236,18 +236,26 @@ if(actuel){
 	}
 
 	if(attack_timer>0){attack_timer --;}
+} else if (!record){
+	cooldown_speed_switch_timer = cooldown_speed_switch;
 }
 
 if (record) {
-	cooldown_speed_switch_timer --;
+	if(room_speed != DefaultRoomSpeed){
+		show_debug_message("Zeub");
+		cooldown_speed_switch_timer -= 1 * RALENTISSEMENT;
+	} else{cooldown_speed_switch_timer --;}
 	if(keySwitch && cooldown_speed_switch_timer <=0){
-		obj_lien.fusee_speed = 1; 
+		obj_lien.fusee_speed = 0.6; 
 		cooldown_speed_switch_timer = cooldown_speed_switch;
 	}
 	// Déplace le personnage et stocke la nouvelle position
 	ombre.visible = true;
-	ombre.x += (_keyright - _keyleft) * speedOmbre;
-	ombre.y += (_keydown - _keyup) * speedOmbre;
+	if(room_speed == DefaultRoomSpeed){
+		var ombre_vitesse = speedOmbre;
+	} else{var ombre_vitesse = speedOmbre * RALENTISSEMENT}
+	ombre.x += (_keyright - _keyleft) * ombre_vitesse;
+	ombre.y += (_keydown - _keyup) * ombre_vitesse;
 	// 2. Enregistrer la position actuelle
 	ds_list_add(mouvements_enregistres,(_keyright - _keyleft), (_keydown - _keyup)); // Ajoute x et y séparément à la liste
 

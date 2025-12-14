@@ -199,4 +199,6 @@ if (fusee_active)
         fusee_active = false;
         fusee_progress = clamp(fusee_progress, 0, nb_segments);
     }
+} else{
+	fusee_speed = fusee_speed_initial;
 }

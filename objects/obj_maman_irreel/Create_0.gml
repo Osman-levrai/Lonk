@@ -13,7 +13,7 @@ choix = ord("F");
 
 pause = false // pour pouvoir le faire attendre
 fils = obj_enfant_irreel;
-ombre = ombreM;
+ombre = instance_create_layer(0,0, "Instances_1", ombreM);
 
 // Liste pour stocker les mouvements. On stockera des paires (x, y) ou mieux, les entrées.
 // Pour la simplicité, stockons les coordonnées (x, y) à chaque étape.
@@ -60,3 +60,6 @@ switch_mode = false;
 DefaultRoomSpeed =room_speed;
 
 couleur_contour = c_red;
+
+cooldown_speed_switch = 10;
+cooldown_speed_switch_timer = cooldown_speed_switch;

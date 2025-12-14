@@ -31,7 +31,8 @@ flash_alpha = 0;
 temps_grab = 60;
 timer_grab = 0;
 
-taille_contour = 1.2;
+taille_contour = 2;
 couleur_contour = c_aqua;
 
 actuel = false;
+
