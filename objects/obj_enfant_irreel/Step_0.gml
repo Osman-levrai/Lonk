@@ -149,14 +149,14 @@ if(actuel){
 		    attack_timer = attack_cooldown;
 			state = "ATTACK";
 			array_push(historique_option, state);
-		
+			image_index = 0;
 		   sprite_index = obj_test_ennemie_attack;
 
 		}
 		if (InputCheck(INPUT_VERB.GRAB)) {
 			state = "GRAB";
 			array_push(historique_option, state);
-		
+			image_index = 0;
 		   sprite_index = sprite_grab;
 
 		}

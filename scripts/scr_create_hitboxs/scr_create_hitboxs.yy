@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"scr_create_hitboxs",
   "parent":{
-    "name":"Scripts",
-    "path":"folders/Scripts.yy",
+    "name":"Coup",
+    "path":"folders/Scripts/Coup.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

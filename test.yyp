@@ -64,6 +64,7 @@
     {"$GMFolder":"","%Name":"mecanique","folderPath":"folders/Object/joueur/mecanique.yy","name":"mecanique","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Objets","folderPath":"folders/Object/Objets.yy","name":"Objets","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Scripts","folderPath":"folders/Scripts.yy","name":"Scripts","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Coup","folderPath":"folders/Scripts/Coup.yy","name":"Coup","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"IA Bot","folderPath":"folders/Scripts/IA Bot.yy","name":"IA Bot","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Interaction","folderPath":"folders/Scripts/Interaction.yy","name":"Interaction","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Sprite","folderPath":"folders/Scripts/Sprite.yy","name":"Sprite","resourceType":"GMFolder","resourceVersion":"2.0",},

@@ -44,7 +44,8 @@ invulnerable = false;
 sprite_dodge = spr_ennemie_testD1_attack; // remplace par ton sprite
 sprite_get_hit = spr_ennemie_testD1_attack;
 historique_option = [];
-
+record = false;
+play = true;
 
 // ----------- SPRITE ---------------
 // IDLE

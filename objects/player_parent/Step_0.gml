@@ -24,8 +24,7 @@ if(actuel){
 	    last_dir_y = ny;
 	    // On marque que le joueur est actif (si tu utilises ça ailleurs)
 	    is_active = true;
-		
-		sprite_index = get_dir_sprite(nx, ny, false);
+		if(state == "IDLE"){sprite_index = get_dir_sprite(nx, ny, false);}
 	}
 	if (dx == 0 && dy == 0 && state == "IDLE"){
 		sprite_index = get_dir_sprite(last_dir_x, last_dir_y, true);
@@ -59,6 +58,8 @@ if(actuel){
 	        dodge.dodge_actif();
 	        break;
 		}
+}else if(play || record){
+	sprite_index = get_dir_sprite(0, 0, false);
 }
 if (hit_timer > 0) {
 	
