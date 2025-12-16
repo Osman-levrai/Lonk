@@ -272,11 +272,20 @@ if (peut_jouer) {
 		case "GRAB":
 		scr_create_hitboxs(list_hitbox, target.x, target.y);
 			// Si cible s'éloigne, on recommence la poursuite
-            if (point_distance(x, y, target.x, target.y) > grab_range) {
-                state = "CHASE";
-                sprite_index = sprite_initial;
-                speed = 0;
-            }else{
+			if (!following_path) {
+				var distance_target_move = point_distance(target.x, target.y, target_last_x, target_last_y);
+
+					
+                if (mp_grid_path(grid, path, x, y, target.x, target.y, true)) {
+                    path_start(path, speed_base, path_action_stop, false);
+                    following_path = true;
+					following_path = false;
+                }
+				if (distance_target_move > 0) {
+					following_path = false;
+				}
+            }
+			if (point_distance(x, y, target.x, target.y) <= spacing) {
 				state = "GRAB-TRIGGERED";
 				sprite_index = sprite_attack_down;
 			}
@@ -294,6 +303,23 @@ if (peut_jouer) {
 		break;
 		case "ATTRAPER":
 			sprite_index = sprite_get_hit;
+		break;
+		///
+		case "HIT":
+			var res = scr_move_with_bounce(hspeed, vspeed, 0.7);
+		    hspeed = res[0];
+		    vspeed = res[1];
+
+		    // friction naturelle
+		    hspeed *= 0.9;
+		    vspeed *= 0.9;
+
+		    if (abs(hspeed) < 0.1 && abs(vspeed) < 0.1)
+		    {
+		        hspeed = 0;
+		        vspeed = 0;
+		        in_knockback = false;
+		    }
 		break;
     }
 

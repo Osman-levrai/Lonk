@@ -45,8 +45,8 @@ grid_height = room_height div cell_size;
 grid = mp_grid_create(0, 0, grid_width, grid_height, cell_size, cell_size);
 
 // Ajouter tous les obstacles
-obj_collision = obj_grab;
-mp_grid_add_instances(grid, obj_collision, false);
+obj_colisions = obj_colision;
+mp_grid_add_instances(grid, obj_colisions, false);
 
 // Créer le path
 path = path_add();
@@ -102,4 +102,4 @@ point_grab = 1;
 shield = instance_create_layer(0, 0, "Instances_1", obj_shield_ennemie);
 shield.ennemie = self;
 attrape = noone;
-grab_range = 100;
+grab_range = 10;

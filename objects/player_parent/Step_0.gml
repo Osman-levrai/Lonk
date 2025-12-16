@@ -16,8 +16,10 @@ if(actuel){
 	    var nx = dx / mag;
 	    var ny = dy / mag;
 
-	    x += nx * vitesse;
-	    y += ny * vitesse;
+	    var mx = nx * vitesse;
+		var my = ny * vitesse;
+
+		move_with_collision(mx, my);
 
 	    // Mise à jour **seulement** si on a bien une entrée
 	    last_dir_x = nx;

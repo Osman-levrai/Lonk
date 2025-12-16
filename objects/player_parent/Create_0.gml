@@ -3,6 +3,9 @@ vitesse = 1;
 vitesse_max = vitesse;
 actuel = false;
 
+//Colision
+obj_colisions = obj_colision;
+
 vx =0;
 vy =0;
 sprite_shield = sprite_index;
