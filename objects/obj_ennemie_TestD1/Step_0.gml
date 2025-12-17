@@ -301,10 +301,13 @@ if (peut_jouer) {
 	            scr_create_grab(list_grab, target.x, target.y);
 				image_index_precedent = image_index;
 		break;
+		
 		case "ATTRAPER":
 			sprite_index = sprite_get_hit;
 		break;
-		///
+		/// =======================
+		/// ===== HIT =========
+		/// =======================
 		case "HIT":
 			var res = scr_move_with_bounce(hspeed, vspeed, 0.7);
 		    hspeed = res[0];
@@ -320,6 +323,16 @@ if (peut_jouer) {
 		        vspeed = 0;
 		        in_knockback = false;
 		    }
+		break;
+		/// =======================
+		/// ===== THROW =========
+		/// =======================
+		case "THROW":
+			var _throw_dir = point_direction(0, 0, 1, 1);
+			scr_throw(50, 5, _throw_dir,40, attrape);
+			attrape = noone;
+			sprite_index = sprite_initial;
+			state = "CHASE";
 		break;
     }
 
