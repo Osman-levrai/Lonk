@@ -78,16 +78,35 @@ sprite_get_hit = spr_testPerso_get_hit;
 sprite_dodge = spr_testPerso_dodge;
 sprite_grab = spr_testPerso_grab;
 sprite_choix_throw = spr_testPerso_ThrowC;
-list_hitbox_attack = []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun, on shield knockback, on shield lag)
+// (frame start, x, y, w, h, lifetime, damage,
+//  knockback_force, knockback_duration, hit_stun,
+//  shield_knockback, shield_lag)
+list_hitbox_attack = []; 
 list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
-array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 8, 100,6, 60]);
+array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 
+								1, 10, 100,
+								6, 60]);
 array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
 
 cooldown = 0;
 cooldown_limit = 10;
-cooldown_speed_switch = 30;
+cooldown_speed_switch = 10;
 cooldown_speed_switch_timer = cooldown_speed_switch;
 attrape = noone;
+
+// IDLE
+sprite_iddle_down = spr_c_adv_iddle_d;
+sprite_iddle_ds = spr_c_adv_iddle_ds;
+sprite_iddle_s = spr_c_adv_iddle_ds;
+sprite_iddle_us = spr_c_adv_iddle_us;
+sprite_iddle_u = spr_c_adv_iddle_u;
+
+// RUN
+sprite_run_down = spr_c_adv_walk_d;
+sprite_run_ds = spr_c_adv_walk_ds;
+sprite_run_s = spr_c_adv_walk_ds;
+sprite_run_us = spr_c_adv_walk_us;
+sprite_run_u = spr_c_adv_walk_u;
 
 

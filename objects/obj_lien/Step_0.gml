@@ -24,7 +24,6 @@ if (instance_exists(mere) && instance_exists(fils)) {
 
     // --- 2. Simulation Physique (Mouvement & Friction) ---
     // Pas de gravité Y ici. Juste de l'inertie et du frottement au sol.
-    
     for (var i = 1; i < nb_segments; i++) {
         var current_x = segments_x[i];
         var current_y = segments_y[i];

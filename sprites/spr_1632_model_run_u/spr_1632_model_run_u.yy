@@ -31,7 +31,7 @@
   "origin":4,
   "parent":{
     "name":"run",
-    "path":"folders/Sprites/Prototype/16*32 model/run.yy",
+    "path":"folders/Sprites/Prototype/16*32 model/Template/run.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

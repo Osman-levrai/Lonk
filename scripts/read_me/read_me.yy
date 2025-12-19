@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"read_me",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"read_me",
+  "parent":{
+    "name":"Object",
+    "path":"folders/Object.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

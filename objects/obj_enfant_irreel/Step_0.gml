@@ -8,7 +8,7 @@ event_inherited();
 	var _keydown = keyboard_check(vk_down);
 	
 	var keyShield = keyboard_check_pressed(shield);
-	var keySwitch = keyboard_check(switchKey);
+	var keySwitch = keyboard_check(vk_tab);
 	var dx = mere.x - x;
 	var dy = mere.y - y;
 	var dist = point_distance(x, y, mere.x, mere.y);
@@ -126,7 +126,7 @@ if(actuel){
 	if(!InputCheck(INPUT_VERB.GRAB) && (!mere.record && !mere.play)){
 		actuel = true;
 	}
-	if(!switch_mode && keySwitch){
+	if(!switch_mode && InputCheck(INPUT_VERB.SWITCH)){
 		with (obj_lien) {
 		    fusee_direction = 1;
 		    fusee_progress = 0;
@@ -145,7 +145,7 @@ if(actuel){
 	
 	//Action faisable si iddle
 	if(state == "IDLE"){
-		if (keyboard_check_pressed(ord("M")) && attack_timer <= 0 ) {
+		if (InputCheck(INPUT_VERB.ATTACK) && attack_timer <= 0 ) {
 		    attack_timer = attack_cooldown;
 			state = "ATTACK";
 			array_push(historique_option, state);
@@ -225,7 +225,7 @@ if(actuel){
         
 	        var _throw_dir = point_direction(0, 0, _h_input, _v_input);
 			if(InputCheck(INPUT_VERB.GRAB)){
-		        scr_throw(50, 5, _throw_dir,40, attrape);
+		        scr_throw(3, 10, 5, _throw_dir,40, attrape);
 				attrape = noone;
 				vitesse = vitesse_max;
 				sprite_index = sprite_initial;
@@ -241,19 +241,37 @@ if(actuel){
 }
 
 if (record) {
+	
+	//Si le jeu est en ralentit alors il faut augementer la vitesse du lien et la rapidité auquel on compte
+	// le cooldown, on augemente le vitesse que si ça fait augementer la vitesse pour eviter de revenir
+	// en arrière quand on skip pour aller plus vite dans le switch
 	if(room_speed != DefaultRoomSpeed){
-		show_debug_message("Zeub");
+		if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial* RALENTISSEMENT){
+			obj_lien.fusee_speed = obj_lien.fusee_speed_initial * RALENTISSEMENT;
+		}
 		cooldown_speed_switch_timer -= 1 * RALENTISSEMENT;
-	} else{cooldown_speed_switch_timer --;}
-	if(keySwitch && cooldown_speed_switch_timer <=0){
-		obj_lien.fusee_speed = 0.6; 
+		var ombre_vitesse = speedOmbre * RALENTISSEMENT;
+		
+	} else{
+		cooldown_speed_switch_timer --;
+		var ombre_vitesse = speedOmbre;
+		if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial){
+			obj_lien.fusee_speed = obj_lien.fusee_speed_initial;
+		}
+		
+	}
+	if(InputCheck(INPUT_VERB.SWITCH) && cooldown_speed_switch_timer <=0){
+		
+		if(room_speed < 60){
+			show_debug_message("Zeub");
+			obj_lien.fusee_speed *= RALENTISSEMENT; 
+		} else{obj_lien.fusee_speed = 0.6;}
+		
 		cooldown_speed_switch_timer = cooldown_speed_switch;
+		
 	}
 	// Déplace le personnage et stocke la nouvelle position
 	ombre.visible = true;
-	if(room_speed == DefaultRoomSpeed){
-		var ombre_vitesse = speedOmbre;
-	} else{var ombre_vitesse = speedOmbre * RALENTISSEMENT}
 	ombre.x += (_keyright - _keyleft) * ombre_vitesse;
 	ombre.y += (_keydown - _keyup) * ombre_vitesse;
 	// 2. Enregistrer la position actuelle

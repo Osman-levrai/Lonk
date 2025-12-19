@@ -306,20 +306,7 @@ if (peut_jouer) {
 		break;
 		///
 		case "HIT":
-			var res = scr_move_with_bounce(hspeed, vspeed, 0.7);
-		    hspeed = res[0];
-		    vspeed = res[1];
-
-		    // friction naturelle
-		    hspeed *= 0.9;
-		    vspeed *= 0.9;
-
-		    if (abs(hspeed) < 0.1 && abs(vspeed) < 0.1)
-		    {
-		        hspeed = 0;
-		        vspeed = 0;
-		        in_knockback = false;
-		    }
+			
 		break;
     }
 
@@ -353,3 +340,5 @@ if (hit_timer > 0) {
         state = "IDLE"; // ou ton état normal
     }
 }
+
+

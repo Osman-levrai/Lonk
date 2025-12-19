@@ -49,3 +49,4 @@ fusee_progress = 0;    // avance le long du lien
 fusee_speed_initial = 0.15;  
 fusee_speed = fusee_speed_initial;
 fusee_direction = 1;   // 1 = fils→mère | -1 = mère→fils
+ralentit_skip = false;
