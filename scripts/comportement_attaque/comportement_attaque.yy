@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"comportement_attaque",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"comportement_attaque",
+  "parent":{
+    "name":"Comportement_p",
+    "path":"folders/Scripts/Comportement_p.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

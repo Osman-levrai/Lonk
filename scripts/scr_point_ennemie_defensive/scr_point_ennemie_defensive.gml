@@ -73,6 +73,7 @@ function scr_point_ennemie_defensive(){
     /// ---------------------------------------------------
     /// 4 — Rassemblement des options dans une structure
     /// ---------------------------------------------------
+	if(shield.shield_timer <= 0 || shield.casser){score_defense = 0;}
     var choices = [
         ["COMBAT_TRIGGERED",    score_attack],
         ["DEFENSE",   score_defense],

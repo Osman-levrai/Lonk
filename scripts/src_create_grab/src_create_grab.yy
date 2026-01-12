@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"src_create_grab",
   "parent":{
-    "name":"Scripts",
-    "path":"folders/Scripts.yy",
+    "name":"Coup",
+    "path":"folders/Scripts/Coup.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

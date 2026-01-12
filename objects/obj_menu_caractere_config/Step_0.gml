@@ -1,0 +1,25 @@
+// Inherit the parent event
+event_inherited();
+
+// Step Event de l'Objet Contrôleur de Menu
+
+// --------------------------------------------------------
+// 1. Déclaration des variables d'Input (Doit être dans le Step Event)
+// --------------------------------------------------------
+if(actif && timer_reset <=0){
+
+
+	if (InputCheck(INPUT_VERB.ACCEPT)) {
+	    // Passer le bouton à l'état "Cliqué"
+	    if(index = 0){
+
+		}
+		boutons[index].image_index = 2; 
+	}
+	if (InputCheck(INPUT_VERB.CANCEL)){
+		parent.boutons[index].image_index = 1;
+		parent.activer();
+		actif = false;
+		
+	}
+}

@@ -68,6 +68,7 @@ function initier_ombre(){
 state = "IDLE";
 play_step_counter = 0;
 speedOmbre= vitesse_max*2;
+type_comportement = "controle";
 
 x_attack = 0;
 y_attack = 0;
@@ -84,7 +85,7 @@ sprite_choix_throw = spr_testPerso_ThrowC;
 list_hitbox_attack = []; 
 list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
 array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 
-								1, 10, 100,
+								1, 20, 100,
 								6, 60]);
 array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
@@ -94,6 +95,8 @@ cooldown_limit = 10;
 cooldown_speed_switch = 10;
 cooldown_speed_switch_timer = cooldown_speed_switch;
 attrape = noone;
+
+coop_spacing_defense = 200;
 
 // IDLE
 sprite_iddle_down = spr_c_adv_iddle_d;

@@ -2,7 +2,7 @@
 // Draw GUI Event — obj_menu_parent
 // ===============================
 
-if (!visible) exit;
+if (!actif && !tjrs_visible) exit;
 
 // 1. DESSINER LE FOND DU MENU
 // draw_self() dessine le sprite assigné à l'objet menu (le panneau/background)

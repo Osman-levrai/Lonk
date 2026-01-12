@@ -1,57 +1,245 @@
 event_inherited();
+// Distance actuelle
+	var _keyleft = keyboard_check(vk_left);
+	var _keyright = keyboard_check(vk_right);
+	
+	var _keyup = keyboard_check(vk_up);
+	
+	var _keydown = keyboard_check(vk_down);
+	
+	var keyShield = keyboard_check_pressed(shield);
+	var keySwitch = keyboard_check(vk_tab);
+	var dx = mere.x - x;
+	var dy = mere.y - y;
+	var dist = point_distance(x, y, mere.x, mere.y);
+
+
+	// Friction pour stabiliser le mouvement
+	vx *= 0.9;
+	vy *= 0.9;
+
+	x += vx;
+	y += vy;
 if(actuel){
-	if(!switch_mode && keyboard_check(choix)){
+	if(attrape){
+		state = "THROW";
+		attrape.x = x;
+		attrape.y = y;
+		vitesse = 0;
+	}
+	if(keyboard_check_pressed(change)&& point_distance(x, y, mere.x, mere.y) < 20 ){
+		mere.actuel = ! mere.actuel;
+	} 
+	
+
+
+	// (Optionnel) Si tu veux limiter la distance stricte :
+	if (dist > distanceMax * 5&& !keyboard_check(change)&& !InputCheck(INPUT_VERB.GRAB)) {
+	    x = mere.x - lengthdir_x(distanceMax, point_direction(mere.x, mere.y, x, y));
+	    y = mere.y - lengthdir_y(distanceMax, point_direction(mere.x, mere.y, x, y));
+	    vx = 0;
+	    vy = 0;
+	} 
+	
+	if (keyboard_check_pressed(maman_moov)) {
+	    // Si on n'enregistre ni ne rejoue
+	    if (!mere.record && !mere.play) {
+	        // Commence l'enregistrement
+			actuel = false;
+	        mere.record = true;
+	        mere.temps_ecoule = 0;
+			mere.initier_ombre();
+
+	        // On vide la liste des anciens mouvements
+	        ds_list_clear(mere.mouvements_enregistres); 
+		
+	    } 
+	}
+	if(!InputCheck(INPUT_VERB.GRAB) && (!mere.record && !mere.play)){
+		actuel = true;
+	}
+	if(!switch_mode && InputCheck(INPUT_VERB.SWITCH) && switch_cooldown <=0){
 		with (obj_lien) {
 		    fusee_direction = -1;
 		    fusee_progress = nb_segments;
 		    fusee_active = true;
+			fusee_speed = fusee_speed_initial;
 		}
+		ds_list_clear(mouvements_enregistres);
+		keySwitch = false;
 		switch_mode = true;
-		tactical_mode = false;
+		initier_ombre();
 		record = true;
 		actuel = false;
-		initier_ombre();
-		ds_list_clear(mouvements_enregistres);
+		
 	} 
+	if(switch_cooldown >0){switch_cooldown --;}
 	
+	//Action faisable si iddle
+	if(state == "IDLE"){
+		if (InputCheck(INPUT_VERB.ATTACK) && attack_timer <= 0 ) {
+		    attack_timer = attack_cooldown;
+			state = "ATTACK";
+			array_push(historique_option, state);
+			image_index = 0;
+		   sprite_index = obj_test_ennemie_attack;
+
+		}
+		if (InputCheck(INPUT_VERB.GRAB)) {
+			state = "GRAB";
+			array_push(historique_option, state);
+			image_index = 0;
+		   sprite_index = sprite_grab;
+
+		}
+		if(keyShield ){
+			shield_obj.activer_shield();
+			if(shield_obj.visible){
+				array_push(historique_option, state);
+			}
+		}
+		
+		// === DASH SYSTEM ===
+		if (!is_dashing) {
+			if (dash_cooldown_timer > 0) dash_cooldown_timer--;
+
+			// Déclenchement du dash
+			if (keyboard_check_pressed(vk_shift) && dash_cooldown_timer <= 0) {
+			    is_dashing = true;
+			    dash_timer = dash_time;
+			    dash_cooldown_timer = dash_cooldown;
+			
+			    // Direction du dash
+			    var dash_dir;
+        
+			    dash_dir = point_direction(0, 0, last_dir_x, last_dir_y);
+
+			    // Application instantanée de la vitesse du dash
+			    vx = lengthdir_x(dash_speed, dash_dir);
+			    vy = lengthdir_y(dash_speed, dash_dir);
+				array_push(historique_option, "DASH");
+			}
+		} else {
+			// Tant que le dash est actif
+			dash_timer--;
+    
+			// On garde la vitesse, pas de friction
+			if (dash_timer <= 0) {
+			    is_dashing = false;
+			}
+		}
+	}
+	if(state ==  "ATTACK"){
+		 // === Création de la hitbox ==
+		scr_create_hitboxs(list_hitbox_attack, x+ last_dir_x * 10,  y+ last_dir_y *10);
+		image_index_precedent = image_index;
+		vitesse = 0;
+		if(image_index >= image_number-1){
+			state="IDLE";
+			vitesse = vitesse_max;
+			sprite_index = sprite_inital;
+		}
+	}
+	if(state ==  "GRAB"){
+		 // === Création de la hitbox ==
+		scr_create_grab(list_grab, x+ last_dir_x * 10,  y+ last_dir_y *10);
+		image_index_precedent = image_index;
+		if(image_index >= image_number-1){
+			state="IDLE";
+			
+			sprite_index = sprite_inital;
+		}
+	}
+	if(state ==  "THROW"){
+	    var _h_input = InputCheck(INPUT_VERB.RIGHT) - InputCheck(INPUT_VERB.LEFT);
+	    var _v_input = InputCheck(INPUT_VERB.DOWN)  - InputCheck(INPUT_VERB.UP);
+		sprite_index = sprite_choix_throw;
+	    if (_h_input != 0 || _v_input != 0) {
+        
+	        var _throw_dir = point_direction(0, 0, _h_input, _v_input);
+			if(InputCheck(INPUT_VERB.GRAB)){
+		        scr_throw(3, 10, 5, _throw_dir,40, attrape);
+				attrape = noone;
+				vitesse = vitesse_max;
+				sprite_index = sprite_initial;
+				state = "IDLE";
+				
+			}
+	    }
+	}
+
+	if(attack_timer>0){attack_timer --;}
+} else if (!record){
+	cooldown_speed_switch_timer = cooldown_speed_switch;
 }
-if(!pause){
-	if(switch_mode && !obj_lien.fusee_active){
-		fils.actuel = true;
-		actuel = false;
-		switch_mode = false;
-		record = false;
-		play = true;
-		temps_ecoule = 0;
+
+if (record) {
+	
+	//Si le jeu est en ralentit alors il faut augementer la vitesse du lien et la rapidité auquel on compte
+	// le cooldown, on augemente le vitesse que si ça fait augementer la vitesse pour eviter de revenir
+	// en arrière quand on skip pour aller plus vite dans le switch
+	if(room_speed != DefaultRoomSpeed){
+		if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial* RALENTISSEMENT){
+			obj_lien.fusee_speed = obj_lien.fusee_speed_initial * RALENTISSEMENT;
+		}
+		cooldown_speed_switch_timer -= 1 * RALENTISSEMENT;
+		var ombre_vitesse = speedOmbre * RALENTISSEMENT;
+		
+	} else{
+		cooldown_speed_switch_timer --;
+		var ombre_vitesse = speedOmbre;
+		if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial){
+			obj_lien.fusee_speed = obj_lien.fusee_speed_initial;
+		}
 		
 	}
-	// --- PARTIE ENREGISTREMENT ---
-	if (record && !tactical_mode) {
-	    // 1. Gérer le mouvement normal (basé sur les inputs)
-		var _keyleft = keyboard_check(vk_left);
-		var _keyright = keyboard_check(vk_right);
-	
-		var _keyup = keyboard_check(vk_up);
-		var _keydown = keyboard_check(vk_down);
-    
-		// Déplace le personnage et stocke la nouvelle position
-		ombre.visible = true;
-		ombre.x += (_keyright - _keyleft) * speedOmbre;
-		ombre.y += (_keydown - _keyup) * speedOmbre;
-		// 2. Enregistrer la position actuelle
-		ds_list_add(mouvements_enregistres,(_keyright - _keyleft), (_keydown - _keyup)); // Ajoute x et y séparément à la liste
+	if(InputCheck(INPUT_VERB.SWITCH) && cooldown_speed_switch_timer <=0){
+		
+		if(room_speed < 60){
+			show_debug_message("Zeub");
+			obj_lien.fusee_speed *= RALENTISSEMENT; 
+		} else{obj_lien.fusee_speed = 0.6;}
+		
+		cooldown_speed_switch_timer = cooldown_speed_switch;
+		
+	}
+	// Déplace le personnage et stocke la nouvelle position
+	ombre.visible = true;
+	var _dx = 0;
+	var _dy = 0;
+	if (InputCheck(INPUT_VERB.LEFT))  _dx -= 1;
+	if (InputCheck(INPUT_VERB.RIGHT)) _dx += 1;
+	if (InputCheck(INPUT_VERB.UP))    _dy -= 1;
+	if (InputCheck(INPUT_VERB.DOWN))  _dy += 1;
+	ombre.x += _dx * ombre_vitesse;
+	ombre.y += _dy* ombre_vitesse;
+	// Facteur de temps (ex: room_speed = 30 → facteur = 2)
+	var time_factor = DefaultRoomSpeed / room_speed;
 
-		// 3. Compter le temps
-		temps_ecoule++;
+	// Accumulation du temps logique
+	record_time_accumulator += time_factor;
 
+	// On enregistre autant de fois que nécessaire
+	while (record_time_accumulator >= 1) {
+
+	    ds_list_add(
+	        mouvements_enregistres,
+	        _dx,
+	        _dy
+	    );
+
+	    temps_ecoule++;
+	    record_time_accumulator -= 1;
 	}
 
-	// --- PARTIE RELECTURE ---
-	else if (play && !tactical_mode) {
-	
-		ombre.visible = false;
+}
 
-    var n = max(1, round(speedOmbre / vitesse));
+// --- PARTIE RELECTURE ---
+else if (play) {
+
+    ombre.visible = false;
+
+    var n = max(1, round(speedOmbre / vitesse_max));
 
     // Tant qu'il reste des mouvements
     if ((temps_ecoule * 2) < ds_list_size(mouvements_enregistres)) {
@@ -62,8 +250,8 @@ if(!pause){
 
         // Le fantôme avance plus vite
         
-        x += _dx * vitesse;
-        y += _dy * vitesse;
+        x += _dx * vitesse_max;
+        y += _dy * vitesse_max;
         
 
         // --- TEMPO LENT : on n'avance le temps que toutes les n frames ---
@@ -79,144 +267,21 @@ if(!pause){
         temps_ecoule = 0;
         play_step_counter = 0;
     }
-	}
-
-	// Friction pour stabiliser le mouvement
-	vx *= 0.9;
-	vy *= 0.9;
-
-	x += vx;
-	y += vy;
-	
-	
-	// --- PARTIE ENREGISTREMENT TACTIQUE (Limitée par les cases) ---
-    if (record && tactical_mode) {
-        
-        // 1. Initialisation de la position de départ
-        if (ds_list_size(directions_enregistrees) == 0) {
-            // S'assurer que l'ombre est alignée sur la grille
-            ombre.x = round(ombre.x / case_taille) * case_taille;
-            ombre.y = round(ombre.y / case_taille) * case_taille;
-				// --- NOUVEAU : CRÉER UNE INSTANCE POUR LA NOUVELLE CASE ---
-	        var _new_selection = instance_create_layer(
-	            ombre.x, 
-	            ombre.y, 
-	            "Instances",
-	            obj_case_selectionne
-	        );
-			if(!obj_menu_tactical_mode.visible){_new_selection.visible = false;}
-			array_push(selection_instances_ids, _new_selection);
-            init_x = ombre.x;
-            init_y = ombre.y;
-        }
-
-        ombre.visible = true;
-        
-        var _dir = -1;
-        var _dir_inverse = -1;
-        
-        // 2. Détection des Inputs PRESSÉS (mouvement par case)
-        if (keyboard_check_pressed(vk_right)) { _dir = 0; _dir_inverse = 180; }
-        else if (keyboard_check_pressed(vk_left)) { _dir = 180; _dir_inverse = 0; }
-        else if (keyboard_check_pressed(vk_up)) { _dir = 90; _dir_inverse = 270; }
-        else if (keyboard_check_pressed(vk_down)) { _dir = 270; _dir_inverse = 90; }
-
-        // --- GESTION DES MOUVEMENTS ---
-        if (_dir != -1) {
-            
-            // 3. Vérification de l'Annulation
-            var _last_dir_index = ds_list_size(directions_enregistrees) - 1;
-            
-            // Si la liste n'est pas vide ET que la direction pressée annule la dernière
-            if (_last_dir_index >= 0 && ds_list_find_value(directions_enregistrees, _last_dir_index) == _dir_inverse) {
-                
-                // Annulation : retire le dernier mouvement
-                ds_list_delete(directions_enregistrees, _last_dir_index);
-
-				instance_destroy(array_pop(selection_instances_ids));
-                
-                // Ramener l'ombre à la case précédente
-                ombre.x += lengthdir_x(case_taille, _dir);
-				ombre.y += lengthdir_y(case_taille, _dir);
-            } 
-            // 4. Mouvement Valide (Enregistrement et Déplacement)
-            else if (ds_list_size(directions_enregistrees) < mouvements_max) { // 👈 LIMITÉ PAR LE NOMBRE DE CASES
-                
-                // Enregistrer la direction
-                ds_list_add(directions_enregistrees, _dir);
-                
-                // Déplacer l'ombre sur la grille (prévisualisation)
-                ombre.x += lengthdir_x(case_taille, _dir);
-                ombre.y += lengthdir_y(case_taille, _dir);
-				var _new_selection = instance_create_layer(
-		            ombre.x, 
-		            ombre.y, 
-		            "Instances",
-		            obj_case_selectionne
-		        );
-				array_push(selection_instances_ids, _new_selection);
-            }
-			
-        }
-
-        // 5. Vérification de la Fin de l'enregistrement par limite de cases
-        // CETTE CONDITION EST LA SEULE QUI ARRÊTE L'ENREGISTREMENT.
-        if (ds_list_size(directions_enregistrees) >= mouvements_max && keyboard_check_pressed(ord("F"))) {
-            record = false;
-            // Préparation de la relecture
-            play = true;
-            temps_ecoule = 0; 
-            step_deplacement = 0;
-            x_cible = x; 
-            y_cible = y;
-            fils.actuel = true;
-        }
-
-    }
-	
-    // -----------------------------------------------------------------
-
-    // --- PARTIE RELECTURE TACTIQUE ---
-    else if (play && tactical_mode) {
-        
-        ombre.visible = false;
-		clear_ombre();
-        // 1. Vérifier qu'il reste des directions à rejouer
-        if (temps_ecoule < ds_list_size(directions_enregistrees)) { // 👈 `temps_ecoule` sert ici d'index de relecture, pas de limite.
-            
-            // 2. Début du mouvement vers la prochaine case
-            if (step_deplacement == 0) {
-                var _dir_mouvement = ds_list_find_value(directions_enregistrees, temps_ecoule);
-                
-                // Définir la position CIBLE
-                x_cible = x + lengthdir_x(case_taille, _dir_mouvement);
-                y_cible = y + lengthdir_y(case_taille, _dir_mouvement);
-            }
-            
-            // 3. Déplacement progressif vers la cible
-            x = lerp(x, x_cible, 1 / (temps_relecture_par_case - step_deplacement));
-            y = lerp(y, y_cible, 1 / (temps_relecture_par_case - step_deplacement));
-            
-            // 4. Avancer dans l'étape de déplacement
-            step_deplacement++;
-
-            // 5. Fin du mouvement vers cette case
-            if (step_deplacement >= temps_relecture_par_case) {
-                // S'assurer que la position est exacte
-                x = x_cible; 
-                y = y_cible;
-                
-                // Passer au mouvement suivant
-                temps_ecoule++;
-                step_deplacement = 0;
-            }
-            
-        } else {
-            // 6. Fin de la relecture
-            play = false;
-            temps_ecoule = 0;
-			ds_list_clear(directions_enregistrees);
-        }
-
-	}
 }
+
+if(switch_mode && !obj_lien.fusee_active){
+	room_speed = DefaultRoomSpeed;
+	mere.actuel = true;
+	mere.switch_cooldown = 20;
+	mere.attack_cooldown = 0;
+	mere.vitesse = mere.vitesse_max;
+	mere.state = "IDLE";
+	switch_mode = false;
+	record = false;
+	play = true;
+	temps_ecoule = 0;
+	obj_lien.fusee_speed = obj_lien.fusee_speed_initial;
+		
+}
+	
+	

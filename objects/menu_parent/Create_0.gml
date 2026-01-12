@@ -12,7 +12,7 @@ cooldown_timer = 0;
 cooldown = 0;
 cooldown_reset = 0;
 timer_reset = 0;
-
+tjrs_visible = false;
 roomSpeedDefault = room_speed;
 
 // Position logique du menu (monde)
@@ -27,6 +27,7 @@ function desactiver_boutons(){
 	for (var i = 0; i < array_length(boutons); i++) {
 		boutons[i].visible = false;
 	}
+	actif = false;
 }
 
 function activer_boutons(){
@@ -42,8 +43,6 @@ function set_boutons_position(_x, _y){
 
 function activer(){
 	actif = true;
-	visible = true;
-	activer_boutons();
 }
 
 function quitter(){

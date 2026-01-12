@@ -63,6 +63,9 @@ if(actuel){
 }else if(play || record){
 	sprite_index = get_dir_sprite(0, 0, false);
 }
+else if(!following_path){
+	sprite_index = get_dir_sprite(last_dir_x, last_dir_y, true);
+}
 if (hit_timer > 0) {
 	
     hit_timer--;
@@ -71,6 +74,7 @@ if (hit_timer > 0) {
 	actuel = false;
     if (hit_timer == 0) {
 		actuel = changer_actuel;
+		vitesse = vitesse_max;
 		sprite_index = sprite_initial;
         state = "IDLE"; // ou ton état normal
 		has_changed = false;

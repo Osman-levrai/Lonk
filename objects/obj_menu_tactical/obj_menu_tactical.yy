@@ -9,8 +9,8 @@
   "name":"obj_menu_tactical",
   "overriddenProperties":[],
   "parent":{
-    "name":"HUD",
-    "path":"folders/Object/HUD.yy",
+    "name":"Debut Combat",
+    "path":"folders/Object/HUD/Debut Combat.yy",
   },
   "parentObjectId":{
     "name":"menu_parent",

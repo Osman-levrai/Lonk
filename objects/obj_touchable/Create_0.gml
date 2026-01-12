@@ -44,3 +44,5 @@ in_knockback = false;
 kb_axis_lock_x = true;
 kb_axis_lock_y = true;
 
+pause = true;
+

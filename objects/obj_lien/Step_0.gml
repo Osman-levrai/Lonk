@@ -74,7 +74,7 @@ if (instance_exists(mere) && instance_exists(fils)) {
             var correction = 0;
 
             // CAS 1 : CATASTROPHE - On dépasse la longueur maximale du fil
-            // Action : Correction brutale (100% force). C'est du solide.
+            // Action : Correction brutale (100% force)
             if (dist > max_len_physique) {
                 correction = (dist - max_len_physique) / dist; 
             }
@@ -145,17 +145,26 @@ if (instance_exists(mere) && instance_exists(fils)) {
         var clamped_x = segments_x[1] + lengthdir_x(max_len_physique, dir);
         var clamped_y = segments_y[1] + lengthdir_y(max_len_physique, dir);
         
-        // 1. On corrige la corde
-        segments_x[0] = clamped_x;
-        segments_y[0] = clamped_y;
+        
         
         // 2. On corrige L'OBJET FILS (C'est ça qui bloque le perso)
-        fils.x = clamped_x;
-        fils.y = clamped_y;
+		if(!fils.actuel){
+			// 1. On corrige la corde
+			segments_x[0] = clamped_x;
+			segments_y[0] = clamped_y;
+			fils.x = clamped_x;
+			fils.y = clamped_y;
+		} else{
+			var dir2 = point_direction(segments_x[nb_segments-2], segments_y[nb_segments-2], segments_x[nb_segments-1], segments_y[nb_segments-1]);
         
-        // Optionnel : Couper la vitesse du moteur de déplacement du fils s'il en a une
-        if (variable_instance_exists(fils, "hspeed")) fils.hspeed = 0;
-        if (variable_instance_exists(fils, "vspeed")) fils.vspeed = 0;
+	        // Position maximale autorisée pour le fils
+	        clamped_x = segments_x[nb_segments-2] + lengthdir_x(max_len_physique, dir2);
+	        clamped_y = segments_y[nb_segments-2] + lengthdir_y(max_len_physique, dir2);
+			segments_x[nb_segments-1] = clamped_x;
+			segments_y[nb_segments-1] = clamped_y;
+			mere.x = clamped_x;
+			mere.y = clamped_y;
+		}
     }
 
      // --- 5. Mise à jour de la couleur (Basée sur dist_reelle) ---

@@ -14,6 +14,8 @@ mob_peut_bouger = false;
 cooldown_timeSlow = 10;
 cooldown_timer = 0;
 
+ralenti_limit = 360;
+ralenti = ralenti_limit;
 
 interface_rpg = obj_menu_tactical;
 
