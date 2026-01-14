@@ -95,6 +95,9 @@ coop_spacing_attack  = 30;
 coop_spacing_defense = 90;
 coop_spacing_control = 55;
 
+coop_repath_timer = 0;
+coop_repath_delay = 8;
+
 
 // ----------- SPRITE ---------------
 // IDLE

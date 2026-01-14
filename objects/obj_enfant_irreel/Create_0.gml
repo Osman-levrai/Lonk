@@ -85,7 +85,7 @@ sprite_choix_throw = spr_testPerso_ThrowC;
 list_hitbox_attack = []; 
 list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
 array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 
-								1, 20, 100,
+								1, 20, 50,
 								6, 60]);
 array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
