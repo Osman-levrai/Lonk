@@ -1,65 +1,113 @@
 // Inherit the parent event
 event_inherited();
-// Variables de contrôle
-record = false; // Est-ce qu'on enregistre ?
-play = false;   // Est-ce qu'on rejoue ?
-temps_record_max = 200; // Durée max de l'enregistrement (en steps/frames)
-temps_ecoule = 0;      // Compteur d'étapes
+actuel = false;
+mere = obj_enfant_irreel;
+change = ord("S");
+maman_moov = ord("T");
+switchKey = ord("F");
+shield = ord("R");
+mode_tactical = keyboard_check_pressed(ord("X"));
+tirage = ord(" ");
+pause = false;
 
-speedInitiale = vitesse;
-speedOmbre= vitesse*10;
-
-choix = ord("F");
-
-pause = false // pour pouvoir le faire attendre
-fils = obj_enfant_irreel;
-ombre = instance_create_layer(0,0, "Instances_1", ombreM);
-
-// Liste pour stocker les mouvements. On stockera des paires (x, y) ou mieux, les entrées.
-// Pour la simplicité, stockons les coordonnées (x, y) à chaque étape.
-// On pourrait stocker les inputs pour être plus robuste aux collisions/etc.
-mouvements_enregistres = ds_list_create();
-
-// Vitesse normale du personnage, si besoin
-vitesse = 3;
-vx =0;
-vy = 0;
-// Variables ajoutées pour suivre le chemin de la sélection
-selection_instances_ids = [];
-
-function initier_ombre(){
-	ombre.x = x;
-	ombre.y = y;
-}
-case_taille = 32; // La taille d'une case en pixels (ajustez à votre jeu)
-mouvements_max = 10; // Le nombre maximal de mouvements (cases) enregistrables
-
-// Nouvelle liste pour stocker les DIRECTIONS de mouvement (au lieu des coordonnées)
-directions_enregistrees = ds_list_create();
-tactical_mode = true;
-// --- Variables pour la Relecture Fluide ---
-temps_relecture_par_case = 10; // Nombre de frames pour se déplacer d'une case à l'autre (fluidité)
-step_deplacement = 0;         // Compteur interne pour le mouvement progressif (doit commencer à 0)
-x_cible = 0;                  // Position X de la case finale de l'étape en cours
-y_cible = 0;                  // Position Y de la case finale de l'étape en cour
-
-
-function clear_ombre(){
-	var bloc = array_pop(selection_instances_ids)
-	while(bloc){
-		instance_destroy(bloc);
-		bloc = array_pop(selection_instances_ids);
-	}
-
-}
-
-
-play_step_counter = 0;
 //changement de personnage mode
 switch_mode = false;
 DefaultRoomSpeed =room_speed;
 
-couleur_contour = c_red;
+distanceMax = 250;
+distanceTirage = 50; //Distance ou l'on peut tirer en plus l'elastic pour mécanique de gameplay
 
+
+// Apparence du lien
+lien_couleur = c_white;  // tu peux changer la couleur
+lien_epaisseur = 2;
+
+// Variables de Ressort/Tirage
+rigidite = 0.05;    // Votre rigidité de base
+puissanceRessort = 20; // Facteur multiplicateur pour le jet (à ajuster)
+entrain_tirer = false; // Pour savoir si on est en train de tirer
+tirage_relache = false; // Pour signaler le relâchement
+distanceTirage_actuelle = 0; // Distance ajoutée au maximum actuel (commence à 0)
+vitesseTirage = 0.5;         // Vitesse à laquelle cette distance augmente (à ajuster)
+vitesse = 3;
+vitesse_max = 3;
+vx = 0;
+vy = 0;
+
+dash_speed = 10;           // Vitesse maximale du dash
+dash_time = 8;             // Durée en frames (≈0.13s à 60fps)
+dash_cooldown = 30;        // Temps avant de pouvoir redasher
+dash_timer = 0;
+dash_cooldown_timer = 0;
+is_dashing = false;
+
+attack_range = 40;      // portée de l'attaque (pixels)
+attack_damage = 10;     // dégâts
+attack_cooldown = 30;   // durée entre deux attaques (en frames)
+attack_timer = 0;       // timer de recharge
+
+last_dir_angle = 0; // angle sauvegardé de la dernière direction
+attack_distance = 20; // distance constante de création de la hitbox
+
+//Ombre durant le switch
+record = false;
+play = true;
+vx = 0;
+vy = 0;
+ombre = instance_create_layer(0,0, "Instances_1", ombreM);
+ombre.sprite_index = spr_testPerso_ombre;
+temps_record_max = 200; // Durée max de l'enregistrement (en steps/frames)
+temps_ecoule = 0;      // Compteur d'étapes
+// Nouvelle liste pour stocker les DIRECTIONS de mouvement (au lieu des coordonnées)
+mouvements_enregistres = ds_list_create();
+irections_enregistrees = ds_list_create();
+function initier_ombre(){
+	ombre.x = x;
+	ombre.y = y;
+}
+state = "IDLE";
+play_step_counter = 0;
+speedOmbre= vitesse_max*2;
+
+x_attack = 0;
+y_attack = 0;
+
+shield_obj = instance_find(obj_shield, 0);
+sprite_inital = sprite_index;
+sprite_get_hit = spr_testPerso_get_hit;
+sprite_dodge = spr_testPerso_dodge;
+sprite_grab = spr_testPerso_grab;
+sprite_choix_throw = spr_testPerso_ThrowC;
+// (frame start, x, y, w, h, lifetime, damage,
+//  knockback_force, knockback_duration, hit_stun,
+//  shield_knockback, shield_lag)
+list_hitbox_attack = []; 
+list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
+array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 
+								1, 10, 100,
+								6, 60]);
+array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
+
+
+couleur_contour = c_purple;
+cooldown = 0;
+cooldown_limit = 10;
 cooldown_speed_switch = 10;
 cooldown_speed_switch_timer = cooldown_speed_switch;
+attrape = noone;
+
+// IDLE
+sprite_iddle_down = spr_c_adv_iddle_d;
+sprite_iddle_ds = spr_c_adv_iddle_ds;
+sprite_iddle_s = spr_c_adv_iddle_ds;
+sprite_iddle_us = spr_c_adv_iddle_us;
+sprite_iddle_u = spr_c_adv_iddle_u;
+
+// RUN
+sprite_run_down = spr_c_adv_walk_d;
+sprite_run_ds = spr_c_adv_walk_ds;
+sprite_run_s = spr_c_adv_walk_ds;
+sprite_run_us = spr_c_adv_walk_us;
+sprite_run_u = spr_c_adv_walk_u;
+
+

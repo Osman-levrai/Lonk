@@ -1,57 +1,64 @@
 function scr_get_hit(){
 	var obj_creator = other.creator.object_index;
+
+	// Anti multi-hit
 	if (array_contains(other.already_hit, id) || other.creator == id) {
-	    exit; // cette hitbox a déjà frappé cet ennemi
+	    exit;
 	}
 	array_push(other.already_hit, id);
+
 	sprite_index = sprite_get_hit;
+
 	// === APPLY DAMAGE ===
 	hp -= other.damage;
 
-	// === KNOCKBACK ===
+	// === KNOCKBACK (SUR PLUSIEURS FRAMES) ===
 	var dir = point_direction(other.x, other.y, x, y);
-	var force = other.knockback_force;
 
-	hspeed = lengthdir_x(force, dir);
-	vspeed = lengthdir_y(force, dir);
-	
-	
-	//recule
-	obj_creator.hspeed = lengthdir_x(force/5, -dir);
-	obj_creator.vspeed = lengthdir_y(force/5, -dir);
-	obj_creator.knockback_timer = 10;
+	kb_force    = other.knockback_force;
+	kb_dir      = dir;
+	kb_timer    = other.knockback_duration;
+	kb_duration = other.knockback_duration;
+	in_knockback = true;
+	kb_axis_lock_x = false;
+	kb_axis_lock_y = false;
 
+	// Impulsion initiale
+	hspeed += lengthdir_x(kb_force, kb_dir);
+	vspeed += lengthdir_y(kb_force, kb_dir);
 
-	//particule
-    var half_w = sprite_width / 2;
-    var half_h = sprite_height / 2;
-    
-    // Projection de la "taille" du mob sur l'angle d'impact
-    var dist_center_to_edge_x = lengthdir_x(half_w, dir);
-    var dist_center_to_edge_y = lengthdir_y(half_h, dir);
-    
-    var dist_edge = point_distance(0, 0, dist_center_to_edge_x, dist_center_to_edge_y);
-    
-    var spawn_dist = dist_edge + 10; 
+	// === RECUL DE L'ATTAQUANT (léger) ===
+	obj_creator.kb_force    = other.knockback_force / 5;
+	obj_creator.kb_dir      = dir + 180;
+	obj_creator.kb_timer    = 10;
+	obj_creator.kb_duration = 10;
 
-    var px = x + lengthdir_x(spawn_dist, dir);
-    var py = y + lengthdir_y(spawn_dist, dir);
-    
-   var smoke_dir = dir; 
-    
-    // Cône de dispersion large (±30°) pour un effet nuageux
-    var cone_min = smoke_dir - 2;
-    var cone_max = smoke_dir + 2;
-    
-    part_type_direction(global.p_smoke_custom, cone_min, cone_max, 0, 0);
-	
-    part_particles_create(hit_ps, px, py, global.p_smoke_custom, 10);
-    
-    // ============================================================
-	// État de hit
+	obj_creator.hspeed = 0;
+	obj_creator.vspeed = 0;
+
+	// === PARTICULE ===
+	var half_w = sprite_width / 2;
+	var half_h = sprite_height / 2;
+
+	var dist_center_to_edge_x = lengthdir_x(half_w, dir);
+	var dist_center_to_edge_y = lengthdir_y(half_h, dir);
+
+	var dist_edge = point_distance(0, 0, dist_center_to_edge_x, dist_center_to_edge_y);
+	var spawn_dist = dist_edge + 10; 
+
+	var px = x + lengthdir_x(spawn_dist, dir);
+	var py = y + lengthdir_y(spawn_dist, dir);
+
+	var cone_min = dir - 2;
+	var cone_max = dir + 2;
+
+	part_type_direction(global.p_smoke_custom, cone_min, cone_max, 0, 0);
+	part_particles_create(hit_ps, px, py, global.p_smoke_custom, 10);
+
+	// === ÉTAT HIT ===
 	flash_alpha = 3;
 	hit_timer = other.hit_timer;
 	state = "HIT";
 
-	if (hp <= 0) instance_destroy();
+	//if (hp <= 0) instance_destroy();
 }

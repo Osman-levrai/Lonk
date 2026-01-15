@@ -12,7 +12,7 @@ sprite_shield = sprite_index;
 sprite_initial = sprite_index;
 sprite_get_hit = sprite_index;
 
-
+record_time_accumulator = 0;
 direction_vitesse_x = 0;
 direction_vitesse_y = 0;
 image_index_precedent = image_index;
@@ -28,13 +28,15 @@ max_pl = 10;
 
 hit_timer = 0;
 state = "IDLE";
-
+temps_ecoule = 0;
 changer_actuel = false;
 has_changed = false;
 in_knockback = false;
 poid = 0.8; // plus c'est proche de 1, plus c'est leger plus c'est proche de 0 plus c'est lourd
 
 shield = noone;
+
+switch_cooldown = 0;
 
 last_dir_x = 0;
 last_dir_y = 1; // par défaut vers le bas
@@ -49,6 +51,53 @@ sprite_get_hit = spr_ennemie_testD1_attack;
 historique_option = [];
 record = false;
 play = true;
+
+/// ===============================
+/// PATHFINDING (IA COOP PERSO)
+/// ===============================
+cell_size = 1;
+grid_width  = room_width div cell_size;
+grid_height = room_height div cell_size;
+
+grid = mp_grid_create(
+    0, 0,
+    grid_width,
+    grid_height,
+    cell_size,
+    cell_size
+);
+
+// Obstacles du décor
+mp_grid_add_instances(grid, obj_colision, false);
+
+// Path
+path = path_add();
+following_path = false;
+
+// Timers
+coop_repath_timer = 0;
+coop_repath_delay = 10;
+type_comportement = "controle"; // attaque | defensif | controle
+
+coop_state = "IDLE";
+coop_target = noone;
+coop_ally = noone;
+
+coop_path = path_add();
+coop_following = false;
+grid_left   = 0;
+grid_top    = 0;
+grid_right  =  grid_width ;
+grid_bottom = grid_height;
+
+
+coop_spacing_attack  = 30;
+coop_spacing_defense = 90;
+coop_spacing_control = 55;
+
+coop_repath_timer = 0;
+coop_repath_delay = 8;
+
 
 // ----------- SPRITE ---------------
 // IDLE

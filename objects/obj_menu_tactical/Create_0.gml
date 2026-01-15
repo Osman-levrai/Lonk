@@ -1,21 +1,34 @@
 // Inherit the parent event
 event_inherited();
 
-// Crée la première instance et stocke son ID unique dans la variable 'bouton1_id'
-var bouton1_id = instance_create_layer(
-    x +10, y+10, "Instances", bouton_parent
-);
-// Crée la deuxième instance et stocke son ID unique dans la variable 'bouton2_id'
-var bouton2_id = instance_create_layer(
-    x +10, y+30, "Instances", bouton_parent
-);
+var b1 = instance_create_layer(0, 0, "Instances", bouton_parent);
+b1.sprite_index = spr_rpg_proto_analyser;
+b1.x_offset = 0;
+b1.y_offset = 0;
+
+
+
+var b3 = instance_create_layer(0, 0, "Instances", bouton_parent);
+b3.sprite_index = spr_prot_test_rpg;
+b3.x_offset = 0;
+b3.y_offset = room_height/9;
+fils = obj_enfant_irreel;
+
+
+var b2 = instance_create_layer(0, 0, "Instances", bouton_parent);
+b2.sprite_index = spr_prot_test_rpg;
+b2.x_offset = 0;
+b2.y_offset = room_height/2.5;
+mere = obj_maman_irreel;
+
+
 fils = obj_enfant_irreel;
 marge_x = -30;
 marge_y = 0;
-// --- MODIFICATION DIRECTE ET STOCKAGE DANS LE TABLEAU ---
-bouton1_id.sprite_index = spr_rpg_proto_analyser;
-bouton2_id.sprite_index = spr_rpg_proto_action;
+
 
 // 2. Ajouter les IDs uniques au tableau pour la navigation
-array_push(boutons, bouton1_id);
-array_push(boutons, bouton2_id);
+array_push(boutons, b1);
+
+array_push(boutons, b3);
+array_push(boutons, b2);

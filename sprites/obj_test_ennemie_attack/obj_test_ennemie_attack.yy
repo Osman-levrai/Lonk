@@ -18,8 +18,13 @@
     {"$GMSpriteFrame":"v1","%Name":"5d7a6a6d-759a-44d8-8536-fdea68cd5a19","name":"5d7a6a6d-759a-44d8-8536-fdea68cd5a19","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
     {"$GMSpriteFrame":"v1","%Name":"e95f4ec2-7161-4565-955e-6f6ee8f791c6","name":"e95f4ec2-7161-4565-955e-6f6ee8f791c6","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
     {"$GMSpriteFrame":"v1","%Name":"77368a33-e4dd-48df-a55d-d3fdf8628b1c","name":"77368a33-e4dd-48df-a55d-d3fdf8628b1c","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
-    {"$GMSpriteFrame":"v1","%Name":"70715980-de17-4a93-9436-4304def56837","name":"70715980-de17-4a93-9436-4304def56837","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
-    {"$GMSpriteFrame":"v1","%Name":"d77ee14a-b174-413e-bd27-830de57ec49e","name":"d77ee14a-b174-413e-bd27-830de57ec49e","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
+    {"$GMSpriteFrame":"v1","%Name":"1c07778e-3178-4f9e-8d2a-82ed50df6c32","name":"1c07778e-3178-4f9e-8d2a-82ed50df6c32","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
+    {"$GMSpriteFrame":"v1","%Name":"a52cfd37-1a01-4b0b-abf7-fc2044168a31","name":"a52cfd37-1a01-4b0b-abf7-fc2044168a31","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
+    {"$GMSpriteFrame":"v1","%Name":"35fc166a-341a-4d7a-a448-0591520d5305","name":"35fc166a-341a-4d7a-a448-0591520d5305","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
+    {"$GMSpriteFrame":"v1","%Name":"233335f3-e465-4c01-89a3-93e0270509c5","name":"233335f3-e465-4c01-89a3-93e0270509c5","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
+    {"$GMSpriteFrame":"v1","%Name":"0832dd1b-d3b5-4ca5-a280-43610ff99d22","name":"0832dd1b-d3b5-4ca5-a280-43610ff99d22","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
+    {"$GMSpriteFrame":"v1","%Name":"ae96520b-61e3-4ae8-96db-5436042971a1","name":"ae96520b-61e3-4ae8-96db-5436042971a1","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
+    {"$GMSpriteFrame":"v1","%Name":"18f6e6a2-1659-43e0-887c-869f8384cd05","name":"18f6e6a2-1659-43e0-887c-869f8384cd05","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
   ],
   "gridX":0,
   "gridY":0,
@@ -56,7 +61,7 @@
     },
     "eventStubScript":null,
     "eventToFunction":{},
-    "length":8.0,
+    "length":13.0,
     "lockOrigin":false,
     "moments":{
       "$KeyframeStore<MomentsEventKeyframe>":"",
@@ -94,11 +99,26 @@
                 "0":{"$SpriteFrameKeyframe":"","Id":{"name":"77368a33-e4dd-48df-a55d-d3fdf8628b1c","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
               },"Disabled":false,"id":"f9eb3a12-9e9d-49da-94ab-2e2c76b98ced","IsCreationKey":false,"Key":5.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
             {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
-                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"70715980-de17-4a93-9436-4304def56837","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
-              },"Disabled":false,"id":"7ad24ff7-b5b7-42b6-b284-684f5c09d825","IsCreationKey":false,"Key":6.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
+                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"1c07778e-3178-4f9e-8d2a-82ed50df6c32","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
+              },"Disabled":false,"id":"d2850864-c6f1-4e34-b4e3-b8ba021c6d94","IsCreationKey":false,"Key":6.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
             {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
-                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"d77ee14a-b174-413e-bd27-830de57ec49e","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
-              },"Disabled":false,"id":"2780858b-9cd2-4055-96e1-0cd5b40a8477","IsCreationKey":false,"Key":7.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
+                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"a52cfd37-1a01-4b0b-abf7-fc2044168a31","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
+              },"Disabled":false,"id":"68ec8805-43b4-473a-9d90-17bf8948d8ed","IsCreationKey":false,"Key":7.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
+            {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
+                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"35fc166a-341a-4d7a-a448-0591520d5305","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
+              },"Disabled":false,"id":"9e2a62e8-4718-428e-b0f5-40ad554121ee","IsCreationKey":false,"Key":8.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
+            {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
+                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"233335f3-e465-4c01-89a3-93e0270509c5","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
+              },"Disabled":false,"id":"d5530edd-e2c5-4db0-b458-8a52af948eac","IsCreationKey":false,"Key":9.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
+            {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
+                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"0832dd1b-d3b5-4ca5-a280-43610ff99d22","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
+              },"Disabled":false,"id":"5dfd74ac-48b5-47e3-b26e-32cf448fbab6","IsCreationKey":false,"Key":10.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
+            {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
+                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"ae96520b-61e3-4ae8-96db-5436042971a1","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
+              },"Disabled":false,"id":"f0e60069-6a4f-4b03-9d5f-97d5635c6e26","IsCreationKey":false,"Key":11.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
+            {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
+                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"18f6e6a2-1659-43e0-887c-869f8384cd05","path":"sprites/obj_test_ennemie_attack/obj_test_ennemie_attack.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
+              },"Disabled":false,"id":"47d05e66-d4e3-4746-88c0-3cf303c08773","IsCreationKey":false,"Key":12.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
           ],"resourceType":"KeyframeStore<SpriteFrameKeyframe>","resourceVersion":"2.0",},"modifiers":[],"name":"frames","resourceType":"GMSpriteFramesTrack","resourceVersion":"2.0","spriteId":null,"trackColour":0,"tracks":[],"traits":0,},
     ],
     "visibleRange":null,

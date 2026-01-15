@@ -205,40 +205,45 @@ if (peut_jouer) {
 
 		    if (target != noone) {
 
-		        var dist = point_distance(x, y, target.x, target.y);
+		        /// DISTANCE
+				var dist = point_distance(x, y, target.x, target.y);
 
-		        // Si on a mis assez de distance, retour à chase
-		        if (dist > spacing + 16) {
-		            path_end();
-		            following_path = false;
-		            speed = speed_base;
-		            state = "CHASE";
-		            break;
-		        }
+				/// Si on est assez loin → retour au CHASE
+				if (dist > spacing + 16) {
+				    if (following_path) path_end();
+				    following_path = false;
+				    speed = speed_base;
+				    state = "CHASE";
+				    exit;
+				}
 
-		        // Direction opposée
-		        var dir_opposee = point_direction(target.x, target.y, x, y);
+				/// Sécurité : éviter les directions instables
+				if (dist < 1) dist = 1;
 
-		        // Point de fuite
-		        var flee_x = x + lengthdir_x(spacing, dir_opposee);
-		        var flee_y = y + lengthdir_y(spacing, dir_opposee);
+				/// Direction opposée à la cible
+				var dir_opposee = point_direction(target.x, target.y, x, y);
 
-		        // Tentative de pathfinding vers ce point
-		        if (!following_path) {
+				/// Point de fuite
+				var flee_x = x + lengthdir_x(spacing, dir_opposee);
+				var flee_y = y + lengthdir_y(spacing, dir_opposee);
 
-		            if (mp_grid_path(grid, path, x, y, flee_x, flee_y, true)) {
-		                path_start(path, speed_base, path_action_stop, false);
-		                following_path = true;
-		            } else {
-		                // Si le path échoue : fuite brute
-		                hspeed = lengthdir_x(speed_base, dir_opposee);
-		                vspeed = lengthdir_y(speed_base, dir_opposee);
-		            }
-		        }
+				/// Clamp dans la grille
+				flee_x = clamp(flee_x, grid_left, grid_right);
+				flee_y = clamp(flee_y, grid_top, grid_bottom);
 
-		        // Sprite (simple, tu peux améliorer)
-		        sprite_index = sprite_run_right;
-		        image_xscale = (dir_opposee > 90 && dir_opposee < 270) ? -1 : 1;
+				/// Recalcul du path seulement si nécessaire
+				if (!following_path) {
+
+
+				    if (mp_grid_path(grid, path, x, y, flee_x, flee_y, true)) {
+				        path_start(path, speed_base, path_action_stop, false);
+				        following_path = false;
+				    }
+				}
+
+				/// Sprite
+				sprite_index = sprite_run_right;
+				image_xscale = (dir_opposee > 90 && dir_opposee < 270) ? -1 : 1;
 
 		    } else {
 		        // plus de cible → idle
@@ -309,20 +314,13 @@ if (peut_jouer) {
 		/// ===== HIT =========
 		/// =======================
 		case "HIT":
-			var res = scr_move_with_bounce(hspeed, vspeed, 0.7);
-		    hspeed = res[0];
-		    vspeed = res[1];
-
-		    // friction naturelle
-		    hspeed *= 0.9;
-		    vspeed *= 0.9;
-
-		    if (abs(hspeed) < 0.1 && abs(vspeed) < 0.1)
-		    {
-		        hspeed = 0;
-		        vspeed = 0;
-		        in_knockback = false;
-		    }
+			
+		break;
+		case "THROW":
+		    scr_throw(3, 10, 5, point_direction(0, 0, 1, 1),40, attrape);
+			attrape = noone;
+			sprite_index = sprite_initial;
+			state = "IDLE";
 		break;
 		/// =======================
 		/// ===== THROW =========
@@ -366,3 +364,5 @@ if (hit_timer > 0) {
         state = "IDLE"; // ou ton état normal
     }
 }
+
+

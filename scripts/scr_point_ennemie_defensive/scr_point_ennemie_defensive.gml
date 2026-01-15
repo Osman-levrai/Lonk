@@ -73,13 +73,14 @@ function scr_point_ennemie_defensive(){
     /// ---------------------------------------------------
     /// 4 — Rassemblement des options dans une structure
     /// ---------------------------------------------------
+	if(shield.shield_timer <= 0 || shield.casser){score_defense = 0;}
     var choices = [
         ["COMBAT_TRIGGERED",    score_attack],
         ["DEFENSE",   score_defense],
         ["DODGE",     score_dodge],
-        ["NOTHING",   score_nothing],
-        ["DASH_BACK", score_dash_back],
-        ["DASH_IN",   score_dash_in],
+        ["NOTHING",   0],
+        ["DASH_BACK", 0],
+        ["DASH_IN",   0],
         ["FLEE",      score_fuir],
         ["GRAB",      score_grab]
     ];

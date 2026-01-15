@@ -1,6 +1,9 @@
 function scr_move_with_bounce(_vx, _vy, _bounce_factor)
 {
-    _bounce_factor ??= 0.7; // 0 = stop net | 1 = rebond parfait
+    _bounce_factor ??= 0.7;
+
+    var hit_x = false;
+    var hit_y = false;
 
     // ---- X ----
     if (_vx != 0)
@@ -11,7 +14,8 @@ function scr_move_with_bounce(_vx, _vy, _bounce_factor)
         }
         else
         {
-            // collision X → rebond
+            hit_x = true;
+
             while (!place_meeting(x + sign(_vx), y, obj_colisions))
             {
                 x += sign(_vx);
@@ -29,7 +33,8 @@ function scr_move_with_bounce(_vx, _vy, _bounce_factor)
         }
         else
         {
-            // collision Y → rebond
+            hit_y = true;
+
             while (!place_meeting(x, y + sign(_vy), obj_colisions))
             {
                 y += sign(_vy);
@@ -38,5 +43,5 @@ function scr_move_with_bounce(_vx, _vy, _bounce_factor)
         }
     }
 
-    return [_vx, _vy];
+    return [_vx, _vy, hit_x, hit_y];
 }

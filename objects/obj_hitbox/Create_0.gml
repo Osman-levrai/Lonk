@@ -8,6 +8,8 @@ image_alpha = 0.3;   // juste pour debug (0 pour invisible)
 
 already_hit = [];
 
+
+knockback_duration = 5;
 force = 2; 
 
 hit_timer = 20;

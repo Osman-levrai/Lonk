@@ -29,7 +29,7 @@
   "origin":4,
   "parent":{
     "name":"iddle",
-    "path":"folders/Sprites/Prototype/16*32 model/iddle.yy",
+    "path":"folders/Sprites/Prototype/16*32 model/Template/iddle.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

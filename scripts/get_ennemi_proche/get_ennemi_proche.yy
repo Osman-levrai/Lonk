@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"get_ennemi_proche",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"get_ennemi_proche",
+  "parent":{
+    "name":"Detection",
+    "path":"folders/Scripts/Detection.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

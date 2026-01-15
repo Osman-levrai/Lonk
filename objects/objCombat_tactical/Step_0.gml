@@ -49,12 +49,12 @@ if (instance_exists(_controller) && _controller.list_mob != undefined) {
 
 }
 if(mob_peut_bouger){
-	var actionner = keyboard_check_pressed(vk_enter);
-	if(actionner &&  !menu_deja_activer && _enfant.actuel && interface_fils.timer_reset <=0){
+	if(InputCheck(INPUT_VERB.ACCEPT) &&  !menu_deja_activer && _enfant.actuel && interface_fils.timer_reset <=0){
 		interface_fils.activer();
 	}
-	if(keyboard_check(ord("Y"))){
+	if(InputCheck(INPUT_VERB.RALENTI) && ralenti >0){
 		room_speed = defaultRoomSpeed / RALENTISSEMENT;
+		ralenti -= 1 * RALENTISSEMENT;
 	} else{
 		room_speed = defaultRoomSpeed;
 	}

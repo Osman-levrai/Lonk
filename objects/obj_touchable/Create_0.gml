@@ -36,3 +36,13 @@ couleur_contour = c_aqua;
 
 actuel = false;
 
+kb_force     = 0;
+kb_dir       = 0;
+kb_timer     = 0;
+kb_duration  = 0;
+in_knockback = false;
+kb_axis_lock_x = true;
+kb_axis_lock_y = true;
+
+pause = true;
+
