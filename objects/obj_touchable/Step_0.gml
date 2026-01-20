@@ -1,4 +1,4 @@
-
+show_debug_message(knockback_timer)
 if (knockback_timer > 0) {
     knockback_timer--;
     if (knockback_timer <= 0) {
@@ -29,4 +29,4 @@ if (kb_timer > 0)
 	if (res[3]) kb_axis_lock_y = true;
 
 	kb_timer--;
-}
+} 

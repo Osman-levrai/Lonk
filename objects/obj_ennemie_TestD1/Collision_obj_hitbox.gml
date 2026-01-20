@@ -19,5 +19,5 @@ if(state == "DEFENSE-ACTIVE"){
 	}
 	else{shield.shield_timer = 0;}
 }
-
+target = obj_creator
 scr_get_hit();

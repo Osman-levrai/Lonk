@@ -4,6 +4,9 @@ mob_type = "obj_mob_parent";  // Type spécifique pour le setup de l'ennemi dans
 max_hp = 50;                // Points de vie max (pour configurer le combat)
 combat_difficulty = 1;      // Niveau de difficulté ou force
 
+
+
+
 peut_jouer = false;
 //stats
 hp = 50;
@@ -32,10 +35,29 @@ cooldown_hit = 60;
 timer_hit = 0;
 poid = 0.8;
 
+//Patrouille
+idle_timer = 0;
+idle_next_state = "";
+wander_radius = 96;
+wander_min_time = 30;
+wander_max_time = 90;
+home_x = x;
+home_y = y;
+zone_aggro = 100
+
+view_distance = 220;      // portée de vision
+vue_angle = 180;          // demi-angle (=> FOV total = 140°)
+view_direction = 0;       // direction regardée (en degrés)
+vision_refresh = 5;       // refresh vision (frames)
+vision_timer = 0;
+
+
 list_hitbox= []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun, on shield knockback, on shield lag)
 array_push(list_hitbox, [1, 0, 0, 1, 1, 5, 10, 
 								1, 20, 100,
 								6, 60]);
+								
+
 list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
 array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
@@ -95,7 +117,7 @@ invulnerable = false;
 sprite_get_hit = sprite_index;
 
 
-spacing = 100; // Zone ou l'ennemie est à l'aise
+spacing = 50; // Zone ou l'ennemie est à l'aise
 
 point_attack = 0;
 point_defense = 2;

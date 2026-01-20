@@ -20,27 +20,37 @@ if (peut_jouer) {
 		attrape.y = y;
 		vitesse = 0;
 	}
-	
-    /// ---------------------------
-    /// 1 — DÉTECTION DE LA CIBLE
-    /// ---------------------------
-	
-	
-	var dir;
-    if (state == "IDLE" || state == "CHASE") {
+	view_direction = direction;
+    var dir;
+	vision_timer--;
 
-        if (instance_exists(_mere) && distance_to_object(_mere) < distance_to_object(_enfant)) {
-            _cible_proche = _mere;
-        } else {
-            _cible_proche = _enfant;
-        }
+	if (vision_timer <= 0) {
 
-        if (_cible_proche != noone) {
-            target = _cible_proche;
-            state = "CHASE";
-        }
-    }
+	    vision_timer = vision_refresh;
+	    var best_target = noone;
 
+	    if (scr_can_see_target(_mere)) {
+	        best_target = _mere;
+	    }
+
+	    if (scr_can_see_target(_enfant)) {
+	        if (best_target == noone ||
+	            distance_to_object(_enfant) < distance_to_object(best_target)) {
+	            best_target = _enfant;
+	        }
+	    }
+		
+	    if (best_target != noone) {
+			target = best_target;
+
+	        if (state == "IDLE" || state == "WANDER" || state == "LOOK_AROUND" || state == "WAIT") {
+	            path_end();
+	            following_path = false;
+	            state = "CHASE";
+	        }
+	    }
+	}
+	
 
     /// ---------------------------
     /// 2 — MACHINE A ETATS
@@ -49,8 +59,19 @@ if (peut_jouer) {
 
         case "IDLE":
             speed = 0;
-            following_path = false;
-            path_end();
+		    if (idle_timer <= 0) {
+		        var r = irandom(100);
+
+		        if (r < 60) idle_next_state = "WANDER";
+		        else if (r < 85) idle_next_state = "WAIT";
+		        else idle_next_state = "LOOK_AROUND";
+
+		        idle_timer = irandom_range(wander_min_time, wander_max_time);
+		        state = idle_next_state;
+		    }
+		    else {
+		        idle_timer--;
+		    }
         break;
 
 
@@ -60,7 +81,6 @@ if (peut_jouer) {
         case "CHASE":
 			// On récupère la direction du path
 		    dir = direction;
-
 		    // Le path ne donne rien si idle → fallback à sprite_initial
 		    if (dir == 0) {
 		        sprite_index = sprite_initial;
@@ -319,6 +339,64 @@ if (peut_jouer) {
 			sprite_index = sprite_initial;
 			state = "IDLE";
 		break;
+		
+		case "WANDER":
+		    if (!following_path) {
+
+		        var angle = irandom(359);
+		        var tx = x + lengthdir_x(wander_radius, angle);
+		        var ty = y + lengthdir_y(wander_radius, angle);
+
+		        // Clamp dans la grille
+		        tx = clamp(tx, grid_left, grid_right);
+		        ty = clamp(ty, grid_top, grid_bottom);
+
+		        if (mp_grid_path(grid, path, x, y, tx, ty, true)) {
+		            path_start(path, speed_base * 0.5, path_action_stop, false);
+		            following_path = true;
+		        }
+		        else {
+		            idle_timer = 0; // retry
+		            state = "IDLE";
+		        }
+		    }
+
+		    // Fin du déplacement
+		    if (following_path && path_position >= 1) {
+		        path_end();
+		        following_path = false;
+		        idle_timer = irandom_range(20, 50);
+		        state = "WAIT";
+		    }
+
+		    sprite_index = sprite_run_right;
+		break;
+		case "WAIT":
+		    speed = 0;
+		    sprite_index = sprite_initial;
+
+		    idle_timer--;
+		    if (idle_timer <= 0) {
+		        state = "IDLE";
+		    }
+		break;
+		case "LOOK_AROUND":
+
+		    speed = 0;
+
+		    if (idle_timer mod 20 == 0) {
+		        image_xscale = choose(-1, 1);
+		    }
+
+		    sprite_index = sprite_initial;
+		    idle_timer--;
+
+		    if (idle_timer <= 0) {
+		        state = "IDLE";
+		    }
+		break;
+
+
     }
 
 

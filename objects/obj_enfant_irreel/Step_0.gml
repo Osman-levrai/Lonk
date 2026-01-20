@@ -24,7 +24,7 @@ if(actuel){
 		vitesse = 0;
 	}
 	if(keyboard_check_pressed(change)&& point_distance(x, y, mere.x, mere.y) < 20 ){
-		mere.actuel = ! mere.actuel;
+		//mere.actuel = ! mere.actuel;
 	} 
 	
 

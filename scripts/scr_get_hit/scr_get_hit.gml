@@ -28,13 +28,16 @@ function scr_get_hit(){
 	vspeed += lengthdir_y(kb_force, kb_dir);
 
 	// === RECUL DE L'ATTAQUANT (léger) ===
-	obj_creator.kb_force    = other.knockback_force / 5;
+	obj_creator.kb_force    = other.knockback_force / 2;
 	obj_creator.kb_dir      = dir + 180;
-	obj_creator.kb_timer    = 10;
-	obj_creator.kb_duration = 10;
+	obj_creator.kb_timer    = other.knockback_force / 2;
+	obj_creator.kb_duration = other.knockback_force / 2;
+	obj_creator.in_knockback = true;
+	obj_creator.kb_axis_lock_x = false;
+	obj_creator.kb_axis_lock_y = false;
 
-	obj_creator.hspeed = 0;
-	obj_creator.vspeed = 0;
+	obj_creator.hspeed += lengthdir_x(obj_creator.kb_force, obj_creator.kb_dir);
+	obj_creator.vspeed += lengthdir_y(obj_creator.kb_force, obj_creator.kb_dir);
 
 	// === PARTICULE ===
 	var half_w = sprite_width / 2;

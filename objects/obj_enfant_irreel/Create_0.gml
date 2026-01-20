@@ -96,7 +96,7 @@ cooldown_speed_switch = 10;
 cooldown_speed_switch_timer = cooldown_speed_switch;
 attrape = noone;
 
-coop_spacing_defense = 200;
+coop_spacing_defense = 100;
 
 // IDLE
 sprite_iddle_down = spr_c_adv_iddle_d;
