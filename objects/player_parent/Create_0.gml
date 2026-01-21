@@ -56,15 +56,15 @@ play = true;
 /// PATHFINDING (IA COOP PERSO)
 /// ===============================
 cell_size = 1;
-grid_width  = room_width div cell_size;
-grid_height = room_height div cell_size;
+grid_width  = room_width div 16;
+grid_height = room_height div 32
 
 grid = mp_grid_create(
     0, 0,
     grid_width,
     grid_height,
-    cell_size,
-    cell_size
+    16,
+    32
 );
 
 // Obstacles du décor

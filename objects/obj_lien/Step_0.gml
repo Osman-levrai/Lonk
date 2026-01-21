@@ -147,7 +147,7 @@ if (instance_exists(mere) && instance_exists(fils)) {
         
         
         
-        // 2. On corrige L'OBJET FILS (C'est ça qui bloque le perso)
+        // 2. corrige L'OBJET FILS (C'est ça qui bloque le perso)
 		if(!fils.actuel){
 			// 1. On corrige la corde
 			segments_x[0] = clamped_x;
@@ -155,11 +155,11 @@ if (instance_exists(mere) && instance_exists(fils)) {
 			fils.x = clamped_x;
 			fils.y = clamped_y;
 		} else{
-			var dir2 = point_direction(segments_x[nb_segments-2], segments_y[nb_segments-2], segments_x[nb_segments-1], segments_y[nb_segments-1]);
+			var dir2 = point_direction(segments_x[nb_segments-1], segments_y[nb_segments-1], segments_x[nb_segments-2], segments_y[nb_segments-2]);
         
 	        // Position maximale autorisée pour le fils
-	        clamped_x = segments_x[nb_segments-2] + lengthdir_x(max_len_physique, dir2);
-	        clamped_y = segments_y[nb_segments-2] + lengthdir_y(max_len_physique, dir2);
+	        clamped_x = segments_x[nb_segments-2] - lengthdir_x(max_len_physique, dir2);
+	        clamped_y = segments_y[nb_segments-2] - lengthdir_y(max_len_physique, dir2);
 			segments_x[nb_segments-1] = clamped_x;
 			segments_y[nb_segments-1] = clamped_y;
 			mere.x = clamped_x;

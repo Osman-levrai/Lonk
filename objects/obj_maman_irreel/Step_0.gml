@@ -196,7 +196,6 @@ if (record) {
 	if(InputCheck(INPUT_VERB.SWITCH) && cooldown_speed_switch_timer <=0){
 		
 		if(room_speed < 60){
-			show_debug_message("Zeub");
 			obj_lien.fusee_speed *= RALENTISSEMENT; 
 		} else{obj_lien.fusee_speed = 0.6;}
 		

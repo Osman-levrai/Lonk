@@ -40,8 +40,7 @@ gravity_factor = 0.2; // Force qui "tire" la corde vers le bas (peut être 0 si 
 friction_factor = 0.95; // Perte de mouvement des segments (0.95 = 5% de perte par step)
 stiffness_factor = 0.5; // À quel point les segments veulent revenir à leur longueur idéale (0=mou, 1=rigide)
 
-// Object parent pour les collisions
-obj_collision_parent = [obj_grab, obj_ennemie_parent];
+
 
 // --- Sphère d'énergie sur le lien ---
 fusee_active = false;  // doit être true pour lancer la sphère

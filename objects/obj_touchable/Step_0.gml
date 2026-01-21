@@ -1,4 +1,4 @@
-show_debug_message(knockback_timer)
+
 if (knockback_timer > 0) {
     knockback_timer--;
     if (knockback_timer <= 0) {

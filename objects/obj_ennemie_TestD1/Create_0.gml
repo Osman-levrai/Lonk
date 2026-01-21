@@ -62,11 +62,11 @@ list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
 array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
 // PATHFINDING SETUP
-cell_size = 1;
-grid_width = room_width div cell_size;
-grid_height = room_height div cell_size;
+cell_size = 16;
+grid_width = room_width div 25
+grid_height = room_height div 35;
 
-grid = mp_grid_create(0, 0, grid_width, grid_height, cell_size, cell_size);
+grid = mp_grid_create(0, 0, grid_width, grid_height, 25, 35);
 
 // Ajouter tous les obstacles
 obj_colisions = obj_colision;

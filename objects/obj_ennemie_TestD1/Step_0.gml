@@ -12,7 +12,13 @@ if (peut_jouer) {
 	/// 3: COMBAT_TRIGGERED: Permet de faire le lien entre CHASE et ATTACK een fonction du cooldown
 	/// 4: ATTACK : Mets un coup en fonction d'ou est le target et de la list d'hitbox
     /// ---------------------------
+	if (!place_meeting(x + hspeed, y, obj_collision_parent)) {
+	    x += hspeed;
+	}
 	
+	if (!place_meeting(x, y + vspeed, obj_collision_parent)) {
+	    y += vspeed;
+	}
 	//X BIS SI il attrape:
 	if(attrape){
 		state = "THROW";
