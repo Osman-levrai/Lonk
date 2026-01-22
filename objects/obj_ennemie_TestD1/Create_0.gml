@@ -128,6 +128,7 @@ point_dash_in = 0;
 point_fuir = 2;
 point_grab = 1;
 
+surprise = spr_efct_proto_surprise
 
 shield = instance_create_layer(0, 0, "Instances_1", obj_shield_ennemie);
 shield.ennemie = self;

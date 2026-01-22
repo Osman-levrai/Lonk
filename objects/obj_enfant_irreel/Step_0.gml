@@ -13,7 +13,18 @@ event_inherited();
 	var dy = mere.y - y;
 	var dist = point_distance(x, y, mere.x, mere.y);
 	// Si on dépasse la longueur max de la corde
-	
+
+if(state ==  "ATTACK"){
+		 // === Création de la hitbox ==
+		scr_create_hitboxs(list_hitbox_attack, x+ last_dir_x * 10,  y+ last_dir_y *10);
+		image_index_precedent = image_index;
+		vitesse = 0;
+		if(image_index >= image_number-1){
+			state="IDLE";
+			vitesse = vitesse_max;
+			sprite_index = sprite_inital;
+		}
+	}
 if(actuel){
 	path_end();
 
@@ -123,17 +134,7 @@ if(actuel){
 			}
 		}
 	}
-	if(state ==  "ATTACK"){
-		 // === Création de la hitbox ==
-		scr_create_hitboxs(list_hitbox_attack, x+ last_dir_x * 10,  y+ last_dir_y *10);
-		image_index_precedent = image_index;
-		vitesse = 0;
-		if(image_index >= image_number-1){
-			state="IDLE";
-			vitesse = vitesse_max;
-			sprite_index = sprite_inital;
-		}
-	}
+	
 	if(state ==  "GRAB"){
 		 // === Création de la hitbox ==
 		scr_create_grab(list_grab, x+ last_dir_x * 10,  y+ last_dir_y *10);
@@ -279,8 +280,9 @@ else if (play && !actuel) {
 	        }
 	    }
 	}
+	show_debug_message("gohh")
 	if (coop_state == "FLEE" && coop_target != noone) {
-
+	show_debug_message("dzd")
     dist = point_distance(x, y, coop_target.x, coop_target.y);
 
     /// =========================
@@ -301,42 +303,18 @@ else if (play && !actuel) {
 
     }
     else {
+		var flee = scr_find_best_flee_point(coop_target, mere, coop_spacing_defense);
 
-        /// =========================
-        /// FUITE AVEC BIAIS COOP
-        /// =========================
-        if (dist < 1) dist = 1;
+		if (mp_grid_path(grid, coop_path, x, y, flee[0], flee[1], true)) {
 
-        // Direction opposée ennemi
-        var dir_enemy = point_direction(coop_target.x, coop_target.y, x, y);
+			var px = path_get_point_x(coop_path, 1);
+			var py = path_get_point_y(coop_path, 1);
 
-        // Direction vers le coop
-        var dir_coop = point_direction(x, y, mere.x, mere.y);
+			var dir = point_direction(x, y, px, py);
 
-        // Mélange : fuite > coop
-        var final_dir = lerp(dir_enemy, dir_coop, 0.01);
-
-        // Point de fuite
-        var flee_x = x + lengthdir_x(coop_spacing_defense, final_dir);
-        var flee_y = y + lengthdir_y(coop_spacing_defense, final_dir);
-
-        flee_x = clamp(flee_x, grid_left, grid_right);
-        flee_y = clamp(flee_y, grid_top, grid_bottom);
-
-        if (mp_grid_path(grid, coop_path, x, y, flee_x, flee_y, true)) {
-
-            var px = path_get_point_x(coop_path, 1);
-            var py = path_get_point_y(coop_path, 1);
-
-            var dir = point_direction(x, y, px, py);
-
-            // Plus l’ennemi est proche, plus on accélère
-            var danger = clamp(1 - (dist / coop_spacing_defense), 0, 1);
-            var spd = lerp(vitesse_max * 0.5, vitesse_max, danger);
-
-            vx = lerp(vx, lengthdir_x(spd, dir), 0.25);
-            vy = lerp(vy, lengthdir_y(spd, dir), 0.25);
-        }
+			vx = lerp(vx, lengthdir_x(vitesse_max, dir), 0.3);
+			vy = lerp(vy, lengthdir_y(vitesse_max, dir), 0.3);
+		}
     }
 }
 

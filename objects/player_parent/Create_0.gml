@@ -57,14 +57,14 @@ play = true;
 /// ===============================
 cell_size = 1;
 grid_width  = room_width div 16;
-grid_height = room_height div 32
+grid_height = room_height div 16
 
 grid = mp_grid_create(
     0, 0,
     grid_width,
     grid_height,
     16,
-    32
+    16
 );
 
 // Obstacles du décor

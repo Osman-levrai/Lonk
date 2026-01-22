@@ -1,4 +1,4 @@
-
+depth = -bbox_bottom;
 if (knockback_timer > 0) {
     knockback_timer--;
     if (knockback_timer <= 0) {

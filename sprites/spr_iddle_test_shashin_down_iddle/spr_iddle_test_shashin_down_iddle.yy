@@ -1,7 +1,7 @@
 {
   "$GMSprite":"v2",
   "%Name":"spr_iddle_test_shashin_down_iddle",
-  "bboxMode":0,
+  "bboxMode":2,
   "bbox_bottom":24,
   "bbox_left":0,
   "bbox_right":14,

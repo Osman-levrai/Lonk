@@ -1,11 +1,11 @@
 {
   "$GMSprite":"v2",
   "%Name":"spr_c_adv_iddle_us",
-  "bboxMode":0,
+  "bboxMode":2,
   "bbox_bottom":43,
   "bbox_left":17,
   "bbox_right":31,
-  "bbox_top":18,
+  "bbox_top":25,
   "collisionKind":1,
   "collisionTolerance":0,
   "DynamicTexturePage":false,

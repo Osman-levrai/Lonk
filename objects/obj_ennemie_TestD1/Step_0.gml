@@ -35,19 +35,24 @@ if (peut_jouer) {
 	    vision_timer = vision_refresh;
 	    var best_target = noone;
 
-	    if (scr_can_see_target(_mere)) {
+	    if (scr_can_see_target(_mere) ||(target == _mere && distance_to_object(_mere) < view_distance)) {
 	        best_target = _mere;
 	    }
 
-	    if (scr_can_see_target(_enfant)) {
+	    if (scr_can_see_target(_enfant) ||(target == _enfant && distance_to_object(_enfant) < view_distance)) {
 	        if (best_target == noone ||
 	            distance_to_object(_enfant) < distance_to_object(best_target)) {
 	            best_target = _enfant;
 	        }
 	    }
-		
+		if(!target && best_target){
+			var i = instance_create_layer(x, y, "Instances", obj_alert)
+			i.sprite_index = spr_efct_proto_surprise
+		}
+		target = best_target;
 	    if (best_target != noone) {
-			target = best_target;
+			
+			
 
 	        if (state == "IDLE" || state == "WANDER" || state == "LOOK_AROUND" || state == "WAIT") {
 	            path_end();

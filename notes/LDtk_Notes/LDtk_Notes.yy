@@ -1,0 +1,11 @@
+{
+  "$GMNotes":"v1",
+  "%Name":"LDtk_Notes",
+  "name":"LDtk_Notes",
+  "parent":{
+    "name":"Notes",
+    "path":"folders/Notes.yy",
+  },
+  "resourceType":"GMNotes",
+  "resourceVersion":"2.0",
+}
