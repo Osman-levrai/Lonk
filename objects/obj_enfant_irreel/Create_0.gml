@@ -68,7 +68,8 @@ function initier_ombre(){
 state = "IDLE";
 play_step_counter = 0;
 speedOmbre= vitesse_max*2;
-type_comportement = "controle";
+type_comportement = "FLEE";
+coop_state = "FLEE"
 
 x_attack = 0;
 y_attack = 0;

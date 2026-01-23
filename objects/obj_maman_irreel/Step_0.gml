@@ -12,25 +12,33 @@ event_inherited();
 	var dx = mere.x - x;
 	var dy = mere.y - y;
 	var dist = point_distance(x, y, mere.x, mere.y);
+	// Si on dépasse la longueur max de la corde
 
-
-	// Friction pour stabiliser le mouvement
-	vx *= 0.9;
-	vy *= 0.9;
-
-	x += vx;
-	y += vy;
+if(state ==  "ATTACK"){
+		 // === Création de la hitbox ==
+		scr_create_hitboxs(list_hitbox_attack, x+ last_dir_x * 10,  y+ last_dir_y *10);
+		image_index_precedent = image_index;
+		vitesse = 0;
+		if(image_index >= image_number-1){
+			state="IDLE";
+			vitesse = vitesse_max;
+			sprite_index = sprite_inital;
+		}
+	}
 if(actuel){
+	path_end();
+
 	if(attrape){
 		state = "THROW";
 		attrape.x = x;
 		attrape.y = y;
 		vitesse = 0;
 	}
+	if(keyboard_check_pressed(change)&& point_distance(x, y, mere.x, mere.y) < 20 ){
+		//mere.actuel = ! mere.actuel;
+	} 
 	
 
-
-	// (Optionnel) Si tu veux limiter la distance stricte :
 	if (dist > distanceMax * 5&& !keyboard_check(change)&& !InputCheck(INPUT_VERB.GRAB)) {
 	    x = mere.x - lengthdir_x(distanceMax, point_direction(mere.x, mere.y, x, y));
 	    y = mere.y - lengthdir_y(distanceMax, point_direction(mere.x, mere.y, x, y));
@@ -57,8 +65,8 @@ if(actuel){
 	}
 	if(!switch_mode && InputCheck(INPUT_VERB.SWITCH) && switch_cooldown <=0){
 		with (obj_lien) {
-		    fusee_direction = -1;
-		    fusee_progress = nb_segments;
+		    fusee_direction = 1;
+		    fusee_progress = 0;
 		    fusee_active = true;
 			fusee_speed = fusee_speed_initial;
 		}
@@ -126,17 +134,7 @@ if(actuel){
 			}
 		}
 	}
-	if(state ==  "ATTACK"){
-		 // === Création de la hitbox ==
-		scr_create_hitboxs(list_hitbox_attack, x+ last_dir_x * 10,  y+ last_dir_y *10);
-		image_index_precedent = image_index;
-		vitesse = 0;
-		if(image_index >= image_number-1){
-			state="IDLE";
-			vitesse = vitesse_max;
-			sprite_index = sprite_inital;
-		}
-	}
+	
 	if(state ==  "GRAB"){
 		 // === Création de la hitbox ==
 		scr_create_grab(list_grab, x+ last_dir_x * 10,  y+ last_dir_y *10);
@@ -231,7 +229,7 @@ if (record) {
 }
 
 // --- PARTIE RELECTURE ---
-else if (play) {
+else if (play && !actuel) {
 
     ombre.visible = false;
 
@@ -245,9 +243,7 @@ else if (play) {
         var _dy = ds_list_find_value(mouvements_enregistres, temps_ecoule * 2 + 1);
 
         // Le fantôme avance plus vite
-        
-        x += _dx * vitesse_max;
-        y += _dy * vitesse_max;
+        move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
         
 
         // --- TEMPO LENT : on n'avance le temps que toutes les n frames ---
@@ -263,6 +259,75 @@ else if (play) {
         temps_ecoule = 0;
         play_step_counter = 0;
     }
+} else if (!actuel && hit_timer<=0 && objCombat_tactical.mob_peut_bouger) {
+	coop_ally = mere;
+    coop_target = scr_get_nearest_enemy(1000);
+
+
+    coop_repath_timer--;
+    if (coop_repath_timer <= 0) {
+        coop_following = false;
+        coop_repath_timer = coop_repath_delay;
+    }
+    if (coop_state == "CHASE" && coop_target != noone) {
+
+	    if (!coop_following) {
+	        if (mp_grid_path(grid, coop_path, x, y, coop_target.x, coop_target.y, true)) {
+	            var px = path_get_point_x(coop_path, 1);
+			var py = path_get_point_y(coop_path, 1);
+
+			var dir = point_direction(x, y, px, py);
+
+			vx = lerp(vx, lengthdir_x(vitesse_max, dir), 0.3);
+			vy = lerp(vy, lengthdir_y(vitesse_max, dir), 0.3);
+	        }
+	    }
+	}
+	if (coop_state == "FLEE" && coop_target != noone) {
+	    dist = point_distance(x, y, coop_target.x, coop_target.y);
+
+	    /// =========================
+	    /// SI ASSEZ LOIN → SE RAPPROCHER DU COOP
+	    /// =========================
+	    if (dist > coop_spacing_defense) {
+
+	        if (mp_grid_path(grid, coop_path, x, y, mere.x, mere.y, true)) {
+
+	            var px = path_get_point_x(coop_path, 1);
+	            var py = path_get_point_y(coop_path, 1);
+
+	            var dir = point_direction(x, y, px, py);
+
+	            vx = lerp(vx, lengthdir_x(vitesse_max * 0.8, dir), 0.2);
+	            vy = lerp(vy, lengthdir_y(vitesse_max * 0.8, dir), 0.2);
+	        }
+
+	    }
+	    else {
+			var flee = scr_find_best_flee_point(coop_target, mere, coop_spacing_defense);
+
+			if (mp_grid_path(grid, coop_path, x, y, flee[0], flee[1], true)) {
+
+				var px = path_get_point_x(coop_path, 1);
+				var py = path_get_point_y(coop_path, 1);
+
+				var dir = point_direction(x, y, px, py);
+
+				vx = lerp(vx, lengthdir_x(vitesse_max, dir), 0.3);
+				vy = lerp(vy, lengthdir_y(vitesse_max, dir), 0.3);
+			}
+	    }
+	}
+
+	if (coop_state == "CONTROL" || coop_state == "GUARD") {
+	    path_end();
+	    coop_following = false;
+	}
+	if ( coop_target == noone) {
+
+	}
+	x += vx;
+	y += vy;
 }
 
 if(switch_mode && !obj_lien.fusee_active){
@@ -279,5 +344,7 @@ if(switch_mode && !obj_lien.fusee_active){
 	obj_lien.fusee_speed = obj_lien.fusee_speed_initial;
 		
 }
+
+
 	
 	

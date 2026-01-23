@@ -35,8 +35,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"spr_1632_model_iddle",
-    "path":"sprites/spr_1632_model_iddle/spr_1632_model_iddle.yy",
+    "name":"spr_c_adv_iddle_d",
+    "path":"sprites/spr_c_adv_iddle_d/spr_c_adv_iddle_d.yy",
   },
   "spriteMaskId":null,
   "visible":true,
