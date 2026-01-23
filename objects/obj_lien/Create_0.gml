@@ -20,10 +20,10 @@ epaisseur_min = 2; // Épaisseur quand le lien est très mou
 epaisseur_max = 6; // Épaisseur quand le lien est très tendu
 
 tension_actuelle = 0; // Valeur de 0 (détendu) à 1 (tendu à l'extrême)
-tension_lerp_speed = 0.05; // Vitesse d'ajustement de la tension visuelle, plus lent pour plus de naturel
+tension_lerp_speed = 0.005; // Vitesse d'ajustement de la tension visuelle, plus lent pour plus de naturel
 
 // --- Simulation de Corde ---
-nb_segments = 10; // Augmenté pour plus de souplesse et de réalisme
+nb_segments = 20; // Augmenté pour plus de souplesse et de réalisme
 segment_ideal_length = 20; // Longueur idéale de chaque segment
 segment_max_stretch = 1.2; // Jusqu'où un segment peut s'étirer (1.0 = inélastique)
 
@@ -40,6 +40,7 @@ gravity_factor = 0.2; // Force qui "tire" la corde vers le bas (peut être 0 si 
 friction_factor = 0.95; // Perte de mouvement des segments (0.95 = 5% de perte par step)
 stiffness_factor = 0.5; // À quel point les segments veulent revenir à leur longueur idéale (0=mou, 1=rigide)
 
+rope_initialized = false;
 
 
 // --- Sphère d'énergie sur le lien ---

@@ -95,8 +95,8 @@
     {"$GMFolder":"","%Name":"ennemie_testD1","folderPath":"folders/Sprites/Prototype/ennemie_testD1.yy","name":"ennemie_testD1","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"testFIls","folderPath":"folders/Sprites/Prototype/testFIls.yy","name":"testFIls","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"test_room","folderPath":"folders/Sprites/test_room.yy","name":"test_room","resourceType":"GMFolder","resourceVersion":"2.0",},
-    {"$GMFolder":"","%Name":"test2","folderPath":"folders/Sprites/test_room/test2.yy","name":"test2","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"test1","folderPath":"folders/Sprites/test_room/test1.yy","name":"test1","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"test2","folderPath":"folders/Sprites/test_room/test2.yy","name":"test2","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"tile set","folderPath":"folders/Sprites/tile set.yy","name":"tile set","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Test","folderPath":"folders/Test.yy","name":"Test","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Tile Sets","folderPath":"folders/Tile Sets.yy","name":"Tile Sets","resourceType":"GMFolder","resourceVersion":"2.0",},
@@ -112,7 +112,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.2.213",
+    "IDEVersion":"2024.14.0.207",
   },
   "name":"test",
   "resources":[

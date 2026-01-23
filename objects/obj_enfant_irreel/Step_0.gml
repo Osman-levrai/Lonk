@@ -243,9 +243,7 @@ else if (play && !actuel) {
         var _dy = ds_list_find_value(mouvements_enregistres, temps_ecoule * 2 + 1);
 
         // Le fantôme avance plus vite
-        
-        x += _dx * vitesse_max;
-        y += _dy * vitesse_max;
+        move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
         
 
         // --- TEMPO LENT : on n'avance le temps que toutes les n frames ---
@@ -280,9 +278,7 @@ else if (play && !actuel) {
 	        }
 	    }
 	}
-	show_debug_message("gohh")
 	if (coop_state == "FLEE" && coop_target != noone) {
-	show_debug_message("dzd")
     dist = point_distance(x, y, coop_target.x, coop_target.y);
 
     /// =========================

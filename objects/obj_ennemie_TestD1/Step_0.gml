@@ -139,7 +139,6 @@ if (peut_jouer) {
                     if (mp_grid_path(grid, path, x, y, target.x, target.y, true)) {
                         path_start(path, speed_base, path_action_stop, false);
                         following_path = true;
-						following_path = false;
                     }
 					if (distance_target_move > 0) {
 					    following_path = false;
@@ -268,7 +267,6 @@ if (peut_jouer) {
 
 				    if (mp_grid_path(grid, path, x, y, flee_x, flee_y, true)) {
 				        path_start(path, speed_base, path_action_stop, false);
-				        following_path = false;
 				    }
 				}
 
@@ -355,8 +353,8 @@ if (peut_jouer) {
 		    if (!following_path) {
 
 		        var angle = irandom(359);
-		        var tx = x + lengthdir_x(wander_radius, angle);
-		        var ty = y + lengthdir_y(wander_radius, angle);
+		        var tx = x + lengthdir_x(speed_base, angle);
+		        var ty = y + lengthdir_y(speed_base, angle);
 
 		        // Clamp dans la grille
 		        tx = clamp(tx, grid_left, grid_right);
@@ -367,6 +365,7 @@ if (peut_jouer) {
 		            following_path = true;
 		        }
 		        else {
+					show_debug_message("Retry")
 		            idle_timer = 0; // retry
 		            state = "IDLE";
 		        }

@@ -35,3 +35,37 @@ function move_with_collision(_mx, _my)
         }
     }
 }
+function move_object_with_collision(_object, _mx, _my)
+{
+    var steps, i, stepx, stepy;
+
+    // ---- X ----
+    if (_mx != 0)
+    {
+        steps = abs(_mx);
+        stepx = sign(_mx);
+
+        for (i = 0; i < steps; i++)
+        {
+            if (!place_meeting(_object.x + stepx, _object.y, obj_collision_parent))
+                _object.x += stepx;
+            else
+                break;
+        }
+    }
+
+    // ---- Y ----
+    if (_my != 0)
+    {
+        steps = abs(_my);
+        stepy = sign(_my);
+
+        for (i = 0; i < steps; i++)
+        {
+            if (!place_meeting(_object.x, _object.y + stepy, obj_collision_parent))
+                _object.y += stepy;
+            else
+                break;
+        }
+    }
+}

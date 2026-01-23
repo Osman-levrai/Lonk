@@ -13,6 +13,19 @@ if (instance_exists(mere) && instance_exists(fils)) {
     segments_y[0] = fils.y;
     segments_x[nb_segments] = mere.x;
     segments_y[nb_segments] = mere.y;
+	if (!rope_initialized) {
+    for (var i = 0; i <= nb_segments; i++) {
+        var t = i / nb_segments;
+        
+        segments_x[i] = lerp(fils.x, mere.x, t);
+        segments_y[i] = lerp(fils.y, mere.y, t);
+        
+        prev_segments_x[i] = segments_x[i];
+        prev_segments_y[i] = segments_y[i];
+    }
+    
+    rope_initialized = true;
+}
 
     // Initialisation sécurité (première frame)
     if (prev_segments_x[0] == 0 && prev_segments_y[0] == 0) {
@@ -131,7 +144,6 @@ if (instance_exists(mere) && instance_exists(fils)) {
             }
         }
     }
-
     // --- 5. BLOQUER LE JOUEUR (La laisse) ---
     // Si malgré tout, le premier segment est trop étiré, c'est que le joueur tire trop fort.
     // On ramène le joueur en arrière.
@@ -152,8 +164,17 @@ if (instance_exists(mere) && instance_exists(fils)) {
 			// 1. On corrige la corde
 			segments_x[0] = clamped_x;
 			segments_y[0] = clamped_y;
-			fils.x = clamped_x;
-			fils.y = clamped_y;
+			var dx = clamped_x - fils.x;
+			var dy = clamped_y - fils.y;
+
+			// limite de correction par frame (anti jitter)
+			var max_correction = 6;
+
+			dx = clamp(dx, -max_correction, max_correction);
+			dy = clamp(dy, -max_correction, max_correction);
+
+			move_object_with_collision(fils, dx, dy);
+
 		} else{
 			var dir2 = point_direction(segments_x[nb_segments-1], segments_y[nb_segments-1], segments_x[nb_segments-2], segments_y[nb_segments-2]);
         
@@ -162,8 +183,16 @@ if (instance_exists(mere) && instance_exists(fils)) {
 	        clamped_y = segments_y[nb_segments-2] - lengthdir_y(max_len_physique, dir2);
 			segments_x[nb_segments-1] = clamped_x;
 			segments_y[nb_segments-1] = clamped_y;
-			mere.x = clamped_x;
-			mere.y = clamped_y;
+			var dx = clamped_x - mere.x;
+			var dy = clamped_y - mere.y;
+
+			// limite de correction par frame (anti jitter)
+			var max_correction = 6;
+
+			dx = clamp(dx, -max_correction, max_correction);
+			dy = clamp(dy, -max_correction, max_correction);
+
+			move_object_with_collision(mere, dx, dy);
 		}
     }
 
