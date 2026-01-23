@@ -228,60 +228,63 @@ if (peut_jouer) {
 			image_index_precedent = image_index;
 			
         break;
-		/// =======================
-		/// ======== FLEE =========
-		/// =======================
 		case "FLEE":
 
-		    if (target != noone) {
+if (target != noone) {
 
-		        /// DISTANCE
-				var dist = point_distance(x, y, target.x, target.y);
+    var dist = point_distance(x, y, target.x, target.y);
 
-				/// Si on est assez loin → retour au CHASE
-				if (dist > spacing + 16) {
-				    if (following_path) path_end();
-				    following_path = false;
-				    speed = speed_base;
-				    state = "CHASE";
-				    exit;
-				}
+    // Assez loin → CHASE
+    if (dist > spacing + 32) {
+        if (following_path) path_end();
+        following_path = false;
+        speed = speed_base;
+        state = "CHASE";
+        exit;
+    }
 
-				/// Sécurité : éviter les directions instables
-				if (dist < 1) dist = 1;
+    // Direction opposée
+    var dir = point_direction(target.x, target.y, x, y);
 
-				/// Direction opposée à la cible
-				var dir_opposee = point_direction(target.x, target.y, x, y);
+    // Distance de fuite PRO
+    var flee_dist = 128;
 
-				/// Point de fuite
-				var flee_x = x + lengthdir_x(spacing, dir_opposee);
-				var flee_y = y + lengthdir_y(spacing, dir_opposee);
+    var flee_x = x + lengthdir_x(flee_dist, dir);
+    var flee_y = y + lengthdir_y(flee_dist, dir);
 
-				/// Clamp dans la grille
-				flee_x = clamp(flee_x, grid_left, grid_right);
-				flee_y = clamp(flee_y, grid_top, grid_bottom);
+    // Clamp dans la room
+    flee_x = clamp(flee_x, 0, room_width);
+    flee_y = clamp(flee_y, 0, room_height);
 
-				/// Recalcul du path seulement si nécessaire
-				if (!following_path) {
+    // Recalcul du path uniquement si nécessaire
+    if (!following_path || path_position >= 1) {
 
+        // Tester plusieurs directions
+		for (var i = 0; i < 8; i++) {
+		    var test_dir = dir + i * 45;
+		    var tx = x + lengthdir_x(128, test_dir);
+		    var ty = y + lengthdir_y(128, test_dir);
 
-				    if (mp_grid_path(grid, path, x, y, flee_x, flee_y, true)) {
-				        path_start(path, speed_base, path_action_stop, false);
-				    }
-				}
-
-				/// Sprite
-				sprite_index = sprite_run_right;
-				image_xscale = (dir_opposee > 90 && dir_opposee < 270) ? -1 : 1;
-
-		    } else {
-		        // plus de cible → idle
-		        path_end();
-		        following_path = false;
-		        state = "IDLE";
+		    if (mp_grid_path(grid, path, x, y, tx, ty, true)) {
+		        path_start(path, speed_base, path_action_stop, false);
+				i = 8
 		    }
+		}
 
-		break;
+    }
+
+    // Sprite
+    sprite_index = sprite_run_right;
+    image_xscale = (dir > 90 && dir < 270) ? -1 : 1;
+
+} else {
+    if (following_path) path_end();
+    following_path = false;
+    state = "IDLE";
+}
+
+break;
+
 		/// =======================
 		/// ===== DEFENSE ========= (SHIELD)
 		/// =======================
@@ -353,22 +356,20 @@ if (peut_jouer) {
 		    if (!following_path) {
 
 		        var angle = irandom(359);
-		        var tx = x + lengthdir_x(speed_base, angle);
-		        var ty = y + lengthdir_y(speed_base, angle);
+		        var tx = x + lengthdir_x(speed_base*12, angle);
+		        var ty = y + lengthdir_y(speed_base*12, angle);
 
 		        // Clamp dans la grille
 		        tx = clamp(tx, grid_left, grid_right);
 		        ty = clamp(ty, grid_top, grid_bottom);
-
-		        if (mp_grid_path(grid, path, x, y, tx, ty, true)) {
-		            path_start(path, speed_base * 0.5, path_action_stop, false);
-		            following_path = true;
-		        }
-		        else {
-					show_debug_message("Retry")
-		            idle_timer = 0; // retry
-		            state = "IDLE";
-		        }
+				while(!mp_grid_path(grid, path, x, y, tx, ty, true)){
+					angle = irandom(359);
+			        tx = x + lengthdir_x(speed_base*12, angle);
+			        ty = y + lengthdir_y(speed_base*12, angle);
+				}
+				
+		        path_start(path, speed_base * 0.5, path_action_stop, false);
+		        following_path = true;
 		    }
 
 		    // Fin du déplacement

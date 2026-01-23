@@ -36,6 +36,8 @@ couleur_contour = c_aqua;
 
 actuel = false;
 
+poids = 50
+
 kb_force     = 0;
 kb_dir       = 0;
 kb_timer     = -1;

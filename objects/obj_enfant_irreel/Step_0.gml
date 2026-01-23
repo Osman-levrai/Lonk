@@ -262,7 +262,7 @@ else if (play && !actuel) {
 } else if (!actuel && hit_timer<=0 && objCombat_tactical.mob_peut_bouger) {
 	coop_ally = mere;
     coop_target = scr_get_nearest_enemy(1000);
-	coop_state = "FLEE";
+	coop_state = "CHASE";
 
     coop_repath_timer--;
     if (coop_repath_timer <= 0) {
@@ -273,8 +273,13 @@ else if (play && !actuel) {
 
 	    if (!coop_following) {
 	        if (mp_grid_path(grid, coop_path, x, y, coop_target.x, coop_target.y, true)) {
-	            path_start(coop_path, vitesse_max, path_action_stop, false);
-	            coop_following = true;
+	            var px = path_get_point_x(coop_path, 1);
+			var py = path_get_point_y(coop_path, 1);
+
+			var dir = point_direction(x, y, px, py);
+
+			vx = lerp(vx, lengthdir_x(vitesse_max, dir), 0.3);
+			vy = lerp(vy, lengthdir_y(vitesse_max, dir), 0.3);
 	        }
 	    }
 	}
