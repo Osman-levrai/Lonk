@@ -1,23 +1,37 @@
-
 var obj_creator = other.creator.object_index;
-if(state == "DEFENSE-ACTIVE"){
-	if(shield.shield_timer- other.damage >0){
-		shield.shield_timer -= other.damage; 
-		// ---- AJOUT : appliquer le recul au mob ----
-         var kb = other.knockback_onshield;
+
+if (state == "DEFENSE-ACTIVE")
+{
+    if (shield.shield_timer - other.damage > 0)
+    {
+        shield.shield_timer -= other.damage;
+
+        // ---- KNOCKBACK AVEC COLLISION ----
+        var kb  = other.knockback_onshield;
         var lag = other.hitstun_onshield;
-		var dir = point_direction(obj_creator.x,obj_creator.y, x, y);
-        obj_creator.hspeed = -lengthdir_x(kb, dir);
-        obj_creator.vspeed = -lengthdir_y(kb, dir);
-		obj_creator.state = "SHIELD-LAG";
-		obj_creator.hit_timer = lag;
-        // -------------------------------------------
-		array_push(other.already_hit, id);
-		shield.desactiver_shield();
-		state = "CHASE";
-		exit;
-	}
-	else{shield.shield_timer = 0;}
+
+        var dir = point_direction(obj_creator.x, obj_creator.y, x, y);
+
+        var kbx = -lengthdir_x(kb, dir);
+        var kby = -lengthdir_y(kb, dir);
+
+        move_object_with_collision(obj_creator, kbx, kby);
+        // ---------------------------------
+
+        obj_creator.state = "SHIELD-LAG";
+        obj_creator.hit_timer = lag;
+
+        array_push(other.already_hit, id);
+
+        shield.desactiver_shield();
+        state = "CHASE";
+        exit;
+    }
+    else
+    {
+        shield.shield_timer = 0;
+    }
 }
-target = obj_creator
+
+target = obj_creator;
 scr_get_hit();

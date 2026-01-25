@@ -12,6 +12,17 @@ if (peut_jouer) {
 	/// 3: COMBAT_TRIGGERED: Permet de faire le lien entre CHASE et ATTACK een fonction du cooldown
 	/// 4: ATTACK : Mets un coup en fonction d'ou est le target et de la list d'hitbox
     /// ---------------------------
+	var tile_size = 16
+	var gx = x div tile_size;
+	var gy = y div tile_size;
+
+	if (obj_paint_controller.grid[# gx, gy] != -1)
+	{
+		hp -= 0.1
+		speed_base = vitesse/2
+	}
+
+	
 	if (!place_meeting(x + hspeed, y, obj_collision_parent)) {
 	    x += hspeed;
 	}
@@ -136,9 +147,9 @@ if (peut_jouer) {
 					var distance_target_move = point_distance(target.x, target.y, target_last_x, target_last_y);
 
 					
-                    if (mp_grid_path(grid, path, x, y, target.x, target.y, true)) {
+                    if (mp_grid_path(grid, path, x, bbox_bottom - 1,target.x, target.y, true)) {
                         path_start(path, speed_base, path_action_stop, false);
-                        following_path = true;
+                        following_path = false;
                     }
 					if (distance_target_move > 0) {
 					    following_path = false;
@@ -235,7 +246,7 @@ if (target != noone) {
     var dist = point_distance(x, y, target.x, target.y);
 
     // Assez loin → CHASE
-    if (dist > spacing + 32) {
+    if (dist > spacing) {
         if (following_path) path_end();
         following_path = false;
         speed = speed_base;
@@ -440,5 +451,7 @@ if (hit_timer > 0) {
         state = "IDLE"; // ou ton état normal
     }
 }
-
+if(hp <=0){
+	instance_destroy(id);
+}
 

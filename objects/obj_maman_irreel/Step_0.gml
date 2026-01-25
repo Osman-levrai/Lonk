@@ -16,14 +16,11 @@ event_inherited();
 
 if(state ==  "ATTACK"){
 		 // === Création de la hitbox ==
-		scr_create_hitboxs(list_hitbox_attack, x+ last_dir_x * 10,  y+ last_dir_y *10);
-		image_index_precedent = image_index;
-		vitesse = 0;
-		if(image_index >= image_number-1){
-			state="IDLE";
-			vitesse = vitesse_max;
-			sprite_index = sprite_inital;
-		}
+
+		obj_paint_controller.scr_create_paint_hitboxs(id)
+		state="IDLE";
+		vitesse = vitesse_max;
+		sprite_index = sprite_inital;
 	}
 if(actuel){
 	path_end();
@@ -65,8 +62,8 @@ if(actuel){
 	}
 	if(!switch_mode && InputCheck(INPUT_VERB.SWITCH) && switch_cooldown <=0){
 		with (obj_lien) {
-		    fusee_direction = 1;
-		    fusee_progress = 0;
+		    fusee_direction = -1;
+		    fusee_progress = nb_segments;
 		    fusee_active = true;
 			fusee_speed = fusee_speed_initial;
 		}
@@ -87,7 +84,6 @@ if(actuel){
 			state = "ATTACK";
 			array_push(historique_option, state);
 			image_index = 0;
-		   sprite_index = obj_test_ennemie_attack;
 
 		}
 		if (InputCheck(INPUT_VERB.GRAB)) {
@@ -326,8 +322,7 @@ else if (play && !actuel) {
 	if ( coop_target == noone) {
 
 	}
-	x += vx;
-	y += vy;
+	move_with_collision(vx, vy)
 }
 
 if(switch_mode && !obj_lien.fusee_active){

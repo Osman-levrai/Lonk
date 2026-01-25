@@ -24,7 +24,7 @@ tension_lerp_speed = 0.005; // Vitesse d'ajustement de la tension visuelle, plus
 
 // --- Simulation de Corde ---
 nb_segments = 20; // Augmenté pour plus de souplesse et de réalisme
-segment_ideal_length = 20; // Longueur idéale de chaque segment
+segment_ideal_length = 2; // Longueur idéale de chaque segment
 segment_max_stretch = 1.2; // Jusqu'où un segment peut s'étirer (1.0 = inélastique)
 
 segments_x = array_create(nb_segments + 1, 0);

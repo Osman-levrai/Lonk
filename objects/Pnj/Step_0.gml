@@ -1,48 +1,60 @@
-// Vérifie si le joueur est proche
 if (point_distance(x, y, player.x, player.y) < 50) {
 
-    // Interaction
-    if (keyboard_check_pressed(interact_key)) {
+    if (InputPressed(INPUT_VERB.ACCEPT)) {
 
-        var liste = dialogues[? langue];
-
-        // Démarre ou passe au texte suivant
+        // Lancer dialogue
         if (!visible_dialogue) {
+
+            dialogue_actif = get_dialogue_actif();
+            if (dialogue_actif == noone) exit;
+
             visible_dialogue = true;
             dialogue_index = 0;
-            char_index = 0;
+
+            var ligne = dialogue_actif.lignes[dialogue_index];
+            dialogue_complet = ligne.texte;
             dialogue_affiche = "";
-            dialogue_complet = liste[dialogue_index].texte;
-        } else {
-            // Si le texte est en cours d'affichage → le montrer directement
+            char_index = 0;
+            char_timer = 0;
+            sprite_dialogue_index = ligne.sprite;
+        }
+        else {
+            // Skip animation
             if (char_index < string_length(dialogue_complet)) {
                 char_index = string_length(dialogue_complet);
                 dialogue_affiche = dialogue_complet;
-            } else {
-                // Sinon passer à la ligne suivante
-                dialogue_index += 1;
-                if (dialogue_index < array_length(liste)) {
-                    dialogue_complet = liste[dialogue_index].texte;
+            }
+            else {
+                // Ligne suivante
+                dialogue_index++;
+
+                if (dialogue_index < array_length(dialogue_actif.lignes)) {
+                    var ligne = dialogue_actif.lignes[dialogue_index];
+                    dialogue_complet = ligne.texte;
                     dialogue_affiche = "";
                     char_index = 0;
                     char_timer = 0;
-                } else {
-                    visible_dialogue = false; // Fin du dialogue
+                    sprite_dialogue_index = ligne.sprite;
+                }
+                else {
+                    // FIN DIALOGUE
+                    visible_dialogue = false;
+                    global.parle_au_pnj = true;
                 }
             }
         }
     }
 
-    // Animation lettre par lettre
-    if (visible_dialogue) {
-        char_timer += 1;
-        if (char_timer >= dialogue_vitesse && char_index < string_length(dialogue_complet)) {
+    // Animation lettre par lettre (SANS recalcul layout)
+    if (visible_dialogue && char_index < string_length(dialogue_complet)) {
+        char_timer++;
+        if (char_timer >= dialogue_vitesse) {
             char_timer = 0;
-            char_index += 1;
+            char_index++;
             dialogue_affiche = string_copy(dialogue_complet, 1, char_index);
         }
     }
-
-} else {
+}
+else {
     visible_dialogue = false;
 }

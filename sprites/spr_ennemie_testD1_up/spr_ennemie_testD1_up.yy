@@ -24,7 +24,7 @@
   ],
   "name":"spr_ennemie_testD1_up",
   "nineSlice":null,
-  "origin":9,
+  "origin":4,
   "parent":{
     "name":"ennemie_testD1",
     "path":"folders/Sprites/Prototype/ennemie_testD1.yy",
@@ -77,7 +77,7 @@
     "visibleRange":null,
     "volume":1.0,
     "xorigin":12,
-    "yorigin":6,
+    "yorigin":21,
   },
   "swatchColours":null,
   "swfPrecision":0.5,

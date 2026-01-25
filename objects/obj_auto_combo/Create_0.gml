@@ -1,0 +1,44 @@
+sprites = []
+condition = true
+frames_combo_switch = []
+index= 0;
+
+hitboxs_from_animation = []
+
+image_index_precedent =0
+obj_ = noone;
+
+function auto_combo(){
+
+	obj_.sprite_index = sprites[index];
+
+	scr_create_hitboxs(
+		hitboxs_from_animation[index],
+		obj_.x + obj_.last_dir_x * 10,
+		obj_.y + obj_.last_dir_y * 10,
+		obj_
+	);
+
+	obj_.image_index_precedent = obj_.image_index;
+	obj_.vitesse = 0;
+
+	// === ENCHAÎNEMENT AVANT FIN ===
+	if (index < array_length(sprites) - 1) {
+		if (obj_.image_index >= frames_combo_switch[index]
+		&& InputCheck(INPUT_VERB.ATTACK)) {
+
+			index++;
+			obj_.image_index = 0;
+			obj_.sprite_index = sprites[index];
+			return;
+		}
+	}
+
+	// === FIN DU COUP ===
+	if (obj_.image_index >= obj_.image_number - 1) {
+		obj_.state = "IDLE";
+		obj_.vitesse = obj_.vitesse_max;
+		obj_.sprite_index = obj_.sprite_inital;
+		index =0
+	}
+}

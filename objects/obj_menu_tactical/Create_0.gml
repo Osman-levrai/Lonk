@@ -1,11 +1,6 @@
 // Inherit the parent event
 event_inherited();
 
-var b1 = instance_create_layer(0, 0, "Instances", bouton_parent);
-b1.sprite_index = spr_rpg_proto_analyser;
-b1.x_offset = 0;
-b1.y_offset = 0;
-
 
 
 var b3 = instance_create_layer(0, 0, "Instances", bouton_parent);
@@ -28,7 +23,8 @@ marge_y = 0;
 
 
 // 2. Ajouter les IDs uniques au tableau pour la navigation
-array_push(boutons, b1);
 
 array_push(boutons, b3);
 array_push(boutons, b2);
+actif = false
+desactiver_boutons()

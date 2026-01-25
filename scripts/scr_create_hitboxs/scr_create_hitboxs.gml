@@ -1,5 +1,5 @@
 //(frame start, x offset, y offset, width, height, lifetime, damage, knockback)
-function scr_create_hitboxs(list_hitbox, vise_x, vise_y, ){
+function scr_create_hitboxs(list_hitbox, vise_x, vise_y, owner=id){
 	for (var i = 0; i < array_length(list_hitbox); i++) {
         var _hitbox_data = list_hitbox[i];
         var _frame_start = _hitbox_data[0];
@@ -15,20 +15,20 @@ function scr_create_hitboxs(list_hitbox, vise_x, vise_y, ){
 		 var knockback_OS = _hitbox_data[10];
 		var hit_stun_OS = _hitbox_data[11];
 	
-        if (image_index_precedent < _frame_start && image_index>= _frame_start) {
+        if (owner.image_index_precedent < _frame_start && owner.image_index>= _frame_start) {
 				// Direction vers la cible
-			var dir = point_direction(x, y, vise_x, vise_y);
+			var dir = point_direction(owner.x, owner.y, vise_x, vise_y);
 
 			// Où spawn la hitbox : offset orienté selon dir
-			var spawn_x = x + lengthdir_x(_x_off, dir);
-			var spawn_y = y + lengthdir_y(_y_off, dir);
+			var spawn_x = owner.x + lengthdir_x(_x_off, dir);
+			var spawn_y = owner.y + lengthdir_y(_y_off, dir);
 
 			// Création hitbox
 			var hb = instance_create_layer(spawn_x, spawn_y, "Instances", obj_hitbox);
             hb.image_xscale = width;
             hb.image_yscale = height;
 			hb.image_angle = dir+45;
-			hb.creator = id;
+			hb.creator = owner.id;
 			hb.lifetime = lifetime;
 			hb.damage = damage;
 			hb.hit_timer = hit_stun;

@@ -45,7 +45,6 @@ if (instance_exists(mere) && instance_exists(fils)) {
 	        draw_circle(sx, sy, radius, false);
 
 	        // petit glow
-	        draw_set_alpha(0.4);
 	        draw_circle(sx, sy, radius * 1.8, false);
 	        draw_set_alpha(1);
 	    }

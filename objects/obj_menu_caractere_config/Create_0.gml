@@ -1,5 +1,6 @@
 // Inherit the parent event
 event_inherited();
+
 timer_reset = 15;
 var attack = instance_create_layer(0, 0, "Instances", bouton_parent);
 attack.sprite_index = spr_hud_config_attaque;
@@ -25,4 +26,5 @@ parent = obj_menu_tactical;
 array_push(boutons, attack);
 array_push(boutons, defense);
 array_push(boutons, controle);
+actif = false;
 desactiver_boutons();

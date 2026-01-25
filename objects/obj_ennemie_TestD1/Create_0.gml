@@ -5,9 +5,10 @@ max_hp = 50;                // Points de vie max (pour configurer le combat)
 combat_difficulty = 1;      // Niveau de difficulté ou force
 
 
+point_origine_x = x
+point_origine_y = y
 
-
-peut_jouer = false;
+peut_jouer = true;
 //stats
 hp = 50;
 max_hp = 50;
@@ -63,15 +64,21 @@ array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
 // PATHFINDING SETUP
 cell_size = 16;
-grid_width = room_width div 25
-grid_height = room_height div 35;
+grid_width  = room_width div 16;
+grid_height = room_height div 16
 
-grid = mp_grid_create(0, 0, grid_width, grid_height, 25, 35);
+grid = mp_grid_create(
+    0, 0,
+    grid_width,
+    grid_height,
+    16,
+    16
+);
 
-// Ajouter tous les obstacles
-obj_colisions = obj_colision;
-mp_grid_add_instances(grid, obj_colisions, false);
+// Obstacles du décor
+mp_grid_add_instances(grid, obj_colision, true);
 
+obj_colisions = obj_colision
 
 grid_left   = 0;
 grid_top    = 0;
@@ -118,6 +125,9 @@ sprite_get_hit = sprite_index;
 
 
 spacing = 50; // Zone ou l'ennemie est à l'aise
+
+// --- PATH CONTROL ---
+path_need_recalc = false;
 
 point_attack = 0;
 point_defense = 2;

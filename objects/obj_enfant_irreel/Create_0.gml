@@ -1,6 +1,6 @@
 // Inherit the parent event
 event_inherited();
-actuel = false;
+actuel = true;
 mere = obj_maman_irreel;
 change = ord("S");
 maman_moov = ord("T");
@@ -17,7 +17,7 @@ DefaultRoomSpeed =room_speed;
 distanceMax = 250;
 distanceTirage = 50; //Distance ou l'on peut tirer en plus l'elastic pour mécanique de gameplay
 
-
+arme = "pinceau"
 // Apparence du lien
 lien_couleur = c_white;  // tu peux changer la couleur
 lien_epaisseur = 2;
@@ -69,7 +69,7 @@ state = "IDLE";
 play_step_counter = 0;
 speedOmbre= vitesse_max*2;
 type_comportement = "FLEE";
-coop_state = "FLEE"
+coop_state = "CHASE"
 
 x_attack = 0;
 y_attack = 0;
@@ -84,10 +84,37 @@ sprite_choix_throw = spr_testPerso_ThrowC;
 //  knockback_force, knockback_duration, hit_stun,
 //  shield_knockback, shield_lag)
 list_hitbox_attack = []; 
-list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
-array_push(list_hitbox_attack, [1, 0, 0, 1, 1, 5, 10, 
+list_hitbox_attack2 = []; 
+list_hitbox_attack3 = []; 
+array_push(list_hitbox_attack, [2, 0, 0, 0.5, 0.5, 5, 5, 
+								0.1, 10, 30,
+								6, 60]);
+								
+array_push(list_hitbox_attack2, [2, 0, 0, 0.5, 0.5, 5, 5, 
+								0.05, 10, 30,
+								6, 60]);
+array_push(list_hitbox_attack3, [2, 0, 0, 0.8, 0.8, 5, 5, 
 								1, 20, 50,
 								6, 60]);
+
+
+combo = instance_create_layer(x, y, "Instances", obj_auto_combo);
+combo.obj_ = id;
+
+array_push(combo.sprites, spr_c_adv_attack1_d)
+array_push(combo.hitboxs_from_animation, list_hitbox_attack)
+array_push(combo.frames_combo_switch, 5)
+array_push(combo.sprites, spr_c_adv_attack2_d)
+array_push(combo.hitboxs_from_animation, list_hitbox_attack2)
+array_push(combo.frames_combo_switch, 5)
+array_push(combo.sprites, spr_c_adv_attack3_d)
+array_push(combo.hitboxs_from_animation, list_hitbox_attack3)
+
+
+pinceau = instance_create_layer(x, y, "Instances", obj_pinceau);
+pinceau.obj_ = id;
+
+list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
 array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
 
