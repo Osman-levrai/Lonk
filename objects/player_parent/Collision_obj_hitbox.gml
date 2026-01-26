@@ -13,8 +13,10 @@ if(state == "SHIELD"){
         var kb = other.knockback_onshield;
         var lag = other.hitstun_onshield;
 		var dir = point_direction(obj_creator.x,obj_creator.y, x, y);
-        obj_creator.hspeed = -lengthdir_x(kb, dir);
-        obj_creator.vspeed = -lengthdir_y(kb, dir);
+        var kbx = -lengthdir_x(kb, dir);
+        var kby = -lengthdir_y(kb, dir);
+
+        move_object_with_collision(obj_creator, kbx, kby);
 		obj_creator.state = "SHIELD-LAG";
 		obj_creator.hit_timer = lag;
         // -------------------------------------------

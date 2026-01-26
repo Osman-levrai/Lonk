@@ -119,7 +119,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.0.207",
+    "IDEVersion":"2024.14.2.213",
   },
   "name":"test",
   "resources":[
@@ -130,6 +130,7 @@
     {"id":{"name":"isoController","path":"objects/isoController/isoController.yy",},},
     {"id":{"name":"maman","path":"objects/maman/maman.yy",},},
     {"id":{"name":"menu_parent","path":"objects/menu_parent/menu_parent.yy",},},
+    {"id":{"name":"next_room_1","path":"objects/next_room_1/next_room_1.yy",},},
     {"id":{"name":"next_room","path":"objects/next_room/next_room.yy",},},
     {"id":{"name":"obj_alert","path":"objects/obj_alert/obj_alert.yy",},},
     {"id":{"name":"obj_auto_combo","path":"objects/obj_auto_combo/obj_auto_combo.yy",},},
@@ -172,6 +173,7 @@
     {"id":{"name":"player_parent","path":"objects/player_parent/player_parent.yy",},},
     {"id":{"name":"Pnj","path":"objects/Pnj/Pnj.yy",},},
     {"id":{"name":"second_test_object","path":"objects/second_test_object/second_test_object.yy",},},
+    {"id":{"name":"Debug_choix","path":"rooms/Debug_choix/Debug_choix.yy",},},
     {"id":{"name":"isometric","path":"rooms/isometric/isometric.yy",},},
     {"id":{"name":"Room1","path":"rooms/Room1/Room1.yy",},},
     {"id":{"name":"tactical_2","path":"rooms/tactical_2/tactical_2.yy",},},
@@ -582,8 +584,9 @@
   "resourceType":"GMProject",
   "resourceVersion":"2.0",
   "RoomOrderNodes":[
-    {"roomId":{"name":"tactical_2","path":"rooms/tactical_2/tactical_2.yy",},},
+    {"roomId":{"name":"Debug_choix","path":"rooms/Debug_choix/Debug_choix.yy",},},
     {"roomId":{"name":"tactical","path":"rooms/tactical/tactical.yy",},},
+    {"roomId":{"name":"tactical_2","path":"rooms/tactical_2/tactical_2.yy",},},
     {"roomId":{"name":"Room1","path":"rooms/Room1/Room1.yy",},},
     {"roomId":{"name":"isometric","path":"rooms/isometric/isometric.yy",},},
   ],

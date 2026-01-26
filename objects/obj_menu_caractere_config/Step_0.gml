@@ -13,9 +13,11 @@ if(actif && timer_reset <=0){
 	    // Passer le bouton à l'état "Cliqué"
 	    if(index = 0){
 			obj_enfant_irreel.arme = "pinceau"
+			obj_maman_irreel.arme = "pinceau"
 		}
 		if(index = 1){
 			obj_enfant_irreel.arme = "attaque"
+			obj_maman_irreel.arme = "attaque"
 		}
 		boutons[index].image_index = 2; 
 	}

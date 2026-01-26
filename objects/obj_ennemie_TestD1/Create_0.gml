@@ -10,11 +10,11 @@ point_origine_y = y
 
 peut_jouer = true;
 //stats
-hp = 1;
+hp = 50;
 max_hp = hp;
 attack = 5;
 defense = 5;
-vitesse = 3;
+vitesse = 2;
 niveau = 1;
 
 // --- STATISTIQUES ET PARAMÈTRES DU MONDE RÉEL ---
@@ -131,8 +131,8 @@ spacing = 50; // Zone ou l'ennemie est à l'aise
 // --- PATH CONTROL ---
 path_need_recalc = false;
 
-point_attack = 5;
-point_defense = 2;
+point_attack = 3;
+point_defense = 1;
 point_dodge = 2;
 point_nothing = 0;
 point_dash_back = 1;
