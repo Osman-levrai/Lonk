@@ -29,13 +29,14 @@ function desactiver_boutons(){
 	}
 	actif = false;
 	visible = false;
+	timer_reset = 20;
 }
 
 function activer_boutons(){
 	for (var i = 0; i < array_length(boutons); i++) {
 		boutons[i].visible = true;
 	}
-	timer_reset = 30;
+	timer_reset = 20;
 }
 
 function set_boutons_position(_x, _y){
@@ -49,7 +50,7 @@ function activer(){
 		boutons[i].visible = true;
 	}
 	visible = true;
-	timer_reset = 30;
+	timer_reset = 20;
 }
 
 function quitter(){

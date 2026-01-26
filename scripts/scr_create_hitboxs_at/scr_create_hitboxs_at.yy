@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_create_hitboxs_at",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_create_hitboxs_at",
+  "parent":{
+    "name":"Coup",
+    "path":"folders/Scripts/Coup.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

@@ -18,8 +18,10 @@ if (peut_jouer) {
 
 	if (obj_paint_controller.grid[# gx, gy] != -1)
 	{
-		hp -= 0.1
-		speed_base = vitesse/2
+		speed_base = vitesse/4
+	}
+	else {
+		speed_base = vitesse
 	}
 
 	
@@ -60,10 +62,10 @@ if (peut_jouer) {
 			var i = instance_create_layer(x, y, "Instances", obj_alert)
 			i.sprite_index = spr_efct_proto_surprise
 		}
-		target = best_target;
+		
 	    if (best_target != noone) {
 			
-			
+			target = best_target;
 
 	        if (state == "IDLE" || state == "WANDER" || state == "LOOK_AROUND" || state == "WAIT") {
 	            path_end();
@@ -276,7 +278,7 @@ if (target != noone) {
 		    var tx = x + lengthdir_x(128, test_dir);
 		    var ty = y + lengthdir_y(128, test_dir);
 
-		    if (mp_grid_path(grid, path, x, y, tx, ty, true)) {
+		    if (mp_grid_path(grid, path, x, bbox_bottom - 1,tx, ty, true)) {
 		        path_start(path, speed_base, path_action_stop, false);
 				i = 8
 		    }
@@ -301,6 +303,7 @@ break;
 		/// =======================
 		case "DEFENSE":
 			shield.activer_shield();
+			path_end()
 
 		break;
 		/// =======================
@@ -313,6 +316,7 @@ break;
 			dodge.dodge_timer = dodge.dodge_duration;
 		case "DODGE-ACTIVE":
 			dodge.dodge_actif();
+			path_end()
 		break;
 		/// =======================
 		/// ===== GRAB =========
@@ -324,7 +328,7 @@ break;
 				var distance_target_move = point_distance(target.x, target.y, target_last_x, target_last_y);
 
 					
-                if (mp_grid_path(grid, path, x, y, target.x, target.y, true)) {
+                if (mp_grid_path(grid, path, x, bbox_bottom - 1, target.x, target.y, true)) {
                     path_start(path, speed_base, path_action_stop, false);
                     following_path = true;
 					following_path = false;
@@ -337,6 +341,7 @@ break;
 				state = "GRAB-TRIGGERED";
 				sprite_index = sprite_attack_down;
 			}
+			path_end()
 		break;
 		case "GRAB-TRIGGERED":
 			sprite_index = sprite_attack_down;
@@ -348,9 +353,11 @@ break;
 	            // Génération des hitboxes
 	            scr_create_grab(list_grab, target.x, target.y);
 				image_index_precedent = image_index;
+				path_end()
 		break;
 		case "ATTRAPER":
 			sprite_index = sprite_get_hit;
+			path_end()
 		break;
 		///
 		case "HIT":

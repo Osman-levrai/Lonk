@@ -1,11 +1,6 @@
 event_inherited();
 // Distance actuelle
-	var _keyleft = keyboard_check(vk_left);
-	var _keyright = keyboard_check(vk_right);
-	
-	var _keyup = keyboard_check(vk_up);
-	
-	var _keydown = keyboard_check(vk_down);
+
 	
 	var keyShield = keyboard_check_pressed(shield);
 	var keySwitch = keyboard_check(vk_tab);
@@ -23,6 +18,35 @@ if(state ==  "ATTACK"){
 	}
 	
 }
+if(state ==  "GRAB"){
+		 // === Création de la hitbox ==
+		scr_create_grab(list_grab, x+ last_dir_x * 10,  y+ last_dir_y *10);
+		image_index_precedent = image_index;
+		if(image_index >= image_number-1){
+			state="IDLE";
+			
+			sprite_index = sprite_inital;
+		}
+	}
+	if(state ==  "THROW"){
+	    var _h_input = InputCheck(INPUT_VERB.RIGHT) - InputCheck(INPUT_VERB.LEFT);
+	    var _v_input = InputCheck(INPUT_VERB.DOWN)  - InputCheck(INPUT_VERB.UP);
+		sprite_index = sprite_choix_throw;
+	    if (_h_input != 0 || _v_input != 0) {
+        
+	        var _throw_dir = point_direction(0, 0, _h_input, _v_input);
+			if(InputCheck(INPUT_VERB.GRAB)){
+		        scr_throw(3, 10, 5, _throw_dir,40, attrape);
+				attrape = noone;
+				vitesse = vitesse_max;
+				sprite_index = sprite_initial;
+				state = "IDLE";
+				
+			}
+	    }
+	}
+
+	if(attack_timer>0){attack_timer --;}
 if(actuel){
 	path_end();
 
@@ -53,8 +77,9 @@ if(actuel){
 	        mere.temps_ecoule = 0;
 			mere.initier_ombre();
 
-	        // On vide la liste des anciens mouvements
+	        // On vide les listes
 	        ds_list_clear(mere.mouvements_enregistres); 
+			ds_list_clear(mere.actions_enregistrees); // Ajouté
 		
 	    } 
 	}
@@ -69,6 +94,7 @@ if(actuel){
 			fusee_speed = fusee_speed_initial;
 		}
 		ds_list_clear(mouvements_enregistres);
+		ds_list_clear(actions_enregistrees); // Ajouté
 		keySwitch = false;
 		switch_mode = true;
 		initier_ombre();
@@ -85,14 +111,12 @@ if(actuel){
 			state = "ATTACK";
 			array_push(historique_option, state);
 			image_index = 0;
-		   
-
 		}
 		if (InputCheck(INPUT_VERB.GRAB)) {
 			state = "GRAB";
 			array_push(historique_option, state);
 			image_index = 0;
-		   sprite_index = sprite_grab;
+		    sprite_index = sprite_grab;
 
 		}
 		if(keyShield ){
@@ -133,44 +157,13 @@ if(actuel){
 		}
 	}
 	
-	if(state ==  "GRAB"){
-		 // === Création de la hitbox ==
-		scr_create_grab(list_grab, x+ last_dir_x * 10,  y+ last_dir_y *10);
-		image_index_precedent = image_index;
-		if(image_index >= image_number-1){
-			state="IDLE";
-			
-			sprite_index = sprite_inital;
-		}
-	}
-	if(state ==  "THROW"){
-	    var _h_input = InputCheck(INPUT_VERB.RIGHT) - InputCheck(INPUT_VERB.LEFT);
-	    var _v_input = InputCheck(INPUT_VERB.DOWN)  - InputCheck(INPUT_VERB.UP);
-		sprite_index = sprite_choix_throw;
-	    if (_h_input != 0 || _v_input != 0) {
-        
-	        var _throw_dir = point_direction(0, 0, _h_input, _v_input);
-			if(InputCheck(INPUT_VERB.GRAB)){
-		        scr_throw(3, 10, 5, _throw_dir,40, attrape);
-				attrape = noone;
-				vitesse = vitesse_max;
-				sprite_index = sprite_initial;
-				state = "IDLE";
-				
-			}
-	    }
-	}
-
-	if(attack_timer>0){attack_timer --;}
+	
 } else if (!record){
 	cooldown_speed_switch_timer = cooldown_speed_switch;
 }
 
 if (record) {
 	
-	//Si le jeu est en ralentit alors il faut augementer la vitesse du lien et la rapidité auquel on compte
-	// le cooldown, on augemente le vitesse que si ça fait augementer la vitesse pour eviter de revenir
-	// en arrière quand on skip pour aller plus vite dans le switch
 	if(room_speed != DefaultRoomSpeed){
 		if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial* RALENTISSEMENT){
 			obj_lien.fusee_speed = obj_lien.fusee_speed_initial * RALENTISSEMENT;
@@ -205,20 +198,20 @@ if (record) {
 	if (InputCheck(INPUT_VERB.DOWN))  _dy += 1;
 	ombre.x += _dx * ombre_vitesse;
 	ombre.y += _dy* ombre_vitesse;
-	// Facteur de temps (ex: room_speed = 30 → facteur = 2)
-	var time_factor = DefaultRoomSpeed / room_speed;
+	
+	// --- DETECTION DE L'ACTION EN COURS ---
+	var _current_action = "NONE";
+	if (keyboard_check_pressed(vk_shift)) _current_action = "DASH";
+	else if (InputCheck(INPUT_VERB.ATTACK)) _current_action = "ATTACK";
+	else if (InputCheck(INPUT_VERB.GRAB)) _current_action = "GRAB";
+	else if (keyShield) _current_action = "SHIELD";
 
-	// Accumulation du temps logique
+	var time_factor = DefaultRoomSpeed / room_speed;
 	record_time_accumulator += time_factor;
 
-	// On enregistre autant de fois que nécessaire
 	while (record_time_accumulator >= 1) {
-
-	    ds_list_add(
-	        mouvements_enregistres,
-	        _dx,
-	        _dy
-	    );
+	    ds_list_add(mouvements_enregistres, _dx, _dy);
+		ds_list_add(actions_enregistrees, _current_action); // On enregistre le string
 
 	    temps_ecoule++;
 	    record_time_accumulator -= 1;
@@ -230,7 +223,6 @@ if (record) {
 else if (play && !actuel) {
 
     ombre.visible = false;
-
     var n = max(1, round(speedOmbre / vitesse_max));
 
     // Tant qu'il reste des mouvements
@@ -239,17 +231,42 @@ else if (play && !actuel) {
         // Lire dx dy
         var _dx = ds_list_find_value(mouvements_enregistres, temps_ecoule * 2);
         var _dy = ds_list_find_value(mouvements_enregistres, temps_ecoule * 2 + 1);
+		
+		// Lire l'action (1 string par temps_ecoule)
+		var _action_lue = ds_list_find_value(actions_enregistrees, temps_ecoule);
 
-        // Le fantôme avance plus vite
+        // Le fantôme avance
         move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
         
+		// --- EXECUTION DE L'ACTION LUE ---
+		if(state == "IDLE"){
+			if(_action_lue == "ATTACK"){
+				attack_timer = attack_cooldown;
+				state = "ATTACK";
+				image_index = 0;
+			}
+			else if(_action_lue == "SHIELD"){
+				shield_obj.activer_shield();
+			}
+			else if(_action_lue == "GRAB"){
+				state = "GRAB";
+				image_index = 0;
+				sprite_index = sprite_grab;
+			}
+			else if(_action_lue == "DASH" && !is_dashing){
+				is_dashing = true;
+				dash_timer = dash_time;
+				var dash_dir = point_direction(0, 0, last_dir_x, last_dir_y);
+				vx = lengthdir_x(dash_speed, dash_dir);
+				vy = lengthdir_y(dash_speed, dash_dir);
+			}
+		}
 
-        // --- TEMPO LENT : on n'avance le temps que toutes les n frames ---
         play_step_counter++;
 
         if (play_step_counter >= n) {
             play_step_counter = 0;
-            temps_ecoule++;   // On passe à la prochaine instruction DU RECORD
+            temps_ecoule++; 
         }
 
     } else {
@@ -257,7 +274,7 @@ else if (play && !actuel) {
         temps_ecoule = 0;
         play_step_counter = 0;
     }
-} else if (!actuel && hit_timer<=0 && objCombat_tactical.mob_peut_bouger) {
+} else if (!actuel && hit_timer<=0 && objCombat_tactical.mob_peut_bouger && !play && !record) {
 	coop_ally = mere;
     coop_target = scr_get_nearest_enemy(1000);
 
@@ -284,9 +301,6 @@ else if (play && !actuel) {
 	if (coop_state == "FLEE" && coop_target != noone) {
 	    dist = point_distance(x, y, coop_target.x, coop_target.y);
 
-	    /// =========================
-	    /// SI ASSEZ LOIN → SE RAPPROCHER DU COOP
-	    /// =========================
 	    if (dist > coop_spacing_defense) {
 
 	        if (mp_grid_path(grid, coop_path, x, y, mere.x, mere.y, true)) {
@@ -321,9 +335,6 @@ else if (play && !actuel) {
 	    path_end();
 	    coop_following = false;
 	}
-	if ( coop_target == noone) {
-
-	}
 	move_with_collision(vx, vy)
 }
 
@@ -341,7 +352,3 @@ if(switch_mode && !obj_lien.fusee_active){
 	obj_lien.fusee_speed = obj_lien.fusee_speed_initial;
 		
 }
-
-
-	
-	

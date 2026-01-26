@@ -10,15 +10,15 @@ point_origine_y = y
 
 peut_jouer = true;
 //stats
-hp = 50;
-max_hp = 50;
+hp = 1;
+max_hp = hp;
 attack = 5;
 defense = 5;
-vitesse = 2;
+vitesse = 3;
 niveau = 1;
 
 // --- STATISTIQUES ET PARAMÈTRES DU MONDE RÉEL ---
-speed_base = 1.5;         // Vitesse de déplacement du mob (pixels par frame)
+speed_base = vitesse;         // Vitesse de déplacement du mob (pixels par frame)
 target = noone;           // Cible actuelle (sera obj_maman ou obj_enfant)
 
 // --- ÉTAT DU MOB ---
@@ -44,7 +44,7 @@ wander_min_time = 30;
 wander_max_time = 90;
 home_x = x;
 home_y = y;
-zone_aggro = 100
+zone_aggro = 300
 
 view_distance = 220;      // portée de vision
 vue_angle = 180;          // demi-angle (=> FOV total = 140°)
@@ -52,10 +52,12 @@ view_direction = 0;       // direction regardée (en degrés)
 vision_refresh = 5;       // refresh vision (frames)
 vision_timer = 0;
 
-
-list_hitbox= []; //(frame start, x offset, y offset, width, height, lifetime, damage, knockback, hit_stun, on shield knockback, on shield lag)
+// (frame start, x, y, w, h, lifetime, damage,
+//  knockback_force, knockback_duration, hit_stun,
+//  shield_knockback, shield_lag)
+list_hitbox= [];
 array_push(list_hitbox, [1, 0, 0, 1, 1, 5, 10, 
-								1, 20, 100,
+								1, 20, 30,
 								6, 60]);
 								
 
@@ -129,7 +131,7 @@ spacing = 50; // Zone ou l'ennemie est à l'aise
 // --- PATH CONTROL ---
 path_need_recalc = false;
 
-point_attack = 0;
+point_attack = 5;
 point_defense = 2;
 point_dodge = 2;
 point_nothing = 0;

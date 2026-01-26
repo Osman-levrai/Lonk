@@ -1,5 +1,7 @@
 var obj_creator = other.creator.object_index;
 
+if(object_get_name(obj_creator) == "obj_ennemie_TestD1"){exit;}
+
 if (state == "DEFENSE-ACTIVE")
 {
     if (shield.shield_timer - other.damage > 0)

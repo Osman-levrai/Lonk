@@ -14,7 +14,7 @@ paint_surface = -1;
 //  knockback_force, knockback_duration, hit_stun,
 //  shield_knockback, shield_lag)
 list_hitbox_attack = []
-array_push(list_hitbox_attack, [0.2, 0, 0, 1, 1, 1, 3, 
+array_push(list_hitbox_attack, [0.2, 0, 0, 0.3, 0.3, 0.001, 3, 
 								0.1, 1, 2,
 								0, 0]);
 
@@ -95,13 +95,11 @@ function scr_create_paint_hitboxs(_owner)
                 var px = gx * tile_size;
                 var py = gy * tile_size;
 
-                scr_create_hitboxs(list_hitbox_attack, gx, gy, _owner)
+                scr_create_hitboxs_at(list_hitbox_attack, px, py, _owner)
             }
         }
     }
-
-    // 🔥 création réelle des hitbox
-    scr_create_hitboxs(list, 0, 0, _owner);
+	scr_clear_all_paint()
 }
 
 

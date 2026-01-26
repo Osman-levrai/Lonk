@@ -9,9 +9,6 @@ event_inherited();
 if(actif && timer_reset <=0){
 
 	if(InputCheck(INPUT_VERB.PAUSE)){
-		mere.play = true;
-		mere.pause = false;
-		mere.record = false;
 		desactiver_boutons()
 	}
 	if (InputCheck(INPUT_VERB.ACCEPT)) {

@@ -10,6 +10,10 @@ mode_tactical = keyboard_check_pressed(ord("X"));
 tirage = ord(" ");
 pause = false;
 
+actions_enregistrees = ds_list_create();
+
+
+
 //changement de personnage mode
 switch_mode = false;
 DefaultRoomSpeed =room_speed;
