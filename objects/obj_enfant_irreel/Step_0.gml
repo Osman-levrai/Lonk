@@ -1,4 +1,5 @@
 event_inherited();
+if (global.game_paused) exit;
 // Distance actuelle
 
 	
@@ -49,7 +50,7 @@ if(state ==  "GRAB"){
 	if(attack_timer>0){attack_timer --;}
 if(actuel){
 	path_end();
-
+	obj_lien.speed_factor = 1
 	if(attrape){
 		state = "THROW";
 		attrape.x = x;
@@ -100,7 +101,11 @@ if(actuel){
 		initier_ombre();
 		record = true;
 		actuel = false;
-		
+		record_start_x = x;
+		record_start_y = y;
+		record_origin_x = x;
+		record_origin_y = y;
+		ds_list_clear(positions_ombre);
 	} 
 	if(switch_cooldown >0){switch_cooldown --;}
 	
@@ -161,9 +166,11 @@ if(actuel){
 } else if (!record){
 	cooldown_speed_switch_timer = cooldown_speed_switch;
 }
-
 if (record) {
 	
+	var px = ombre.x;
+	var py = ombre.y;
+	obj_lien.fils = ombre
 	if(room_speed != DefaultRoomSpeed){
 		if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial* RALENTISSEMENT){
 			obj_lien.fusee_speed = obj_lien.fusee_speed_initial * RALENTISSEMENT;
@@ -183,7 +190,7 @@ if (record) {
 		
 		if(room_speed < 60){
 			obj_lien.fusee_speed *= RALENTISSEMENT; 
-		} else{obj_lien.fusee_speed = 0.6;}
+		} else{obj_lien.fusee_speed *= 1.6;}
 		
 		cooldown_speed_switch_timer = cooldown_speed_switch;
 		
@@ -192,12 +199,7 @@ if (record) {
 	ombre.visible = true;
 	var _dx = 0;
 	var _dy = 0;
-	if (InputCheck(INPUT_VERB.LEFT))  _dx -= 1;
-	if (InputCheck(INPUT_VERB.RIGHT)) _dx += 1;
-	if (InputCheck(INPUT_VERB.UP))    _dy -= 1;
-	if (InputCheck(INPUT_VERB.DOWN))  _dy += 1;
-	ombre.x += _dx * ombre_vitesse;
-	ombre.y += _dy* ombre_vitesse;
+	obj_lien.speed_factor = ombre_vitesse /vitesse_max
 	
 	// --- DETECTION DE L'ACTION EN COURS ---
 	var _current_action = "NONE";
@@ -205,11 +207,25 @@ if (record) {
 	else if (InputCheck(INPUT_VERB.ATTACK)) _current_action = "ATTACK";
 	else if (InputCheck(INPUT_VERB.GRAB)) _current_action = "GRAB";
 	else if (keyShield) _current_action = "SHIELD";
+	if(_current_action =="ATTACK" && arme = "attaque"){
+		
+	}else{
+		
+		if (InputCheck(INPUT_VERB.LEFT))  _dx -= 1;
+		if (InputCheck(INPUT_VERB.RIGHT)) _dx += 1;
+		if (InputCheck(INPUT_VERB.UP))    _dy -= 1;
+		if (InputCheck(INPUT_VERB.DOWN))  _dy += 1;
+		move_object_with_collision(ombre, _dx * ombre_vitesse, _dy* ombre_vitesse)
+	}
+	var rx = ombre.x - record_start_x;
+    var ry = ombre.y - record_start_y;
 
+    
 	var time_factor = DefaultRoomSpeed / room_speed;
 	record_time_accumulator += time_factor;
 
 	while (record_time_accumulator >= 1) {
+		ds_list_add(positions_ombre, rx, ry);
 	    ds_list_add(mouvements_enregistres, _dx, _dy);
 		ds_list_add(actions_enregistrees, _current_action); // On enregistre le string
 
@@ -221,9 +237,12 @@ if (record) {
 
 // --- PARTIE RELECTURE ---
 else if (play && !actuel) {
-
-    ombre.visible = false;
+	obj_lien.speed_factor = 1
     var n = max(1, round(speedOmbre / vitesse_max));
+	traj_speed = vitesse_max / speedOmbre;
+
+
+
 
     // Tant qu'il reste des mouvements
     if ((temps_ecoule * 2) < ds_list_size(mouvements_enregistres)) {
@@ -235,8 +254,7 @@ else if (play && !actuel) {
 		// Lire l'action (1 string par temps_ecoule)
 		var _action_lue = ds_list_find_value(actions_enregistrees, temps_ecoule);
 
-        // Le fantôme avance
-        move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
+        
         
 		// --- EXECUTION DE L'ACTION LUE ---
 		if(state == "IDLE"){
@@ -244,6 +262,7 @@ else if (play && !actuel) {
 				attack_timer = attack_cooldown;
 				state = "ATTACK";
 				image_index = 0;
+				
 			}
 			else if(_action_lue == "SHIELD"){
 				shield_obj.activer_shield();
@@ -260,7 +279,13 @@ else if (play && !actuel) {
 				vx = lengthdir_x(dash_speed, dash_dir);
 				vy = lengthdir_y(dash_speed, dash_dir);
 			}
-		}
+			else{
+				// Le fantôme avance
+				move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
+			}
+		} else if(arme == "pinceau"){
+					move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
+				}
 
         play_step_counter++;
 
@@ -270,6 +295,7 @@ else if (play && !actuel) {
         }
 
     } else {
+		state = "IDLE"
         play = false;
         temps_ecoule = 0;
         play_step_counter = 0;
@@ -286,50 +312,35 @@ else if (play && !actuel) {
     }
     if (coop_state == "CHASE" && coop_target != noone) {
 
-	    if (!coop_following) {
-	        if (mp_grid_path(grid, coop_path, x, y, coop_target.x, coop_target.y, true)) {
-	            var px = path_get_point_x(coop_path, 1);
-			var py = path_get_point_y(coop_path, 1);
-
-			var dir = point_direction(x, y, px, py);
-
-			vx = lerp(vx, lengthdir_x(vitesse_max, dir), 0.3);
-			vy = lerp(vy, lengthdir_y(vitesse_max, dir), 0.3);
-	        }
+	    if (mp_grid_path(grid, path, x, bbox_bottom - 1, coop_target.x, coop_target.y, true)) {
+	        path_start(path, vitesse_max, path_action_stop, false);
+	        following_path = true;
 	    }
 	}
+
 	if (coop_state == "FLEE" && coop_target != noone) {
+
 	    dist = point_distance(x, y, coop_target.x, coop_target.y);
 
-	    if (dist > coop_spacing_defense) {
+	    if (path_index == -1) {
 
-	        if (mp_grid_path(grid, coop_path, x, y, mere.x, mere.y, true)) {
+	        if (dist > coop_spacing_defense) {
 
-	            var px = path_get_point_x(coop_path, 1);
-	            var py = path_get_point_y(coop_path, 1);
+	            if (mp_grid_path(grid, path, x, bbox_bottom - 1, coop_ally.x, coop_ally.y, true)) {
+	                path_start(path, vitesse_max / 2, path_action_stop, false);
+	            }
 
-	            var dir = point_direction(x, y, px, py);
+	        } else {
 
-	            vx = lerp(vx, lengthdir_x(vitesse_max * 0.8, dir), 0.2);
-	            vy = lerp(vy, lengthdir_y(vitesse_max * 0.8, dir), 0.2);
+	            var flee = scr_find_best_flee_point(coop_target, mere, coop_spacing_defense);
+
+	            if (mp_grid_path(grid, path, x, bbox_bottom - 1, flee[0], flee[1], true)) {
+	                path_start(path, vitesse_max, path_action_stop, false);
+	            }
 	        }
-
-	    }
-	    else {
-			var flee = scr_find_best_flee_point(coop_target, mere, coop_spacing_defense);
-
-			if (mp_grid_path(grid, coop_path, x, y, flee[0], flee[1], true)) {
-
-				var px = path_get_point_x(coop_path, 1);
-				var py = path_get_point_y(coop_path, 1);
-
-				var dir = point_direction(x, y, px, py);
-
-				vx = lerp(vx, lengthdir_x(vitesse_max, dir), 0.3);
-				vy = lerp(vy, lengthdir_y(vitesse_max, dir), 0.3);
-			}
 	    }
 	}
+
 
 	if (coop_state == "CONTROL" || coop_state == "GUARD") {
 	    path_end();
@@ -348,6 +359,10 @@ if(switch_mode && !obj_lien.fusee_active){
 	switch_mode = false;
 	record = false;
 	play = true;
+	traj_index = 0;
+	obj_lien.rope_initialized = false
+	obj_lien.fils = id
+    ombre.visible = false;
 	temps_ecoule = 0;
 	obj_lien.fusee_speed = obj_lien.fusee_speed_initial;
 		

@@ -1,57 +1,33 @@
-// Inherit the parent event
 event_inherited();
 
-if (record || play && !actuel) {
+if ((record || (play && !actuel)) && ds_list_size(positions_ombre) >= 4) {
 
     draw_set_color(couleur_contour);
     draw_set_alpha(0.85);
 
-    var px, py;
-    var fx, fy;
+    var base_x = record_origin_x;
+    var base_y = record_origin_y;
+	traj_index = temps_ecoule * 2;
+	traj_index = clamp(traj_index, 0, ds_list_size(positions_ombre) - 2);
+    var start_i = (play) ? traj_index : 0;
+    var size = ds_list_size(positions_ombre);
+    var px = base_x + ds_list_find_value(positions_ombre, start_i);
+    var py = base_y + ds_list_find_value(positions_ombre, start_i + 1);
 
-    // =========================
-    // POINT DE DÉPART
-    // =========================
-    if (record && instance_exists(ombre)) {
-        px = x;
-        py = y;
-    } else {
-        px = x;
-        py = y;
-    }
+    for (var i = start_i + 2; i < size; i += 2) {
 
-    // =========================
-    // TRACE DE LA TRAJECTOIRE
-    // =========================
-    var start_index;
-    if (play) {
-        start_index = temps_ecoule * 2;
-    } else {
-        start_index = 0;
-    }
+        var fx = base_x + ds_list_find_value(positions_ombre, i);
+        var fy = base_y + ds_list_find_value(positions_ombre, i + 1);
 
-    var size = ds_list_size(mouvements_enregistres);
-
-    for (var i = start_index; i < size - 1; i += 2) {
-
-        var dx = ds_list_find_value(mouvements_enregistres, i);
-        var dy = ds_list_find_value(mouvements_enregistres, i + 1);
-
-        fx = px + dx * speedOmbre;
-        fy = py + dy * speedOmbre;
-
-        // Segment réel du futur déplacement
         draw_line_width(px, py, fx, fy, 2);
 
         px = fx;
         py = fy;
     }
 
-    // =========================
-    // POINT D’ATTERRISSAGE FINAL
-    // =========================
     draw_circle(px, py, taille_contour, false);
 
     draw_set_alpha(1);
     draw_set_color(c_white);
+	
 }

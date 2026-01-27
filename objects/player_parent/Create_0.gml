@@ -2,7 +2,7 @@ event_inherited();
 vitesse = 1;
 vitesse_max = vitesse;
 actuel = false;
-
+positions_ombre = ds_list_create();
 //Colision
 obj_colisions = obj_colision;
 

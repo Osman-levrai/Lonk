@@ -147,11 +147,24 @@ if (instance_exists(mere) && instance_exists(fils)) {
     );
 
     if (d0 > target_len_elastique || dN > target_len_elastique) {
+		
+		if(!fils.actuel && !mere.record){
+			var target_inst = fils
+		} else {
+			var target_inst = mere ;
+		}
 
-        var target_inst = (fils.actuel) ? mere : fils;
 
-        var ax = (fils.actuel) ? segments_x[nb_segments - 1] : segments_x[1];
-        var ay = (fils.actuel) ? segments_y[nb_segments - 1] : segments_y[1];
+        var ax, ay;
+
+		if (target_inst == fils) {
+		    ax = segments_x[1];
+		    ay = segments_y[1];
+		} else { // target_inst == mere
+		    ax = segments_x[nb_segments - 1];
+		    ay = segments_y[nb_segments - 1];
+		}
+
 
         var dir = point_direction(ax, ay, target_inst.x, target_inst.y);
 
@@ -164,13 +177,14 @@ if (instance_exists(mere) && instance_exists(fils)) {
         // DEADZONE (SUPPRESSION DU TREMBLEMENT)
         if (abs(dx) < 0.5) dx = 0;
         if (abs(dy) < 0.5) dy = 0;
+		if(speed_factor !=1){speed_factor *= 1.11}
+        var pull_strength = 0.25 * speed_factor;
 
-        var pull_strength = 0.25;
-
-        var pull_x = clamp(dx * pull_strength, -4, 4);
-        var pull_y = clamp(dy * pull_strength, -4, 4);
+        var pull_x = clamp(dx * pull_strength, -4 * speed_factor, 4 * speed_factor);
+		var pull_y = clamp(dy * pull_strength, -4 * speed_factor, 4 * speed_factor);
 
         with (target_inst) {
+			path_end()
             move_object_with_collision(id, pull_x, pull_y);
         }
     }

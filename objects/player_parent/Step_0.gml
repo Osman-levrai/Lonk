@@ -1,4 +1,5 @@
 event_inherited();
+if (global.game_paused) exit;
 var dx = 0;
 var dy = 0;
 if(actuel){
@@ -67,7 +68,7 @@ else if(!following_path){
 	sprite_index = get_dir_sprite(last_dir_x, last_dir_y, true);
 }
 if (hit_timer > 0) {
-	
+	path_end()
     hit_timer--;
     in_knockback = true;
 	if(!has_changed){changer_actuel = actuel; has_changed = true;}

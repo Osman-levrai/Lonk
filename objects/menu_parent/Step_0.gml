@@ -3,8 +3,9 @@
 // --------------------------------------------------------
 // 1. Déclaration des variables d'Input (Doit être dans le Step Event)
 // --------------------------------------------------------
-
+if(actif){global.game_paused = true;}
 if(actif && timer_reset <= 0){
+	
 	// Utilisez 'var' pour que ces variables soient lues à chaque frame
 	var avancer = keyboard_check_pressed(vk_right) || keyboard_check_pressed(vk_up);
 	var reculer = keyboard_check_pressed(vk_left) || keyboard_check_pressed(vk_down);

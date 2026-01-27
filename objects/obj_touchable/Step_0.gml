@@ -1,4 +1,6 @@
 depth = -bbox_bottom;
+if (global.game_paused) exit;
+
 if (knockback_timer > 0) {
     knockback_timer--;
     if (knockback_timer <= 0) {
@@ -29,4 +31,5 @@ if (kb_timer > 0)
 	if (res[3]) kb_axis_lock_y = true;
 
 	kb_timer--;
+	path_end()
 } 

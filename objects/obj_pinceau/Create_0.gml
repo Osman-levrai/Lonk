@@ -5,7 +5,7 @@ paint_index = 0; // type de peinture
 //  knockback_force, knockback_duration, hit_stun,
 //  shield_knockback, shield_lag)
 list_hitbox_attack = []
-array_push(list_hitbox_attack, [0.2, 0, 0, 0.2, 0.2, 1, 1, 
+array_push(list_hitbox_attack, [0.2, 0, 0, 0.2, 0.2, 3, 1, 
 								0.1, 1, 2,
 								6, 60]);
 

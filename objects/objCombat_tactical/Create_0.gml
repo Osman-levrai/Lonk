@@ -1,6 +1,7 @@
 _maman = instance_find(obj_maman_irreel, 0);
 
 _enfant = instance_find(obj_enfant_irreel, 0);
+global.game_paused = false;
 
 
 _ennemies_array = []; 

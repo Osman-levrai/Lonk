@@ -30,8 +30,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"OmbreMaman",
-    "path":"sprites/OmbreMaman/OmbreMaman.yy",
+    "name":"spr_c_adv_iddle_d",
+    "path":"sprites/spr_c_adv_iddle_d/spr_c_adv_iddle_d.yy",
   },
   "spriteMaskId":null,
   "visible":true,

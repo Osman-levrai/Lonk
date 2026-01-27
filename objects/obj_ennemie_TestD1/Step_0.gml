@@ -1,4 +1,5 @@
 event_inherited();
+if (global.game_paused) exit;
 var _mere = instance_find(obj_maman_irreel, 0);
 var _enfant = instance_find(obj_enfant_irreel, 0);
 var _cible_proche = noone;
