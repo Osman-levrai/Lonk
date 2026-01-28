@@ -15,6 +15,8 @@ timer_reset = 0;
 tjrs_visible = false;
 roomSpeedDefault = room_speed;
 
+parent = noone;
+
 // Position logique du menu (monde)
 menu_x = x;
 menu_y = y;
@@ -30,6 +32,7 @@ function desactiver_boutons(){
 	actif = false;
 	visible = false;
 	timer_reset = 20;
+	global.game_paused = false;
 }
 
 function activer_boutons(){
@@ -49,6 +52,7 @@ function activer(){
 
 	visible = true;
 	timer_reset = 20;
+	global.game_paused = true;
 }
 
 function quitter(){

@@ -3,7 +3,6 @@
 // --------------------------------------------------------
 // 1. Déclaration des variables d'Input (Doit être dans le Step Event)
 // --------------------------------------------------------
-if(actif){global.game_paused = true;}
 if(actif && timer_reset <= 0){
 	
 	// Utilisez 'var' pour que ces variables soient lues à chaque frame
@@ -13,6 +12,18 @@ if(actif && timer_reset <= 0){
 	var taille = array_length(boutons);
 
 	if (taille == 0) exit; 
+	
+	if (InputCheck(INPUT_VERB.PAUSE)){
+		if(parent){
+			parent.boutons[index].image_index = 1;
+			parent.activer();
+			parent.tjrs_visible = false
+			actif = false;
+		} else{
+			desactiver_boutons()
+		}
+		
+	}
 	
 	if(temporaire && cooldown_timer < cooldown){
 		if(room_speed == roomSpeedDefault){

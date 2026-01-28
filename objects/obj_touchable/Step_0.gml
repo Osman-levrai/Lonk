@@ -33,3 +33,6 @@ if (kb_timer > 0)
 	kb_timer--;
 	path_end()
 } 
+if(hspeed != 0 && in_knockback){hspeed *= poid;}
+if(vspeed != 0 && in_knockback){vspeed *= poid;}
+if(vspeed  == 0 && hspeed ==0 && in_knockback){in_knockback = false;}

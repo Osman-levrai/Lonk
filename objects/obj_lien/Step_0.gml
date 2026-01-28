@@ -183,10 +183,7 @@ if (instance_exists(mere) && instance_exists(fils)) {
         var pull_x = clamp(dx * pull_strength, -4 * speed_factor, 4 * speed_factor);
 		var pull_y = clamp(dy * pull_strength, -4 * speed_factor, 4 * speed_factor);
 
-        with (target_inst) {
-			path_end()
-            move_object_with_collision(id, pull_x, pull_y);
-        }
+
     }
 
     // ============================================================

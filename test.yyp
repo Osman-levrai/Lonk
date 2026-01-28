@@ -119,7 +119,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.2.213",
+    "IDEVersion":"2024.14.0.207",
   },
   "name":"test",
   "resources":[
@@ -490,6 +490,7 @@
     {"id":{"name":"scr_create_hitboxs_at","path":"scripts/scr_create_hitboxs_at/scr_create_hitboxs_at.yy",},},
     {"id":{"name":"scr_create_hitboxs","path":"scripts/scr_create_hitboxs/scr_create_hitboxs.yy",},},
     {"id":{"name":"scr_debug_ds_list","path":"scripts/scr_debug_ds_list/scr_debug_ds_list.yy",},},
+    {"id":{"name":"scr_find_best_flee_point","path":"scripts/scr_find_best_flee_point/scr_find_best_flee_point.yy",},},
     {"id":{"name":"scr_get_hit","path":"scripts/scr_get_hit/scr_get_hit.yy",},},
     {"id":{"name":"scr_get_nearest_enemy","path":"scripts/scr_get_nearest_enemy/scr_get_nearest_enemy.yy",},},
     {"id":{"name":"scr_move_with_bounce","path":"scripts/scr_move_with_bounce/scr_move_with_bounce.yy",},},

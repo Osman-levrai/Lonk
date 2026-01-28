@@ -39,11 +39,10 @@ pause = false;
 switch_mode = false;
 record = false;
 play = true;
-cooldown_speed_switch_timer = 0
-cooldown_speed_switch = 20
 
 DefaultRoomSpeed = room_speed;
-
+cooldown_speed_switch_timer = 0
+cooldown_speed_switch = 20
 temps_record_max = 200;
 temps_ecoule = 0;
 

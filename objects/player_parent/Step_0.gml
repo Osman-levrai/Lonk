@@ -81,6 +81,3 @@ if (hit_timer > 0) {
 		has_changed = false;
 	}
 }
-if(hspeed != 0 && in_knockback){hspeed *= poid;}
-if(vspeed != 0 && in_knockback){vspeed *= poid;}
-if(vspeed  == 0 && hspeed ==0 && in_knockback){in_knockback = false;}

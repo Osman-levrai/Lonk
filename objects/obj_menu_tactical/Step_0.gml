@@ -8,9 +8,6 @@ event_inherited();
 // --------------------------------------------------------
 if(actif && timer_reset <=0){
 
-	if(InputCheck(INPUT_VERB.PAUSE)){
-		desactiver_boutons()
-	}
 	if (InputCheck(INPUT_VERB.ACCEPT)) {
 	    // Passer le bouton à l'état "Cliqué"
 		

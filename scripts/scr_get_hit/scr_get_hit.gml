@@ -36,7 +36,7 @@ function scr_get_hit(){
 	obj_creator.kb_axis_lock_x = false;
 	obj_creator.kb_axis_lock_y = false;
 
-	obj_creator.hspeed += lengthdir_x(obj_creator.kb_force, obj_creator.kb_dir);
+	obj_creator.hspeed += lengthdir_x(obj_creator.kb_force, obj_creator.kb_dir) ;
 	obj_creator.vspeed += lengthdir_y(obj_creator.kb_force, obj_creator.kb_dir);
 
 	// === PARTICULE ===

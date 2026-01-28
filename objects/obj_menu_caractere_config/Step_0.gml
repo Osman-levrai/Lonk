@@ -21,11 +21,5 @@ if(actif && timer_reset <=0){
 		}
 		boutons[index].image_index = 2; 
 	}
-	if (InputCheck(INPUT_VERB.PAUSE)){
-		parent.boutons[index].image_index = 1;
-		parent.activer();
-		parent.tjrs_visible = false
-		actif = false;
-		
-	}
+	
 }

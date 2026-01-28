@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_find_best_flee_point",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_find_best_flee_point",
+  "parent":{
+    "name":"Detection",
+    "path":"folders/Scripts/Detection.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
