@@ -137,62 +137,57 @@ if (instance_exists(mere) && instance_exists(fils)) {
     }
 
 // ============================================================
-    // 5. LAISSE – PHYSIQUE DE TRACTION (CORRIGÉ)
+    // 5. LAISSE – TRACTION PHYSIQUE (LONGUEUR RÉELLE + DIRECTION)
     // ============================================================
 
-    var dist_reelle = point_distance(fils.x, fils.y, mere.x, mere.y);
-    
-    // On définit une zone de "Tension" avant la limite dure
-    // Ex: ça commence à tirer doucement à 90% de la longueur max
+    // 1. Calcul de la longueur RÉELLE de la corde (somme des segments)
+    // On ne regarde plus la distance à vol d'oiseau, mais la longueur du chemin de la corde.
+    var longueur_corde_actuelle = 0;
+    for (var k = 0; k < nb_segments; k++) {
+        longueur_corde_actuelle += point_distance(segments_x[k], segments_y[k], segments_x[k+1], segments_y[k+1]);
+    }
+
+    // 2. Seuil d'activation (basé sur la longueur de la corde)
     var dist_activation = longueur_max_lien * 0.9; 
 
-    if (dist_reelle > dist_activation) {
+    // 3. Application de la force si la corde est trop longue
+    if (longueur_corde_actuelle > dist_activation) {
         
-        // 1. Calcul du vecteur de force (Direction et Intensité)
-        var dir_vers_mere = point_direction(fils.x, fils.y, mere.x, mere.y);
-        var depassement = dist_reelle - dist_activation;
-        
-        // Force élastique (plus on s'éloigne, plus ça tire fort)
-        // 0.05 est un bon facteur de "ressort", ajustable.
-        var force_pull = depassement * 0.15; 
-        
-        var fx = lengthdir_x(force_pull, dir_vers_mere);
-        var fy = lengthdir_y(force_pull, dir_vers_mere);
+        var depassement = longueur_corde_actuelle - dist_activation;
+        var force_pull = depassement * 0.15; // Facteur de tension
 
-        // 2. Gestion du "Poids" (Qui tire qui ?)
-        // Par défaut, le poids est équilibré (0.5 chacun)
+        // --- DIRECTION : On vise le segment adjacent pour contourner les murs ---
+        
+        // Pour le FILS : On vise le segment 1 (le segment 0 est sur lui)
+        var dir_pull_fils = point_direction(fils.x, fils.y, segments_x[1], segments_y[1]);
+        var fx_fils = lengthdir_x(force_pull, dir_pull_fils);
+        var fy_fils = lengthdir_y(force_pull, dir_pull_fils);
+
+        // Pour la MERE : On vise l'avant-dernier segment (le dernier est sur elle)
+        var dir_pull_mere = point_direction(mere.x, mere.y, segments_x[nb_segments - 1], segments_y[nb_segments - 1]);
+        var fx_mere = lengthdir_x(force_pull, dir_pull_mere);
+        var fy_mere = lengthdir_y(force_pull, dir_pull_mere);
+
+        // --- POIDS (INCHANGÉ) ---
         var p_fils = 0.5;
         var p_mere = 0.5;
 
-        // Si le FILS est contrôlé ("actuel"), il est l'ancrage (lourd), la mère suit (légère)
-        if (fils.actuel) {
-            p_fils = 0.1; // Résistance forte
-            p_mere = 0.9; // Se fait tirer facilement
-        } 
-        // Si la MERE est contrôlée
-        else if (mere.actuel) {
-            p_fils = 0.9;
-            p_mere = 0.1;
-        }
-        // Cas spécial : Si l'un est en "DODGE" ou "KNOCKBACK", il est très léger
+        if (fils.actuel) { p_fils = 0.1; p_mere = 0.9; } 
+        else if (mere.actuel) { p_fils = 0.9; p_mere = 0.1; }
+
         if (fils.state == "DODGE" || fils.in_knockback) p_fils = 1.0;
         if (mere.state == "DODGE" || mere.in_knockback) p_mere = 1.0;
 
-        // 3. Application du mouvement (Tirage)
-        // On utilise "with" pour appliquer le mouvement depuis le point de vue de l'objet
-        // On inverse le vecteur pour le fils (car dir est vers la mère)
-        
+        // --- APPLICATION ---
         if (p_fils > 0) {
             with (fils) {
-                // move_with_collision gère déjà les murs, on lui envoie le vecteur de traction
-                move_with_collision(fx * p_fils, fy * p_fils);
+                move_with_collision(fx_fils * p_fils, fy_fils * p_fils);
             }
         }
 
         if (p_mere > 0) {
             with (mere) {
-                // On inverse fx/fy car on tire vers le fils (opposé de dir_vers_mere)
-                move_with_collision(-fx * p_mere, -fy * p_mere);
+                move_with_collision(fx_mere * p_mere, fy_mere * p_mere);
             }
         }
     }

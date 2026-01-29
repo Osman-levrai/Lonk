@@ -376,6 +376,10 @@ else if (play && !actuel) {
 	            }
 	        }
 	    }
+	} else{
+		if (mp_grid_path(grid, path, x, bbox_bottom - 1, coop_ally.x, coop_ally.y, true)) {
+	                path_start(path, vitesse_max / 2, path_action_stop, false);
+	            }
 	}
 
 

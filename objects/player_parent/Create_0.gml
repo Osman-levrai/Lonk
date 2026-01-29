@@ -3,6 +3,8 @@ vitesse = 1;
 vitesse_max = vitesse;
 actuel = false;
 positions_ombre = ds_list_create();
+
+is_ombre = false
 //Colision
 obj_colisions = obj_colision;
 
