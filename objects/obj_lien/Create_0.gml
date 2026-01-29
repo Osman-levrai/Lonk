@@ -42,6 +42,8 @@ stiffness_factor = 0.5; // À quel point les segments veulent revenir à leur lo
 
 rope_initialized = false;
 
+lien_epaisseur = epaisseur_min;
+lien_couleur = couleur_normal;
 
 // --- Sphère d'énergie sur le lien ---
 fusee_active = false;  // doit être true pour lancer la sphère

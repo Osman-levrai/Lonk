@@ -171,74 +171,107 @@ if(actuel){
 	cooldown_speed_switch_timer = cooldown_speed_switch;
 }
 if (record) {
-	
-	var px = ombre.x;
-	var py = ombre.y;
-	obj_lien.mere = ombre
-	if(room_speed != DefaultRoomSpeed){
-		if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial* RALENTISSEMENT){
-			obj_lien.fusee_speed = obj_lien.fusee_speed_initial * RALENTISSEMENT;
-		}
-		cooldown_speed_switch_timer -= 1 * RALENTISSEMENT;
-		var ombre_vitesse = speedOmbre * RALENTISSEMENT;
-		
-	} else{
-		cooldown_speed_switch_timer --;
-		var ombre_vitesse = speedOmbre;
-		if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial){
-			obj_lien.fusee_speed = obj_lien.fusee_speed_initial;
-		}
-		
-	}
-	if(InputCheck(INPUT_VERB.SWITCH) && cooldown_speed_switch_timer <=0){
-		
-		if(room_speed < 60){
-			obj_lien.fusee_speed *= RALENTISSEMENT; 
-		} else{obj_lien.fusee_speed *= 1.5;}
-		
-		cooldown_speed_switch_timer = cooldown_speed_switch;
-		
-	}
-	// Déplace le personnage et stocke la nouvelle position
-	ombre.visible = true;
-	var _dx = 0;
-	var _dy = 0;
-	obj_lien.speed_factor = ombre_vitesse /vitesse_max
-	
-	// --- DETECTION DE L'ACTION EN COURS ---
-	var _current_action = "NONE";
-	if (keyboard_check_pressed(vk_shift)) _current_action = "DASH";
-	else if (InputCheck(INPUT_VERB.ATTACK)) _current_action = "ATTACK";
-	else if (InputCheck(INPUT_VERB.GRAB)) _current_action = "GRAB";
-	else if (keyShield) _current_action = "SHIELD";
-	if(_current_action =="ATTACK" && arme = "attaque"){
-		
-	}else{
-		
-		if (InputCheck(INPUT_VERB.LEFT))  _dx -= 1;
-		if (InputCheck(INPUT_VERB.RIGHT)) _dx += 1;
-		if (InputCheck(INPUT_VERB.UP))    _dy -= 1;
-		if (InputCheck(INPUT_VERB.DOWN))  _dy += 1;
-		move_object_with_collision(ombre, _dx * ombre_vitesse, _dy* ombre_vitesse)
-	}
-	var rx = ombre.x - record_start_x;
-    var ry = ombre.y - record_start_y;
-
     
-	var time_factor = DefaultRoomSpeed / room_speed;
-	record_time_accumulator += time_factor;
+    var px = ombre.x;
+    var py = ombre.y;
 
-	while (record_time_accumulator >= 1) {
-		ds_list_add(positions_ombre, rx, ry);
-	    ds_list_add(mouvements_enregistres, _dx, _dy);
-		ds_list_add(actions_enregistrees, _current_action); // On enregistre le string
+    // --- Gestion de la vitesse (Ralenti/Accéléré) ---
+    if(room_speed != DefaultRoomSpeed){
+        if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial * RALENTISSEMENT){
+            obj_lien.fusee_speed = obj_lien.fusee_speed_initial * RALENTISSEMENT;
+        }
+        cooldown_speed_switch_timer -= 1 * RALENTISSEMENT;
+        var ombre_vitesse = speedOmbre * RALENTISSEMENT;
+        
+    } else {
+        cooldown_speed_switch_timer --;
+        var ombre_vitesse = speedOmbre;
+        if(obj_lien.fusee_speed < obj_lien.fusee_speed_initial){
+            obj_lien.fusee_speed = obj_lien.fusee_speed_initial;
+        }
+    }
 
-	    temps_ecoule++;
-	    record_time_accumulator -= 1;
-	}
+    if(InputCheck(INPUT_VERB.SWITCH) && cooldown_speed_switch_timer <= 0){
+        if(room_speed < 60){
+            obj_lien.fusee_speed *= RALENTISSEMENT; 
+        } else {
+            obj_lien.fusee_speed *= 1.5;
+        }
+        cooldown_speed_switch_timer = cooldown_speed_switch;
+    }
 
+    // --- Inputs de mouvement ---
+    ombre.visible = true;
+    var _dx = 0;
+    var _dy = 0;
+    obj_lien.speed_factor = ombre_vitesse / vitesse_max;
+    
+    // --- DETECTION DE L'ACTION EN COURS ---
+    var _current_action = "NONE";
+    if (keyboard_check_pressed(vk_shift)) _current_action = "DASH";
+    else if (InputCheck(INPUT_VERB.ATTACK)) _current_action = "ATTACK";
+    else if (InputCheck(INPUT_VERB.GRAB)) _current_action = "GRAB";
+    else if (keyShield) _current_action = "SHIELD";
+
+    if(_current_action == "ATTACK" && arme == "attaque"){
+        // Logique d'attaque spécifique si besoin
+    } else {
+        
+        if (InputCheck(INPUT_VERB.LEFT))  _dx -= 1;
+        if (InputCheck(INPUT_VERB.RIGHT)) _dx += 1;
+        if (InputCheck(INPUT_VERB.UP))    _dy -= 1;
+        if (InputCheck(INPUT_VERB.DOWN))  _dy += 1;
+
+        // ============================================================
+        // FIX: APPLICATION DE LA TENSION SUR L'OMBRE
+        // ============================================================
+        
+        // 1. Calcul du mouvement voulu par le joueur
+        var move_x = _dx * ombre_vitesse;
+        var move_y = _dy * ombre_vitesse;
+
+        // 2. Identification de l'ancrage (l'autre joueur qui ne bouge pas)
+        // Si je suis le fils, l'ancrage est la mère, et vice-versa.
+        var anchor = (id == obj_lien.fils) ? obj_lien.mere : obj_lien.fils;
+
+        // 3. Calcul de la distance Ombre <-> Ancrage
+        var dist_ombre = point_distance(ombre.x, ombre.y, anchor.x, anchor.y);
+        var dist_max = obj_lien.longueur_max_lien; // Récupère la variable du lien
+        var dist_activation = dist_max * 0.9;      // Zone de tension (90%)
+
+        // 4. Application de la force de rappel si on va trop loin
+        if (dist_ombre > dist_activation) {
+            var dir_vers_anchor = point_direction(ombre.x, ombre.y, anchor.x, anchor.y);
+            var depassement = dist_ombre - dist_activation;
+            
+            // Facteur de ressort (0.2 est assez fort pour bloquer le joueur doucement)
+            var force_pull = depassement * 0.2; 
+            
+            // On ajoute la force au mouvement prévu (vecteurs)
+            move_x += lengthdir_x(force_pull, dir_vers_anchor);
+            move_y += lengthdir_y(force_pull, dir_vers_anchor);
+        }
+
+        // 5. Déplacement final avec collision
+        move_object_with_collision(ombre, move_x, move_y);
+    }
+
+    // --- Enregistrement des données ---
+    var rx = ombre.x - record_start_x;
+    var ry = ombre.y - record_start_y;
+    
+    var time_factor = DefaultRoomSpeed / room_speed;
+    record_time_accumulator += time_factor;
+
+    while (record_time_accumulator >= 1) {
+        ds_list_add(positions_ombre, rx, ry);
+        ds_list_add(mouvements_enregistres, _dx, _dy);
+        ds_list_add(actions_enregistrees, _current_action);
+
+        temps_ecoule++;
+        record_time_accumulator -= 1;
+    }
 }
-
 // --- PARTIE RELECTURE ---
 else if (play && !actuel) {
 	obj_lien.speed_factor = 1
@@ -365,7 +398,6 @@ if(switch_mode && !obj_lien.fusee_active){
 	play = true;
 	traj_index = 0;
 	obj_lien.rope_initialized = false
-	obj_lien.mere = id
     ombre.visible = false;
 	temps_ecoule = 0;
 	obj_lien.fusee_speed = obj_lien.fusee_speed_initial;

@@ -136,55 +136,68 @@ if (instance_exists(mere) && instance_exists(fils)) {
         }
     }
 
+// ============================================================
+    // 5. LAISSE – PHYSIQUE DE TRACTION (CORRIGÉ)
     // ============================================================
-    // 5. LAISSE – TIRAGE DOUX ENTRE PERSONNAGES
-    // ============================================================
 
-    var d0 = point_distance(segments_x[0], segments_y[0], segments_x[1], segments_y[1]);
-    var dN = point_distance(
-        segments_x[nb_segments], segments_y[nb_segments],
-        segments_x[nb_segments - 1], segments_y[nb_segments - 1]
-    );
+    var dist_reelle = point_distance(fils.x, fils.y, mere.x, mere.y);
+    
+    // On définit une zone de "Tension" avant la limite dure
+    // Ex: ça commence à tirer doucement à 90% de la longueur max
+    var dist_activation = longueur_max_lien * 0.9; 
 
-    if (d0 > target_len_elastique || dN > target_len_elastique) {
-		
-		if(!fils.actuel && !mere.record){
-			var target_inst = fils
-		} else {
-			var target_inst = mere ;
-		}
+    if (dist_reelle > dist_activation) {
+        
+        // 1. Calcul du vecteur de force (Direction et Intensité)
+        var dir_vers_mere = point_direction(fils.x, fils.y, mere.x, mere.y);
+        var depassement = dist_reelle - dist_activation;
+        
+        // Force élastique (plus on s'éloigne, plus ça tire fort)
+        // 0.05 est un bon facteur de "ressort", ajustable.
+        var force_pull = depassement * 0.15; 
+        
+        var fx = lengthdir_x(force_pull, dir_vers_mere);
+        var fy = lengthdir_y(force_pull, dir_vers_mere);
 
+        // 2. Gestion du "Poids" (Qui tire qui ?)
+        // Par défaut, le poids est équilibré (0.5 chacun)
+        var p_fils = 0.5;
+        var p_mere = 0.5;
 
-        var ax, ay;
+        // Si le FILS est contrôlé ("actuel"), il est l'ancrage (lourd), la mère suit (légère)
+        if (fils.actuel) {
+            p_fils = 0.1; // Résistance forte
+            p_mere = 0.9; // Se fait tirer facilement
+        } 
+        // Si la MERE est contrôlée
+        else if (mere.actuel) {
+            p_fils = 0.9;
+            p_mere = 0.1;
+        }
+        // Cas spécial : Si l'un est en "DODGE" ou "KNOCKBACK", il est très léger
+        if (fils.state == "DODGE" || fils.in_knockback) p_fils = 1.0;
+        if (mere.state == "DODGE" || mere.in_knockback) p_mere = 1.0;
 
-		if (target_inst == fils) {
-		    ax = segments_x[1];
-		    ay = segments_y[1];
-		} else { // target_inst == mere
-		    ax = segments_x[nb_segments - 1];
-		    ay = segments_y[nb_segments - 1];
-		}
+        // 3. Application du mouvement (Tirage)
+        // On utilise "with" pour appliquer le mouvement depuis le point de vue de l'objet
+        // On inverse le vecteur pour le fils (car dir est vers la mère)
+        
+        if (p_fils > 0) {
+            with (fils) {
+                // move_with_collision gère déjà les murs, on lui envoie le vecteur de traction
+                move_with_collision(fx * p_fils, fy * p_fils);
+            }
+        }
 
-
-        var dir = point_direction(ax, ay, target_inst.x, target_inst.y);
-
-        var desired_x = ax + lengthdir_x(target_len_elastique, dir);
-        var desired_y = ay + lengthdir_y(target_len_elastique, dir);
-
-        var dx = desired_x - target_inst.x;
-        var dy = desired_y - target_inst.y;
-
-        // DEADZONE (SUPPRESSION DU TREMBLEMENT)
-        if (abs(dx) < 0.5) dx = 0;
-        if (abs(dy) < 0.5) dy = 0;
-		if(speed_factor !=1){speed_factor *= 1.11}
-        var pull_strength = 0.25 * speed_factor;
-
-        var pull_x = clamp(dx * pull_strength, -4 * speed_factor, 4 * speed_factor);
-		var pull_y = clamp(dy * pull_strength, -4 * speed_factor, 4 * speed_factor);
-
-
+        if (p_mere > 0) {
+            with (mere) {
+                // On inverse fx/fy car on tire vers le fils (opposé de dir_vers_mere)
+                move_with_collision(-fx * p_mere, -fy * p_mere);
+            }
+        }
     }
+
+
 
     // ============================================================
     // 6. COULEUR DU LIEN

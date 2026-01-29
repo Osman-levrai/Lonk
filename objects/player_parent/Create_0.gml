@@ -12,6 +12,14 @@ sprite_shield = sprite_index;
 sprite_initial = sprite_index;
 sprite_get_hit = sprite_index;
 
+mx = 0
+my = 0
+
+pull_x = 0;
+pull_y = 0;
+poids = 1; // 1 normal, 2 lourd
+
+
 record_time_accumulator = 0;
 direction_vitesse_x = 0;
 direction_vitesse_y = 0;

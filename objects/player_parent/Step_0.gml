@@ -17,8 +17,9 @@ if(actuel){
 	    var nx = dx / mag;
 	    var ny = dy / mag;
 
-	    var mx = nx * vitesse;
-		var my = ny * vitesse;
+	    mx = nx * vitesse;
+		my = ny * vitesse;
+
 
 		move_with_collision(mx, my);
 
@@ -80,4 +81,10 @@ if (hit_timer > 0) {
         state = "IDLE"; // ou ton état normal
 		has_changed = false;
 	}
+}
+// --- application du pull ---
+if (pull_x != 0 || pull_y != 0) {
+    move_with_collision(pull_x, pull_y);
+    pull_x = 0;
+    pull_y = 0;
 }

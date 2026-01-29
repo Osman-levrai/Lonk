@@ -40,6 +40,8 @@ switch_mode = false;
 record = false;
 play = true;
 
+poids = 1
+
 DefaultRoomSpeed = room_speed;
 cooldown_speed_switch_timer = 0
 cooldown_speed_switch = 20
