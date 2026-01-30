@@ -401,7 +401,6 @@ if(switch_mode && !obj_lien.fusee_active){
 	record = false;
 	play = true;
 	traj_index = 0;
-	obj_lien.rope_initialized = false
     ombre.visible = false;
 	temps_ecoule = 0;
 	obj_lien.fusee_speed = obj_lien.fusee_speed_initial;

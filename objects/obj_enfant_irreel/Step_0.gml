@@ -204,7 +204,7 @@ if (record) {
     obj_lien.speed_factor = ombre_vitesse / vitesse_max;
     
     // --- DETECTION DE L'ACTION EN COURS ---
-    var _current_action = "NONE";
+    _current_action = "NONE";
     if (keyboard_check_pressed(vk_shift)) _current_action = "DASH";
     else if (InputCheck(INPUT_VERB.ATTACK)) _current_action = "ATTACK";
     else if (InputCheck(INPUT_VERB.GRAB)) _current_action = "GRAB";
@@ -214,18 +214,15 @@ if (record) {
         // Logique d'attaque spécifique si besoin
     } else {
         
-        if (InputCheck(INPUT_VERB.LEFT))  _dx -= 1;
-        if (InputCheck(INPUT_VERB.RIGHT)) _dx += 1;
-        if (InputCheck(INPUT_VERB.UP))    _dy -= 1;
-        if (InputCheck(INPUT_VERB.DOWN))  _dy += 1;
+        
 
         // ============================================================
         // FIX: APPLICATION DE LA TENSION SUR L'OMBRE
         // ============================================================
         
         // 1. Calcul du mouvement voulu par le joueur
-        var move_x = _dx * ombre_vitesse;
-        var move_y = _dy * ombre_vitesse;
+        var move_x = ombre._dx * ombre_vitesse;
+        var move_y = ombre._dy * ombre_vitesse;
 
         // 2. Identification de l'ancrage (l'autre joueur qui ne bouge pas)
         // Si je suis le fils, l'ancrage est la mère, et vice-versa.
@@ -262,7 +259,7 @@ if (record) {
 
     while (record_time_accumulator >= 1) {
         ds_list_add(positions_ombre, rx, ry);
-        ds_list_add(mouvements_enregistres, _dx, _dy);
+        ds_list_add(mouvements_enregistres, ombre._dx, ombre._dy);
         ds_list_add(actions_enregistrees, _current_action);
 
         temps_ecoule++;
@@ -286,9 +283,7 @@ else if (play && !actuel) {
         var _dy = ds_list_find_value(mouvements_enregistres, temps_ecoule * 2 + 1);
 		
 		// Lire l'action (1 string par temps_ecoule)
-		var _action_lue = ds_list_find_value(actions_enregistrees, temps_ecoule);
-
-        
+		_action_lue = ds_list_find_value(actions_enregistrees, temps_ecoule);
         
 		// --- EXECUTION DE L'ACTION LUE ---
 		if(state == "IDLE"){
@@ -397,8 +392,8 @@ if(switch_mode && !obj_lien.fusee_active){
 	switch_mode = false;
 	record = false;
 	play = true;
+	combo.index = 0
 	traj_index = 0;
-	obj_lien.rope_initialized = false
     ombre.visible = false;
 	temps_ecoule = 0;
 	obj_lien.fusee_speed = obj_lien.fusee_speed_initial;

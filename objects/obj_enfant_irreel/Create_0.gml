@@ -40,6 +40,8 @@ switch_mode = false;
 record = false;
 play = true;
 
+
+
 poids = 1
 
 DefaultRoomSpeed = room_speed;
@@ -59,12 +61,12 @@ record_time_accumulator = 0;
 // Ombre
 //------------------------------------------------
 speedOmbre = vitesse_max * 2;
-ombre = instance_create_layer(0, 0, "Instances_1", ombreM);
+ombre = instance_create_layer(0, 0, "Instances_1", obj_ombre);
 ombre.visible = false;
 ombre.parent = id
 function initier_ombre() {
-    ombre.x = x;
-    ombre.y = y;
+    obj_ombre.x = x;
+    obj_ombre.y = y;
 }
 
 //------------------------------------------------

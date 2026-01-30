@@ -47,7 +47,7 @@ poid = 0.8; // plus c'est proche de 1, plus c'est leger plus c'est proche de 0 p
 shield = noone;
 
 switch_cooldown = 0;
-
+_action_lue = "NONE"
 last_dir_x = 0;
 last_dir_y = 1; // par défaut vers le bas
 
@@ -108,7 +108,7 @@ coop_spacing_control = 55;
 coop_repath_timer = 0;
 coop_repath_delay = 8;
 
-
+_current_action = "NONE";
 // ----------- SPRITE ---------------
 // IDLE
 sprite_iddle_down = spr_1632_model_iddle;

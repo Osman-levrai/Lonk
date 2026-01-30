@@ -9,7 +9,7 @@ temps_ecoule = 0;      // Compteur d'étapes
 
 pause = false // pour pouvoir le faire attendre
 fils = enfant;
-ombre = ombreM;
+ombre = ombre;
 
 // Liste pour stocker les mouvements. On stockera des paires (x, y) ou mieux, les entrées.
 // Pour la simplicité, stockons les coordonnées (x, y) à chaque étape.
@@ -24,8 +24,8 @@ vy = 0;
 selection_instances_ids = [];
 
 function initier_ombre(){
-	ombre.x = x;
-	ombre.y = y;
+	obj_ombre.x = x;
+	obj_ombre.y = y;
 }
 case_taille = 32; // La taille d'une case en pixels (ajustez à votre jeu)
 mouvements_max = 10; // Le nombre maximal de mouvements (cases) enregistrables
