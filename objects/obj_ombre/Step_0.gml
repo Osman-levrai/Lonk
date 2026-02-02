@@ -13,6 +13,8 @@ if(visible){
 		_dx = 0
 		_dy = 0
 		combo.auto_combo()
+	} else{
+		sprite_index = sprite_inital
 	}
 	
 }else{

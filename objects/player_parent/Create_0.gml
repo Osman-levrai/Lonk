@@ -14,8 +14,7 @@ sprite_shield = sprite_index;
 sprite_initial = sprite_index;
 sprite_get_hit = sprite_index;
 
-mx = 0
-my = 0
+
 
 pull_x = 0;
 pull_y = 0;

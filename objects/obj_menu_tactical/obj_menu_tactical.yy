@@ -16,7 +16,7 @@
     "name":"menu_parent",
     "path":"objects/menu_parent/menu_parent.yy",
   },
-  "persistent":false,
+  "persistent":true,
   "physicsAngularDamping":0.1,
   "physicsDensity":0.5,
   "physicsFriction":0.2,
@@ -33,10 +33,7 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":{
-    "name":"spr_rpg_proto_menu",
-    "path":"sprites/spr_rpg_proto_menu/spr_rpg_proto_menu.yy",
-  },
+  "spriteId":null,
   "spriteMaskId":null,
   "visible":true,
 }

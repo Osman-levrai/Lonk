@@ -1,7 +1,7 @@
 if (point_distance(x, y, player.x, player.y) < 50) {
 
     if (InputPressed(INPUT_VERB.ACCEPT)) {
-
+		global.pnj = id;
         // Lancer dialogue
         if (!visible_dialogue) {
 
@@ -39,7 +39,8 @@ if (point_distance(x, y, player.x, player.y) < 50) {
                 else {
                     // FIN DIALOGUE
                     visible_dialogue = false;
-                    global.parle_au_pnj = true;
+					
+                    parle_au_pnj = true;
                 }
             }
         }

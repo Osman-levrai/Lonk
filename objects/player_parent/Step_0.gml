@@ -16,7 +16,6 @@ if(actuel){
 	    var mag = point_distance(0, 0, dx, dy);
 	    var nx = dx / mag;
 	    var ny = dy / mag;
-
 	    mx = nx * vitesse;
 		my = ny * vitesse;
 

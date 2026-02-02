@@ -1,4 +1,6 @@
 sprites = spr_c_adv_peinture;
+
+pinceau_controller = instance_create_layer(0, 0, "Instances_1", obj_paint_controller)
 paint_index = 0; // type de peinture
 
 // (frame start, x, y, w, h, lifetime, damage,
@@ -35,12 +37,12 @@ function peindre()
     var gy = py div 16;
 
     // 🎨 peinture
-	obj_paint_controller.scr_paint_at(gx, gy+1, paint_index)
-	obj_paint_controller.scr_paint_at(gx+1, gy+1, paint_index)
-	obj_paint_controller.scr_paint_at(gx-1, gy+1, paint_index)
-	obj_paint_controller.scr_paint_at(gx, gy+2, paint_index)
-	obj_paint_controller.scr_paint_at(gx+1, gy+2, paint_index)
-	obj_paint_controller.scr_paint_at(gx-1, gy+2, paint_index)
+	pinceau_controller.scr_paint_at(gx, gy+1, paint_index)
+	pinceau_controller.scr_paint_at(gx+1, gy+1, paint_index)
+	pinceau_controller.scr_paint_at(gx-1, gy+1, paint_index)
+	pinceau_controller.scr_paint_at(gx, gy+2, paint_index)
+	pinceau_controller.scr_paint_at(gx+1, gy+2, paint_index)
+	pinceau_controller.scr_paint_at(gx-1, gy+2, paint_index)
 
     obj_.image_index_precedent = obj_.image_index;
 

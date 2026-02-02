@@ -128,6 +128,8 @@ shield_obj = instance_find(obj_shield, 0);
 type_comportement = "FLEE";
 coop_state = "FLEE";
 coop_spacing_defense = 100;
+coop_spacing_attaque = 100;
+coop_zone_autour = 100;
 
 //------------------------------------------------
 // Arme

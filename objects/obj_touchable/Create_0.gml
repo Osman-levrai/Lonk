@@ -35,7 +35,8 @@ taille_contour = 2;
 couleur_contour = c_aqua;
 
 actuel = false;
-
+mx = 0
+my = 0
 poids = 50
 
 kb_force     = 0;
@@ -48,3 +49,5 @@ kb_axis_lock_y = true;
 
 pause = true;
 
+// Liste pour stocker les feuilles touchées à chaque frame
+leaves_hit_list = ds_list_create();

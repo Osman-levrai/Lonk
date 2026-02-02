@@ -101,6 +101,7 @@ if(actuel){
 		switch_mode = true;
 		initier_ombre();
 		record = true;
+		combo.index = 0
 		actuel = false;
 		record_start_x = x;
 		record_start_y = y;
@@ -202,6 +203,7 @@ if (record) {
     var _dx = 0;
     var _dy = 0;
     obj_lien.speed_factor = ombre_vitesse / vitesse_max;
+	ombre.image_speed = ombre_vitesse/vitesse_max
     
     // --- DETECTION DE L'ACTION EN COURS ---
     _current_action = "NONE";
@@ -311,9 +313,14 @@ else if (play && !actuel) {
 			else{
 				// Le fantôme avance
 				move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
+				last_dir_x = _dx
+		last_dir_y = _dy
+				
 			}
 		} else if(arme == "pinceau"){
 					move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
+					last_dir_x = _dx
+		last_dir_y = _dy
 				}
 
         play_step_counter++;
@@ -322,6 +329,7 @@ else if (play && !actuel) {
             play_step_counter = 0;
             temps_ecoule++; 
         }
+		
 
     } else {
 		state = "IDLE"
@@ -340,11 +348,13 @@ else if (play && !actuel) {
         coop_repath_timer = coop_repath_delay;
     }
     if (coop_state == "CHASE" && coop_target != noone) {
-
-	    if (mp_grid_path(grid, path, x, bbox_bottom - 1, coop_target.x, coop_target.y, true)) {
-	        path_start(path, vitesse_max, path_action_stop, false);
-	        following_path = true;
-	    }
+		dist = point_distance(x, y, coop_target.x, coop_target.y);
+		if(dist > coop_spacing_attack){
+		    if (mp_grid_path(grid, path, x, bbox_bottom - 1, coop_target.x, coop_target.y, true)) {
+		        path_start(path, vitesse_max, path_action_stop, false);
+		        following_path = true;
+		    }
+		} else{path_end();}
 	}
 
 	if (coop_state == "FLEE" && coop_target != noone) {
@@ -354,10 +364,12 @@ else if (play && !actuel) {
 	    if (path_index == -1) {
 
 	        if (dist > coop_spacing_defense) {
-
-	            if (mp_grid_path(grid, path, x, bbox_bottom - 1, coop_ally.x, coop_ally.y, true)) {
-	                path_start(path, vitesse_max / 2, path_action_stop, false);
-	            }
+				dist = point_distance(x, y, coop_ally.x, coop_ally.y);
+				if(dist > coop_zone_autour){
+		            if (mp_grid_path(grid, path, x, bbox_bottom - 1, coop_ally.x, coop_ally.y, true)) {
+		                path_start(path, vitesse_max / 1.2, path_action_stop, false);
+		            }
+				}else{path_end()}
 
 	        } else {
 
@@ -369,9 +381,11 @@ else if (play && !actuel) {
 	        }
 	    }
 	} else{
-		if (mp_grid_path(grid, path, x, bbox_bottom - 1, coop_ally.x, coop_ally.y, true)) {
-	                path_start(path, vitesse_max / 2, path_action_stop, false);
-	            }
+		if(dist > coop_zone_autour){
+			if (mp_grid_path(grid, path, x, bbox_bottom - 1, coop_ally.x, coop_ally.y, true)) {
+			    path_start(path, vitesse_max / 1.2, path_action_stop, false);
+			}
+		}else{path_end()}
 	}
 
 

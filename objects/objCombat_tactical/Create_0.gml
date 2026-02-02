@@ -1,6 +1,4 @@
-_maman = instance_find(obj_maman_irreel, 0);
 
-_enfant = instance_find(obj_enfant_irreel, 0);
 global.game_paused = false;
 
 
@@ -16,7 +14,7 @@ ralenti_limit = 360;
 ralenti = ralenti_limit;
 
 
-interface_fils = obj_menu_tactical;
+
 activate = false
 menu_deja_activer = false;
 

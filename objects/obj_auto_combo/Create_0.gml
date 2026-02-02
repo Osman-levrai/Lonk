@@ -9,15 +9,16 @@ image_index_precedent =0
 obj_ = noone;
 
 function auto_combo(){
-
+	
 	obj_.sprite_index = sprites[index];
-
-	scr_create_hitboxs(
-		hitboxs_from_animation[index],
-		obj_.x + obj_.last_dir_x * 10,
-		obj_.y + obj_.last_dir_y * 10,
-		obj_
-	);
+	if(!obj_.is_ombre){
+		scr_create_hitboxs(
+			hitboxs_from_animation[index],
+			obj_.x + obj_.last_dir_x * 10,
+			obj_.y + obj_.last_dir_y * 10,
+			obj_
+		);
+	}
 
 	obj_.image_index_precedent = obj_.image_index;
 	obj_.vitesse = 0;

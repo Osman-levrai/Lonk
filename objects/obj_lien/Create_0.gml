@@ -48,7 +48,7 @@ lien_couleur = couleur_normal;
 // --- Sphère d'énergie sur le lien ---
 fusee_active = false;  // doit être true pour lancer la sphère
 fusee_progress = 0;    // avance le long du lien
-fusee_speed_initial = 0.15;  
+fusee_speed_initial = 0.3;  
 fusee_speed = fusee_speed_initial;
 fusee_direction = 1;   // 1 = fils→mère | -1 = mère→fils
 ralentit_skip = false;

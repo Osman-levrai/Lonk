@@ -2,7 +2,7 @@
 player = player_parent;
 
 /// === VARIABLES D'ÉTAT ===
-global.parle_au_pnj = false;
+parle_au_pnj = false;
 
 /// === DIALOGUE STATE ===
 langue = "fr";
@@ -34,7 +34,7 @@ dialogues = [
     {
         id: "intro",
         condition: function() {
-            return !global.parle_au_pnj;
+            return parle_au_pnj;
         },
         lignes: [
             { texte: "Bonjour, aventurier !", sprite: 0 },
@@ -44,7 +44,7 @@ dialogues = [
     {
         id: "deja_vu",
         condition: function() {
-            return global.parle_au_pnj;
+            return parle_au_pnj;
         },
         lignes: [
             { texte: "Ah, c’est encore toi.", sprite: 0 }
