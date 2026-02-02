@@ -26,7 +26,7 @@ function auto_combo(){
 	// === ENCHAÎNEMENT AVANT FIN ===
 	if (index < array_length(sprites) - 1) {
 		if (obj_.image_index >= frames_combo_switch[index]
-		&& (InputCheck(INPUT_VERB.ATTACK)|| (obj_.play && !obj_.actuel && obj_._action_lue == "ATTACK"))) {
+		&& (InputCheck(INPUT_VERB.ATTACK)|| (obj_.play && !obj_.actuel && obj_._action_lue == "ATTACK") || obj_.record)) {
 
 			index++;
 			obj_.image_index = 0;

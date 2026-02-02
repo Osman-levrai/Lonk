@@ -5,7 +5,7 @@ actuel = false
 record = true
 vitesse_max = 0;
 poid = 0
-
+combo_ombre = noone
 initier_index = false
 _dx = 0
 _dy = 0

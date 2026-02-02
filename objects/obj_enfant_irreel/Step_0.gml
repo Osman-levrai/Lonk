@@ -344,7 +344,7 @@ else if (play && !actuel) {
         temps_ecoule = 0;
         play_step_counter = 0;
     }
-} else if (!actuel && hit_timer<=0 && objCombat_tactical.mob_peut_bouger && !play && !record) {
+} else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_peut_bouger && !play && !record) {
 	coop_ally = mere;
     coop_target = scr_get_nearest_enemy(1000);
 

@@ -129,7 +129,7 @@ type_comportement = "FLEE";
 coop_state = "FLEE";
 coop_spacing_defense = 100;
 coop_spacing_attaque = 100;
-coop_zone_autour = 100;
+coop_zone_autour = 60;
 
 //------------------------------------------------
 // Arme

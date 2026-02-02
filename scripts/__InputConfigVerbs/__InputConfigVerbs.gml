@@ -39,9 +39,9 @@ function __InputConfigVerbs()
         InputDefineVerb(INPUT_VERB.PAUSE,   "pause",       vk_escape,           gp_start);
 		InputDefineVerb(INPUT_VERB.DODGE,   "dodge",       vk_alt,              gp_shoulderlb);
 		InputDefineVerb(INPUT_VERB.GRAB,    "grab",        "E",                 gp_shoulderrb);
-		InputDefineVerb(INPUT_VERB.ATTACK,  "attack",      [mb_left, vk_space],             gp_face1);
+		InputDefineVerb(INPUT_VERB.ATTACK,  "attack",      [mb_left, vk_space], gp_face1);
 		InputDefineVerb(INPUT_VERB.SWITCH,  "switch",      vk_tab,              gp_face2);
-		InputDefineVerb(INPUT_VERB.RALENTI,  "ralenti",    [mb_right, "C"],              gp_face3);
+		InputDefineVerb(INPUT_VERB.RALENTI,  "ralenti",    [mb_right, "C"],     gp_face3);
     }
     else //Flip A/B over on Switch
     {
