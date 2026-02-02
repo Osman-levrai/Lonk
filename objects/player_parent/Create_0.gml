@@ -6,7 +6,6 @@ positions_ombre = ds_list_create();
 
 is_ombre = false
 //Colision
-obj_colisions = obj_colision;
 
 vx =0;
 vy =0;

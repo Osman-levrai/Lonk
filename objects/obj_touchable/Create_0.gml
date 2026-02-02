@@ -47,6 +47,9 @@ in_knockback = false;
 kb_axis_lock_x = true;
 kb_axis_lock_y = true;
 
+hp = 0
+sprite_get_hit = sprite_index
+
 pause = true;
 
 // Liste pour stocker les feuilles touchées à chaque frame

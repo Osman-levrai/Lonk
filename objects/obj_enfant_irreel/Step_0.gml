@@ -313,14 +313,21 @@ else if (play && !actuel) {
 			else{
 				// Le fantôme avance
 				move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
-				last_dir_x = _dx
-		last_dir_y = _dy
-				
+				if(_dx != 0){
+					last_dir_x = _dx
+				}
+				if(_dy != 0){
+					last_dir_y = _dy
+				}
 			}
 		} else if(arme == "pinceau"){
 					move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
-					last_dir_x = _dx
-		last_dir_y = _dy
+					if(_dx != 0){
+						last_dir_x = _dx
+					}
+					if(_dy != 0){
+						last_dir_y = _dy
+					}
 				}
 
         play_step_counter++;

@@ -21,8 +21,6 @@ vitesse_max = 3;
 last_dir_x = 0;
 last_dir_y = 1;
 
-poids = 1
-
 //------------------------------------------------
 // Références / Inputs
 //------------------------------------------------
@@ -41,6 +39,10 @@ pause = false;
 switch_mode = false;
 record = false;
 play = true;
+
+
+
+poids = 1
 
 DefaultRoomSpeed = room_speed;
 cooldown_speed_switch_timer = 0
@@ -126,6 +128,8 @@ shield_obj = instance_find(obj_shield, 0);
 type_comportement = "FLEE";
 coop_state = "FLEE";
 coop_spacing_defense = 100;
+coop_spacing_attaque = 100;
+coop_zone_autour = 100;
 
 //------------------------------------------------
 // Arme

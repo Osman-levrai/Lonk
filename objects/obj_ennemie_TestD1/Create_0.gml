@@ -80,7 +80,6 @@ grid = mp_grid_create(
 // Obstacles du décor
 mp_grid_add_instances(grid, obj_colision, true);
 
-obj_colisions = obj_colision
 
 grid_left   = 0;
 grid_top    = 0;

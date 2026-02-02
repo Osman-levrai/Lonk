@@ -6,9 +6,9 @@
 if(actif && timer_reset <= 0){
 	
 	// Utilisez 'var' pour que ces variables soient lues à chaque frame
-	var avancer = InputCheck(INPUT_VERB.RIGHT) || InputCheck(INPUT_VERB.DOWN) ;
-	var reculer = InputCheck(INPUT_VERB.LEFT) || InputCheck(INPUT_VERB.UP) ;
-	var actionner = InputCheck(INPUT_VERB.ACCEPT)
+	var avancer = InputReleased(INPUT_VERB.RIGHT) || InputReleased(INPUT_VERB.DOWN) ;
+	var reculer = InputReleased(INPUT_VERB.LEFT) || InputReleased(INPUT_VERB.UP) ;
+	var actionner = InputReleased(INPUT_VERB.ACCEPT)
 	var taille = array_length(boutons);
 
 	if (taille == 0) exit; 

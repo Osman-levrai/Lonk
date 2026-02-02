@@ -8,7 +8,7 @@ function scr_move_with_bounce(_vx, _vy, _bounce_factor)
     // ---- X ----
     if (_vx != 0)
     {
-        if (!place_meeting(x + _vx, y, obj_colisions))
+        if (!place_meeting(x + _vx, y, obj_collision_parent))
         {
             x += _vx;
         }
@@ -16,7 +16,7 @@ function scr_move_with_bounce(_vx, _vy, _bounce_factor)
         {
             hit_x = true;
 
-            while (!place_meeting(x + sign(_vx), y, obj_colisions))
+            while (!place_meeting(x + sign(_vx), y, obj_collision_parent))
             {
                 x += sign(_vx);
             }
@@ -27,7 +27,7 @@ function scr_move_with_bounce(_vx, _vy, _bounce_factor)
     // ---- Y ----
     if (_vy != 0)
     {
-        if (!place_meeting(x, y + _vy, obj_colisions))
+        if (!place_meeting(x, y + _vy, obj_collision_parent))
         {
             y += _vy;
         }
@@ -35,7 +35,7 @@ function scr_move_with_bounce(_vx, _vy, _bounce_factor)
         {
             hit_y = true;
 
-            while (!place_meeting(x, y + sign(_vy), obj_colisions))
+            while (!place_meeting(x, y + sign(_vy), obj_collision_parent))
             {
                 y += sign(_vy);
             }

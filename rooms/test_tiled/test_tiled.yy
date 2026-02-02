@@ -39,6 +39,7 @@
     {"name":"inst_4964304D","path":"rooms/test_tiled/test_tiled.yy",},
     {"name":"inst_7F808F72","path":"rooms/test_tiled/test_tiled.yy",},
     {"name":"inst_202613","path":"rooms/test_tiled/test_tiled.yy",},
+    {"name":"inst_67BDC06F","path":"rooms/test_tiled/test_tiled.yy",},
   ],
   "isDnd":false,
   "layers":[
@@ -49,6 +50,7 @@
         {"$GMRInstance":"v4","%Name":"inst_202613","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_202613","objectId":{"name":"obj_env","path":"objects/obj_env/obj_env.yy",},"previewSprite":{"name":"spr_tree1","path":"sprites/spr_tree1/spr_tree1.yy",},"properties":[
             {"$GMOverriddenProperty":"v1","%Name":"","name":"","objectId":{"name":"obj_env","path":"objects/obj_env/obj_env.yy",},"propertyId":{"name":"sprite_index","path":"objects/obj_env/obj_env.yy",},"resourceType":"GMOverriddenProperty","resourceVersion":"2.0","value":"spr_tree1",},
           ],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":352.0,"y":288.0,},
+        {"$GMRInstance":"v4","%Name":"inst_67BDC06F","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_67BDC06F","objectId":{"name":"obj_sandbag","path":"objects/obj_sandbag/obj_sandbag.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":448.0,"y":256.0,},
       ],"layers":[],"name":"Instances_4","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRAssetLayer":"","%Name":"Assets_Decor","assets":[],"depth":100,"effectEnabled":true,"effectType":null,"gridX":32,"gridY":32,"hierarchyFrozen":false,"inheritLayerDepth":false,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"layers":[],"name":"Assets_Decor","properties":[],"resourceType":"GMRAssetLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRInstanceLayer":"","%Name":"Instances_3","depth":0,"effectEnabled":true,"effectType":null,"gridX":16,"gridY":16,"hierarchyFrozen":false,"inheritLayerDepth":true,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"instances":[
