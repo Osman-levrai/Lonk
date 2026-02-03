@@ -3,7 +3,7 @@ if (global.game_paused) exit;
 // Distance actuelle
 
 	
-	var keyShield = keyboard_check_pressed(shield);
+	var keyShield = InputCheck(INPUT_VERB.SHIELD)
 	var keySwitch = keyboard_check(vk_tab);
 	var dx = mere.x - x;
 	var dy = mere.y - y;

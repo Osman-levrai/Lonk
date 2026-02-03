@@ -26,9 +26,8 @@ direction_vitesse_y = 0;
 image_index_precedent = image_index;
 
 //Shield
-duree_Shield = 120;
-shield_timer = 0;
-
+shield = instance_create_layer(0,0, "Instances_1", obj_shield)
+shield.shield_duration = 120;
 hp =100;
 max_hp = 100;
 pl = 0;
@@ -42,7 +41,7 @@ has_changed = false;
 in_knockback = false;
 poid = 0.8; // plus c'est proche de 1, plus c'est leger plus c'est proche de 0 plus c'est lourd
 
-shield = noone;
+
 
 switch_cooldown = 0;
 _action_lue = "NONE"

@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_function_remap",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_function_remap",
+  "parent":{
+    "name":"binding",
+    "path":"folders/Scripts/binding.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

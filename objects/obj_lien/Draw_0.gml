@@ -8,7 +8,7 @@ if (instance_exists(mere) && instance_exists(fils)) {
     }
 
     // Petit effet de "lien vivant" / énergie (aura)
-    draw_set_alpha(0.3);
+    draw_set_alpha(0);
     // Dessiner l'aura directement entre mère et fils, c'est plus simple
     draw_line_width(
         fils.x + random_range(-1, 1),
