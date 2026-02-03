@@ -20,7 +20,7 @@ if (is_remapping) {
     }
     
     // Optionnel : Annuler avec Echap (Hardcodé pour sécurité)
-    if (keyboard_check_pressed(vk_escape)) {
+    if (InputCheck(INPUT_VERB.ACCEPT)) {
         input_binding_scan_abort(); // On dit à la librairie d'arrêter de scanner
         is_remapping = false;
     }
@@ -34,20 +34,20 @@ if (is_remapping) {
 // ============================================================
 
 // Navigation Haut
-if (input_check_pressed("up")) {
+if (InputCheck(INPUT_VERB.UP)) {
     selection_index--;
     if (selection_index < 0) selection_index = array_length(verb_list) - 1;
 }
 
 // Navigation Bas
-if (input_check_pressed("down")) {
+if (InputCheck(INPUT_VERB.DOWN)) {
     selection_index++;
     if (selection_index >= array_length(verb_list)) selection_index = 0;
 }
 
 // Validation (Entrer en mode modification)
 // On utilise "confirm" (souvent A ou Entrée)
-if (input_check_pressed("confirm") || input_check_pressed("jump")) { // Adapte selon ton verbe de validation
+if (InputCheck(INPUT_VERB.ACCEPT)) { // Adapte selon ton verbe de validation
     
     is_remapping = true;
     remapping_verb = verb_list[selection_index];
