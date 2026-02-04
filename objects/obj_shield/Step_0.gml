@@ -1,6 +1,6 @@
 
 if(visible){
-	if(shield_timer <0 || !keyboard_check(player.shield)){
+	if(shield_timer <0 || !InputCheck(INPUT_VERB.SHIELD) && (player.actuel || (!player.record && player.state != "SHIELD")) ){
 		player.state = "IDLE";
 		player.vitesse = player.vitesse_max;
 		if(shield_timer<=0){casser = true;} 

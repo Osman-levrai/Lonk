@@ -1,22 +1,19 @@
-// --- CONFIGURATION ---
-// Liste exacte des verbes définis dans ton Input System (__input_config_verbs)
+// On utilise tes ENUMS/MACROS ici
 verb_list = [
-    "left", 
-    "right", 
-    "up", 
-    "down", 
-    "jump", 
-    "attack", 
-    "dash", 
-    "pause" // Ajoute tous tes verbes ici
+    INPUT_VERB.LEFT, 
+    INPUT_VERB.RIGHT, 
+    INPUT_VERB.GRAB, 
+    INPUT_VERB.ATTACK, 
+    INPUT_VERB.SWITCH
 ];
 
-// --- VARIABLES D'ÉTAT ---
-selection_index = 0;       // Quelle ligne est sélectionnée (0 = premier verbe)
-is_remapping = false;      // Est-ce qu'on est en train d'attendre une touche ?
-remapping_verb = "";       // Le nom du verbe qu'on est en train de changer
+// Pour l'affichage, il faudra une liste de noms correspondante (car on ne peut pas afficher un Enum directement)
+verb_names = ["GAUCHE", "DROITE", "SAUT", "ATTAQUE", "DASH"];
 
-// --- ESTHÉTIQUE ---
+selection = 0;
 menu_x = display_get_gui_width() / 2;
-menu_y = display_get_gui_height() / 4;
-line_height = 50;          // Espace entre chaque ligne
+menu_y = 100;
+sep = 50;
+
+verb_being_mapped = undefined;
+

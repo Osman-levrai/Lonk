@@ -1,4 +1,3 @@
-visible = false;
 
 shield_duration = 120;
 shield_timer = shield_duration;

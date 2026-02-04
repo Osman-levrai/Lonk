@@ -138,7 +138,8 @@ if(actuel){
 			if (dash_cooldown_timer > 0) dash_cooldown_timer--;
 
 			// Déclenchement du dash
-			if (keyboard_check_pressed(vk_shift) && dash_cooldown_timer <= 0) {
+			if (InputCheck(INPUT_VERB.DASH)&& dash_cooldown_timer <= 0) {
+				show_debug_message("test")
 			    is_dashing = true;
 			    dash_timer = dash_time;
 			    dash_cooldown_timer = dash_cooldown;
@@ -152,11 +153,12 @@ if(actuel){
 			    vx = lengthdir_x(dash_speed, dash_dir);
 			    vy = lengthdir_y(dash_speed, dash_dir);
 				array_push(historique_option, "DASH");
+				
 			}
 		} else {
 			// Tant que le dash est actif
 			dash_timer--;
-    
+			move_with_collision(vx, vy)
 			// On garde la vitesse, pas de friction
 			if (dash_timer <= 0) {
 			    is_dashing = false;
@@ -400,7 +402,6 @@ else if (play && !actuel) {
 	    path_end();
 	    coop_following = false;
 	}
-	move_with_collision(vx, vy)
 }
 
 if(switch_mode && !obj_lien.fusee_active){

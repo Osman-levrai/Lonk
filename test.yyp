@@ -121,6 +121,8 @@
   "ForcedPrefabProjectReferences":[],
   "IncludedFiles":[
     {"$GMIncludedFile":"","%Name":"azul_tiles.png","CopyToMask":-1,"filePath":"datafiles","name":"azul_tiles.png","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"gamecontrollerdb.txt","CopyToMask":-1,"filePath":"datafiles","name":"gamecontrollerdb.txt","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"input_license.txt","CopyToMask":-1,"filePath":"datafiles","name":"input_license.txt","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"test1.ldtk","CopyToMask":-1,"filePath":"datafiles","name":"test1.ldtk","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"tile_LDTK_test.ldtk","CopyToMask":-1,"filePath":"datafiles","name":"tile_LDTK_test.ldtk","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
   ],
