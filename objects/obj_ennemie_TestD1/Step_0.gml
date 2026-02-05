@@ -3,6 +3,7 @@ if (global.game_paused){
 	path_end()
 	exit
 }
+
 var _mere = instance_find(obj_maman_irreel, 0);
 var _enfant = instance_find(obj_enfant_irreel, 0);
 var _cible_proche = noone;
@@ -150,11 +151,13 @@ if (peut_jouer) {
             if (target != noone) {
                 // Recalcule du chemin si pas déjà en train de suivre
                 if (!following_path) {
+					
 					var distance_target_move = point_distance(target.x, target.y, target_last_x, target_last_y);
 
 					
                     if (mp_grid_path(grid, path, x, bbox_bottom - 1,target.x, target.y, true)) {
-                        path_start(path, speed_base, path_action_stop, false);
+                        path_start(path, 2, path_action_stop, false);
+						show_debug_message(state)
                         following_path = false;
                     }
 					if (distance_target_move > 0) {
@@ -247,60 +250,60 @@ if (peut_jouer) {
         break;
 		case "FLEE":
 
-if (target != noone) {
+			if (target != noone) {
 
-    var dist = point_distance(x, y, target.x, target.y);
+			    var dist = point_distance(x, y, target.x, target.y);
 
-    // Assez loin → CHASE
-    if (dist > spacing) {
-        if (following_path) path_end();
-        following_path = false;
-        speed = speed_base;
-        state = "CHASE";
-        exit;
-    }
+			    // Assez loin → CHASE
+			    if (dist > spacing) {
+			        if (following_path) path_end();
+			        following_path = false;
+			        speed = speed_base;
+			        state = "CHASE";
+			        exit;
+			    }
 
-    // Direction opposée
-    var dir = point_direction(target.x, target.y, x, y);
+			    // Direction opposée
+			    var dir = point_direction(target.x, target.y, x, y);
 
-    // Distance de fuite PRO
-    var flee_dist = 128;
+			    // Distance de fuite PRO
+			    var flee_dist = 128;
 
-    var flee_x = x + lengthdir_x(flee_dist, dir);
-    var flee_y = y + lengthdir_y(flee_dist, dir);
+			    var flee_x = x + lengthdir_x(flee_dist, dir);
+			    var flee_y = y + lengthdir_y(flee_dist, dir);
 
-    // Clamp dans la room
-    flee_x = clamp(flee_x, 0, room_width);
-    flee_y = clamp(flee_y, 0, room_height);
+			    // Clamp dans la room
+			    flee_x = clamp(flee_x, 0, room_width);
+			    flee_y = clamp(flee_y, 0, room_height);
 
-    // Recalcul du path uniquement si nécessaire
-    if (!following_path || path_position >= 1) {
+			    // Recalcul du path uniquement si nécessaire
+			    if (!following_path || path_position >= 1) {
 
-        // Tester plusieurs directions
-		for (var i = 0; i < 8; i++) {
-		    var test_dir = dir + i * 45;
-		    var tx = x + lengthdir_x(128, test_dir);
-		    var ty = y + lengthdir_y(128, test_dir);
+			        // Tester plusieurs directions
+					for (var i = 0; i < 8; i++) {
+					    var test_dir = dir + i * 45;
+					    var tx = x + lengthdir_x(128, test_dir);
+					    var ty = y + lengthdir_y(128, test_dir);
 
-		    if (mp_grid_path(grid, path, x, bbox_bottom - 1,tx, ty, true)) {
-		        path_start(path, speed_base, path_action_stop, false);
-				i = 8
-		    }
-		}
+					    if (mp_grid_path(grid, path, x, bbox_bottom - 1,tx, ty, true)) {
+					        path_start(path, speed_base, path_action_stop, false);
+							i = 8
+					    }
+					}
 
-    }
+			    }
 
-    // Sprite
-    sprite_index = sprite_run_right;
-    image_xscale = (dir > 90 && dir < 270) ? -1 : 1;
+			    // Sprite
+			    sprite_index = sprite_run_right;
+			    image_xscale = (dir > 90 && dir < 270) ? -1 : 1;
 
-} else {
-    if (following_path) path_end();
-    following_path = false;
-    state = "IDLE";
-}
+			} else {
+			    if (following_path) path_end();
+			    following_path = false;
+			    state = "IDLE";
+			}
 
-break;
+			break;
 
 		/// =======================
 		/// ===== DEFENSE ========= (SHIELD)
@@ -333,9 +336,7 @@ break;
 
 					
                 if (mp_grid_path(grid, path, x, bbox_bottom - 1, target.x, target.y, true)) {
-                    path_start(path, speed_base, path_action_stop, false);
-                    following_path = true;
-					following_path = false;
+                    path_start(path, speed_base, path_action_stop, false)
                 }
 				if (distance_target_move > 0) {
 					following_path = false;
@@ -344,6 +345,7 @@ break;
 			if (point_distance(x, y, target.x, target.y) <= spacing) {
 				state = "GRAB-TRIGGERED";
 				sprite_index = sprite_attack_down;
+				path_end()
 			}
 			path_end()
 		break;
@@ -352,14 +354,17 @@ break;
 				if(image_index >= image_number-1){
 					image_index = 0;           // <- IMPORTANT
 					sprite_index = sprite_initial;
-					state = "CHASE";
+					
+					state = "IDLE";
+					
 				}
 	            // Génération des hitboxes
 	            scr_create_grab(list_grab, target.x, target.y);
 				image_index_precedent = image_index;
-				path_end()
+				
 		break;
 		case "ATTRAPER":
+		
 			sprite_index = sprite_get_hit;
 			path_end()
 		break;
@@ -370,8 +375,10 @@ break;
 		case "THROW":
 		    scr_throw(3, 10, 5, point_direction(0, 0, 1, 1),40, attrape);
 			attrape = noone;
+			show_debug_message("ejejé")
 			sprite_index = sprite_initial;
-			state = "IDLE";
+			state = "CHASE";
+			speed_base = vitesse
 		break;
 		
 		case "WANDER":
