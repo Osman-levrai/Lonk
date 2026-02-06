@@ -13,8 +13,8 @@
     "path":"folders/Object/Ennemie_tactical.yy",
   },
   "parentObjectId":{
-    "name":"obj_touchable",
-    "path":"objects/obj_touchable/obj_touchable.yy",
+    "name":"obj_ennemie",
+    "path":"objects/obj_ennemie/obj_ennemie.yy",
   },
   "persistent":false,
   "physicsAngularDamping":0.1,

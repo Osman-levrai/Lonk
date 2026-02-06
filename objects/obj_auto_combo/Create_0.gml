@@ -12,7 +12,7 @@ function auto_combo(){
 	
 	obj_.sprite_index = sprites[index];
 	if(!obj_.is_ombre){
-		scr_create_hitboxs(
+		var hitbox = scr_create_hitboxs(
 			hitboxs_from_animation[index],
 			obj_.x + obj_.last_dir_x * 10,
 			obj_.y + obj_.last_dir_y * 10,

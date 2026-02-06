@@ -55,8 +55,8 @@ vision_timer = 0;
 // (frame start, x, y, w, h, lifetime, damage,
 //  knockback_force, knockback_duration, hit_stun,
 //  shield_knockback, shield_lag)
-list_hitbox= [];
-array_push(list_hitbox, [1, 0, 0, 1, 1, 5, 10, 
+list_hitbox= instance_create_layer(0, 0, "Instances", obj_attack)
+scr_add_hitbox_to_attack(list_hitbox, [1, 0, 0, 1, 1, 5, 10, 
 								1, 20, 30,
 								6, 60]);
 								

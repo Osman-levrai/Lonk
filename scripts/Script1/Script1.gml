@@ -25,3 +25,12 @@ function text_wrap(text, max_width){
 	return result;
 
 }
+function array_remove_value(arr, value) {
+	
+    for(var i =0; i < array_length(arr); i++){
+		if(arr[i] == value){
+			array_delete(arr, i, 1)
+		}
+	}
+    return arr;
+}

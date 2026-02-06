@@ -1,7 +1,8 @@
 //(frame start, x offset, y offset, width, height, lifetime, damage, knockback)
-function scr_create_hitboxs(list_hitbox, vise_x, vise_y, owner=id){
-	for (var i = 0; i < array_length(list_hitbox); i++) {
-        var _hitbox_data = list_hitbox[i];
+function scr_create_hitboxs(attack, vise_x, vise_y, owner=id){
+	for (var i = 0; i < array_length(attack.liste_hitbox); i++) {
+		
+        var _hitbox_data = attack.liste_hitbox[i];
         var _frame_start = _hitbox_data[0];
         var _x_off = _hitbox_data[1];
         var _y_off = _hitbox_data[2];
@@ -16,6 +17,9 @@ function scr_create_hitboxs(list_hitbox, vise_x, vise_y, owner=id){
 		var hit_stun_OS = _hitbox_data[11];
 	
         if (owner.image_index_precedent < _frame_start && owner.image_index>= _frame_start) {
+			if(i ==0){
+				attack.has_hit = []
+			}
 				// Direction vers la cible
 			var dir = point_direction(owner.x, owner.y, vise_x, vise_y);
 
@@ -25,6 +29,7 @@ function scr_create_hitboxs(list_hitbox, vise_x, vise_y, owner=id){
 
 			// Création hitbox
 			var hb = instance_create_layer(spawn_x, spawn_y, "Instances", obj_hitbox);
+			hb.already_hit = attack.has_hit
             hb.image_xscale = width;
             hb.image_yscale = height;
 			hb.image_angle = dir+45;
@@ -36,6 +41,10 @@ function scr_create_hitboxs(list_hitbox, vise_x, vise_y, owner=id){
 			hb.knockback_onshield = knockback_OS;
 			hb.hitstun_onshield = hit_stun_OS;
 			hb.knockback_duration = knockback_duration;
+			hb.index_attack = attack;
+			
+			array_push(attack.liste_reel_hitbox, hb);
+			
         }
 				
     }

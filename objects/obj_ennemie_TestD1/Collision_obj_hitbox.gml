@@ -24,7 +24,6 @@ if (state == "DEFENSE-ACTIVE")
         obj_creator.hit_timer = lag;
 
         array_push(other.already_hit, id);
-
         shield.desactiver_shield();
         state = "CHASE";
         exit;

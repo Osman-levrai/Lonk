@@ -6,8 +6,8 @@ paint_index = 0; // type de peinture
 // (frame start, x, y, w, h, lifetime, damage,
 //  knockback_force, knockback_duration, hit_stun,
 //  shield_knockback, shield_lag)
-list_hitbox_attack = []
-array_push(list_hitbox_attack, [0.2, 0, 0, 0.2, 0.2, 3, 1, 
+list_hitbox_attack = instance_create_layer(0, 0, "Instances", obj_attack)
+scr_add_hitbox_to_attack(list_hitbox_attack, [0.2, 0, 0, 0.2, 0.2, 3, 1, 
 								0.1, 1, 2,
 								6, 60]);
 

@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_add_hitbox_to_attack",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_add_hitbox_to_attack",
+  "parent":{
+    "name":"Coup",
+    "path":"folders/Scripts/Coup.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

@@ -49,32 +49,10 @@ if(actuel){
 	}
 	//Instruction
 	if(InputCheck(INPUT_VERB.INSTRUCTION)){
-		if(InputReleased(INPUT_VERB.CANCEL)){
-			show_debug_message("Bas");
-			mere.mode_ia = false;
-			mere.choix ="BAS"
-			mere.temps_instruction = 160;
-		}
-		else if(InputReleased(INPUT_VERB.ACCEPT)){
-			show_debug_message("Droite");
-			mere.mode_ia = false;
-			mere.choix ="DROITE"
-			mere.temps_instruction = 160;
-		}
-		else if(InputReleased(INPUT_VERB.SPECIAL)){
-			show_debug_message("Haut");
-			mere.mode_ia = false;
-			mere.choix ="HAUT"
-			mere.temps_instruction = 160;
-		}
-		else if(InputReleased(INPUT_VERB.ACTION)){
-			show_debug_message("Gauche");
-			mere.mode_ia = false;
-			mere.choix ="GAUCHE"
-			mere.temps_instruction = 160;
-		}
+		path_end();
+		mere.instruction.actif = true;
 		exit;
-	}
+	} else{mere.instruction.actif = false;}
 	if(keyboard_check_pressed(change)&& point_distance(x, y, mere.x, mere.y) < 20 ){
 		//mere.actuel = ! mere.actuel;
 	} 
@@ -142,6 +120,7 @@ if(actuel){
 			state = "ATTACK";
 			array_push(historique_option, state);
 			image_index = 0;
+			
 		}
 		if (InputCheck(INPUT_VERB.GRAB)) {
 			state = "GRAB";
@@ -446,13 +425,23 @@ else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_
 			case "DROITE":
 			
 				attack_timer = attack_cooldown;
-				state = "ATTACK";
-				image_index = 0;
+				if(state != "ATTACK"){
+					state = "ATTACK";
+					image_index = 0;
+				}
+				var target = scr_get_nearest_enemy(100);
+				if(target){
+					dir = point_direction(x, y, target.x, target.y);
+
+				    last_dir_x = lengthdir_x(1, dir);
+				    last_dir_y = lengthdir_y(1, dir);
+				}
+				
 				choix = "";
 				break;
 			
 		}
-	} else{mode_ia = true;deplacement_x =0;deplacement_y = 0}
+	} else{mode_ia = true;deplacement_x =0;deplacement_y = 0; state="IDLE";}
 }
 
 if(switch_mode && !obj_lien.fusee_active){

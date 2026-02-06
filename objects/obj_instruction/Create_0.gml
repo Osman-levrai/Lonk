@@ -1,0 +1,2 @@
+actif = false
+mere = noone;
