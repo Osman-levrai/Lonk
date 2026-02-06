@@ -1,7 +1,7 @@
 // Récupérer l'objet de l'instance
     var obj_creator = other.creator.object_index;
 
-if(object_get_parent(obj_creator) == player_parent){exit;}
+if(object_get_parent(obj_creator) == obj_player_base){exit;}
 if(invulnerable){exit;}
 if(state="DODGE"){
 	dodge.desac_dodge();

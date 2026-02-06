@@ -5,14 +5,20 @@ event_inherited();
 
 var b3 = instance_create_layer(0, 0, "Instances", bouton_parent);
 b3.sprite_index = spr_prot_test_rpg;
-b3.x_offset = 0;
+b3.sprite_initial = spr_prot_test_rpg;
+b3.sprite_hover = spr_prot_test_rpg_hover
+b3.sprite_selected = spr_prot_test_rpg_selected
+b3.x_offset = 400;
 b3.y_offset = room_height/9;
 fils = obj_enfant_irreel;
 
 
 var b2 = instance_create_layer(0, 0, "Instances", bouton_parent);
 b2.sprite_index = spr_prot_test_rpg;
-b2.x_offset = 0;
+b2.sprite_initial = spr_prot_test_rpg;
+b2.sprite_hover = spr_prot_test_rpg_hover
+b2.sprite_selected = spr_prot_test_rpg_selected
+b2.x_offset = 400;
 b2.y_offset = room_height/2.5;
 mere = obj_maman_irreel;
 

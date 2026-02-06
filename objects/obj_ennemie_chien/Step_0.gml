@@ -68,7 +68,6 @@ if (peut_jouer) {
                 // Si l'ennemi est proche, arrêt du path
                 if (point_distance(x, y, target.x, target.y) <= hit_from) {
                     path_end();
-					show_debug_message(menu_interaction_maman.timer_reset);
 					if(target== _mere && menu_interaction_maman.timer_reset<= 0){
 						menu_interaction_maman.visible = true;
 						menu_interaction_maman.activer_boutons();

@@ -17,8 +17,8 @@
     "path":"folders/Object/joueur.yy",
   },
   "parentObjectId":{
-    "name":"player_parent",
-    "path":"objects/player_parent/player_parent.yy",
+    "name":"obj_player_base",
+    "path":"objects/obj_player_base/obj_player_base.yy",
   },
   "persistent":false,
   "physicsAngularDamping":0.1,

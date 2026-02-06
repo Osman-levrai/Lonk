@@ -8,12 +8,10 @@
   "instanceCreationOrder":[
     {"name":"inst_3EDCF489","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_4CCD1AA2","path":"rooms/Debug_choix/Debug_choix.yy",},
-    {"name":"inst_450B35B6","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_160F944A","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_552A81E","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_3B66E829","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_1557AD9D","path":"rooms/Debug_choix/Debug_choix.yy",},
-    {"name":"inst_78BBF448","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_612FC65E","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_EF92F55","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_44477548","path":"rooms/Debug_choix/Debug_choix.yy",},
@@ -33,8 +31,6 @@
         {"$GMRInstance":"v4","%Name":"inst_103928C5","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_103928C5","objectId":{"name":"obj_remap_menu","path":"objects/obj_remap_menu/obj_remap_menu.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":192.0,"y":48.0,},
       ],"layers":[],"name":"Instances","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRInstanceLayer":"","%Name":"Instances_2","depth":300,"effectEnabled":true,"effectType":null,"gridX":32,"gridY":32,"hierarchyFrozen":false,"inheritLayerDepth":true,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"instances":[
-        {"$GMRInstance":"v4","%Name":"inst_78BBF448","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_78BBF448","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_78BBF448","objectId":{"name":"obj_menu_maman_chien","path":"objects/obj_menu_maman_chien/obj_menu_maman_chien.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":0.0,"scaleY":0.0,"x":-384.0,"y":-64.0,},
-        {"$GMRInstance":"v4","%Name":"inst_450B35B6","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_450B35B6","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_450B35B6","objectId":{"name":"obj_menu_tactical","path":"objects/obj_menu_tactical/obj_menu_tactical.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":-0.06666666,"scaleY":0.0,"x":-100.0,"y":0.0,},
         {"$GMRInstance":"v4","%Name":"inst_552A81E","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_37398D3B","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_552A81E","objectId":{"name":"next_room","path":"objects/next_room/next_room.yy",},"properties":[
             {"$GMOverriddenProperty":"v1","%Name":"","name":"","objectId":{"name":"next_room","path":"objects/next_room/next_room.yy",},"propertyId":{"name":"prochaine_room","path":"objects/next_room/next_room.yy",},"resourceType":"GMOverriddenProperty","resourceVersion":"2.0","value":"tactical",},
           ],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":76.01194,"scaleX":1.0,"scaleY":1.0,"x":224.0,"y":224.0,},

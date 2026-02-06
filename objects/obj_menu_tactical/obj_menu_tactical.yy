@@ -16,7 +16,7 @@
     "name":"menu_parent",
     "path":"objects/menu_parent/menu_parent.yy",
   },
-  "persistent":true,
+  "persistent":false,
   "physicsAngularDamping":0.1,
   "physicsDensity":0.5,
   "physicsFriction":0.2,

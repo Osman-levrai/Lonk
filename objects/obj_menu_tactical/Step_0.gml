@@ -6,27 +6,26 @@ event_inherited();
 // --------------------------------------------------------
 // 1. Déclaration des variables d'Input (Doit être dans le Step Event)
 // --------------------------------------------------------
-if(actif && timer_reset <=0){
-
-	if (InputCheck(INPUT_VERB.ACCEPT)) {
-	    // Passer le bouton à l'état "Cliqué"
-		
-		if(index == 0){
-			var menu_config = instance_create_layer(300, 200, "Instances", obj_menu_caractere_config);
+if (actif && timer_reset <= 0) {
+    
+    // ON UTILISE LA VARIABLE DU PARENT
+    if (action_validee) {
+        
+        if (index == 0) {
+            var menu_config = instance_create_layer(300, 200, "Instances", obj_menu_caractere_config);
 			menu_config.activer();
 			menu_config.caractere = fils;
-			
+			menu_config.parent = id;
 			actif = false;
 			tjrs_visible = true;
-		}
-		if(index == 1){
-			var menu_config = instance_create_layer(300, 600, "Instances", obj_menu_caractere_config);
+        }
+        else if (index == 1) {
+           var menu_config = instance_create_layer(300, 200, "Instances", obj_menu_caractere_config);
 			menu_config.activer();
-			menu_config.caractere = mere;
-			
+			menu_config.caractere = fils;
+			menu_config.parent = id;
 			actif = false;
 			tjrs_visible = true;
-		}
-		boutons[index].image_index = 2; 
-	}
+        }
+    }
 }

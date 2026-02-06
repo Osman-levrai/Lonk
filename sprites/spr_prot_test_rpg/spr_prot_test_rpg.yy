@@ -3,7 +3,7 @@
   "%Name":"spr_prot_test_rpg",
   "bboxMode":0,
   "bbox_bottom":449,
-  "bbox_left":27,
+  "bbox_left":33,
   "bbox_right":416,
   "bbox_top":81,
   "collisionKind":1,
@@ -13,8 +13,6 @@
   "For3D":false,
   "frames":[
     {"$GMSpriteFrame":"v1","%Name":"799406cf-bb59-4b31-b9e0-409e56ef50d2","name":"799406cf-bb59-4b31-b9e0-409e56ef50d2","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
-    {"$GMSpriteFrame":"v1","%Name":"4cabb668-cec1-4680-9bb9-6362f86033e9","name":"4cabb668-cec1-4680-9bb9-6362f86033e9","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
-    {"$GMSpriteFrame":"v1","%Name":"8189490f-d35c-43eb-b77b-f4354b9ffe93","name":"8189490f-d35c-43eb-b77b-f4354b9ffe93","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
   ],
   "gridX":0,
   "gridY":0,
@@ -25,7 +23,7 @@
   ],
   "name":"spr_prot_test_rpg",
   "nineSlice":null,
-  "origin":0,
+  "origin":4,
   "parent":{
     "name":"Perso_tt",
     "path":"folders/Sprites/HUD/Proto_RPG/Perso_tt.yy",
@@ -51,7 +49,7 @@
     },
     "eventStubScript":null,
     "eventToFunction":{},
-    "length":3.0,
+    "length":1.0,
     "lockOrigin":false,
     "moments":{
       "$KeyframeStore<MomentsEventKeyframe>":"",
@@ -73,18 +71,12 @@
             {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
                 "0":{"$SpriteFrameKeyframe":"","Id":{"name":"799406cf-bb59-4b31-b9e0-409e56ef50d2","path":"sprites/spr_prot_test_rpg/spr_prot_test_rpg.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
               },"Disabled":false,"id":"10bd02a8-7dcf-4a35-b178-f9799722827b","IsCreationKey":false,"Key":0.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
-            {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
-                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"4cabb668-cec1-4680-9bb9-6362f86033e9","path":"sprites/spr_prot_test_rpg/spr_prot_test_rpg.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
-              },"Disabled":false,"id":"e6882576-78c8-4016-8db3-99df49cdc850","IsCreationKey":false,"Key":1.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
-            {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
-                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"8189490f-d35c-43eb-b77b-f4354b9ffe93","path":"sprites/spr_prot_test_rpg/spr_prot_test_rpg.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
-              },"Disabled":false,"id":"fb2a4a04-c677-4b77-939b-f23821813d36","IsCreationKey":false,"Key":2.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
           ],"resourceType":"KeyframeStore<SpriteFrameKeyframe>","resourceVersion":"2.0",},"modifiers":[],"name":"frames","resourceType":"GMSpriteFramesTrack","resourceVersion":"2.0","spriteId":null,"trackColour":0,"tracks":[],"traits":0,},
     ],
     "visibleRange":null,
     "volume":1.0,
-    "xorigin":0,
-    "yorigin":0,
+    "xorigin":225,
+    "yorigin":225,
   },
   "swatchColours":null,
   "swfPrecision":0.5,

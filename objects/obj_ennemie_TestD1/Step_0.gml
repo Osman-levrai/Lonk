@@ -108,6 +108,9 @@ if (peut_jouer) {
         /// ======== CHASE ========
         /// =======================
         case "CHASE":
+		if(speed_base != vitesse){
+			speed_base = vitesse
+		}
 			// On récupère la direction du path
 		    dir = direction;
 		    // Le path ne donne rien si idle → fallback à sprite_initial
@@ -378,7 +381,7 @@ if (peut_jouer) {
 			show_debug_message("ejejé")
 			sprite_index = sprite_initial;
 			state = "CHASE";
-			speed_base = vitesse
+			
 		break;
 		
 		case "WANDER":

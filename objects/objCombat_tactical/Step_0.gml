@@ -4,7 +4,11 @@ if(mob_peut_bouger){
 	if((!interface_fils.actif || interface_fils.tjrs_visible) && InputCheck(INPUT_VERB.PAUSE) &&  !menu_deja_activer && _enfant.actuel && interface_fils.timer_reset <=0){
 		interface_fils.activer();
 	}
-	if(InputCheck(INPUT_VERB.RALENTI) && ralenti >0){
+	if((personnage1.record || personnage2.record)){
+		
+		if(InputReleased(INPUT_VERB.DODGE)){auto_ralenti_record = (auto_ralenti_record == false)}
+	}
+	if((InputCheck(INPUT_VERB.RALENTI)|| ((personnage1.record || personnage2.record) && auto_ralenti_record) && ralenti >0)){
 		room_speed = defaultRoomSpeed / RALENTISSEMENT;
 		ralenti -= 1 * RALENTISSEMENT;
 	} else{

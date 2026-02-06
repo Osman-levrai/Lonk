@@ -20,6 +20,7 @@ function __InputConfigVerbs()
 		RALENTI,
 		SHIELD,
 		DASH,
+		INSTRUCTION,
     }
     
     enum INPUT_CLUSTER
@@ -47,6 +48,7 @@ function __InputConfigVerbs()
 	InputDefineVerb(INPUT_VERB.RALENTI, "ralenti",   [mb_right, "C"],     gp_face3);
 	InputDefineVerb(INPUT_VERB.SHIELD,  "shield",      "R",                gp_shoulderlb);
 	InputDefineVerb(INPUT_VERB.DASH,    "dash",         vk_shift,           gp_shoulderr);
+	InputDefineVerb(INPUT_VERB.INSTRUCTION,"instruction","X",           gp_shoulderl);
     
     if (INPUT_ON_SWITCH)
     {

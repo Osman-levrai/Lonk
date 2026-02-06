@@ -1,8 +1,10 @@
 
 global.game_paused = false;
 
-
+personnage1 = obj_enfant_irreel
+personnage2 = obj_maman_irreel
 _ennemies_array = []; 
+auto_ralenti_record = false
 
 defaultRoomSpeed = room_speed;
 mob_peut_bouger = true;
