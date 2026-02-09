@@ -5,7 +5,7 @@ creator = noone;     // référence vers l'attaquant
 index_attack = noone;
 
 // Hitbox visuelle optionnelle
-
+constant_hitbox =false
 already_hit = [];
 
 knockback_duration = 5;

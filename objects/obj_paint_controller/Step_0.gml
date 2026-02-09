@@ -68,7 +68,7 @@ for (var i = array_length(active_burns_list) - 1; i >= 0; i--) {
         
         // 1. Hitbox & Effets
         // C'est le moment de créer ton objet feu ou ta hitbox
-        scr_create_hitboxs_at(list_hitbox_attack, _cx * tile_size, _cy * tile_size, _burn.owner, spr_feu_blanc);
+        scr_create_hitboxs_at(list_hitbox_attack, _cx * tile_size, _cy * tile_size, _burn.owner, spr_feu_blanc, true);
         
         // (Optionnel) Créer un sprite de feu ici
         // instance_create_layer(_cx * tile_size, _cy * tile_size, "Instances", obj_fx_fire);

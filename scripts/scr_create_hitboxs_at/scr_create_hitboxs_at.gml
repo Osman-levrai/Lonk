@@ -1,5 +1,5 @@
 //(frame start, x offset, y offset, width, height, lifetime, damage, knockback)
-function scr_create_hitboxs_at(attack, vise_x, vise_y, owner=id, _sprite = Sprite4){
+function scr_create_hitboxs_at(attack, vise_x, vise_y, owner=id, _sprite = Sprite4, constant_hit = false){
 	for (var i = 0; i < array_length(attack.liste_hitbox); i++) {
         var _hitbox_data = attack.liste_hitbox[i];
         var _frame_start = _hitbox_data[0];
@@ -30,6 +30,7 @@ function scr_create_hitboxs_at(attack, vise_x, vise_y, owner=id, _sprite = Sprit
 		hb.knockback_onshield = knockback_OS;
 		hb.hitstun_onshield = hit_stun_OS;
 		hb.knockback_duration = knockback_duration;
+		hb.constant_hitbox = constant_hit
 		array_push(attack.liste_reel_hitbox, hb)
 				
     }

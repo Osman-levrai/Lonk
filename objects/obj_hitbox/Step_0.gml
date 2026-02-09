@@ -10,3 +10,6 @@ if(index_attack){
 		index_attack.has_hit = array_concat(already_hit, index_attack.has_hit)
 	}
 }
+if(constant_hitbox){
+	already_hit = [];
+}

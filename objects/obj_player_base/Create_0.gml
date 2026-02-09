@@ -19,7 +19,7 @@ state = "IDLE";
 vx = 0;
 vy = 0;
 vitesse = 3;
-vitesse_max = 3;
+vitesse_max = 2.5;
 
 last_dir_x = 0;
 last_dir_y = 1;
@@ -59,12 +59,12 @@ record_start_y = 0;
 record_origin_x = 0;
 record_origin_y = 0;
 
-record_time_accumulator = 0;
+play_time_accumulator = 0;
 
 //------------------------------------------------
 // Ombre
 //------------------------------------------------
-speedOmbre = vitesse_max * 1.4;
+speedOmbre = vitesse_max * 2;
 ombre = instance_create_layer(0, 0, "Instances_1", obj_ombre);
 ombre.visible = false;
 ombre.parent = id
@@ -72,6 +72,7 @@ function initier_ombre() {
     obj_ombre.x = x;
     obj_ombre.y = y;
 }
+
 
 //------------------------------------------------
 // Trajectoires / Actions enregistrées
@@ -131,6 +132,7 @@ shield_obj = instance_create_layer(0, 0, "Instances", obj_shield)
 //------------------------------------------------
 mon_viseur = instance_create_layer(x, y, "Instances", obj_viseur);
 mon_viseur.parent = id;
+mon_viseur.distance_max = 600;
 viseur_activer = false;
 entrain_viser = false;
 obj_shoot = instance_create_layer(0, 0, "Instances", obj_shoot_lumiere)
@@ -200,6 +202,8 @@ array_push(combo.hitboxs_from_animation, list_hitbox_attack3);
 list_grab = [];
 array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
 
+cooldown_grab = 20;
+peut_grab = true;
 attrape = noone;
 x_attack = 0;
 y_attack = 0;

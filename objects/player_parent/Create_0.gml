@@ -13,6 +13,8 @@ sprite_shield = sprite_index;
 sprite_initial = sprite_index;
 sprite_get_hit = sprite_index;
 
+last_pos_x = 0
+last_pos_y = 0
 
 
 pull_x = 0;

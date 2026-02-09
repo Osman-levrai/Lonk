@@ -1,0 +1,1 @@
+if(visible){other.activer_sol()}

@@ -10,13 +10,7 @@ ds_grid_clear(grid, -1);
 // surface de peinture
 paint_surface = -1;
 
-// (frame start, x, y, w, h, lifetime, damage,
-//  knockback_force, knockback_duration, hit_stun,
-//  shield_knockback, shield_lag)
-list_hitbox_attack = instance_create_layer(0, 0, "Instances", obj_attack)
-scr_add_hitbox_to_attack(list_hitbox_attack, [0.2, 0, 0, 0.3, 0.3, 0.001, 3, 
-								0.1, 1, 2,
-								0, 0]);
+
 
 
 function scr_get_paint_mask(gx, gy)
@@ -118,13 +112,17 @@ burn_list = [];
 burn_wave_current = [];
 burn_wave_next = [];
 active_burns_list = [];
+list_hitbox_attack = instance_create_layer(0, 0, "Instances", obj_attack)
 
 function scr_burn_paint(_x, _y, _owner, _vitesse)
 {
+	// (frame start, x, y, w, h, lifetime, damage,
+	//  knockback_force, knockback_duration, hit_stun,
+	//  shield_knockback, shield_lag)
 	instance_destroy(list_hitbox_attack)
 	list_hitbox_attack = instance_create_layer(0, 0, "Instances", obj_attack)
-	scr_add_hitbox_to_attack(list_hitbox_attack, [0.2, 0, 0, 1, 1, _vitesse, 3, 
-									0.1, 1, 2,
+	scr_add_hitbox_to_attack(list_hitbox_attack, [0.2, 0, 0, 1, 1, _vitesse, 0.2, 
+									0, 0.1, 1,
 									0, 0]);
     var gx = _x div tile_size;
     var gy = _y div tile_size;
