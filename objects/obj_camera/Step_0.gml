@@ -40,4 +40,16 @@ y = lerp(y, target_y, follow_speed);
 var cam_x = clamp(x - cam_w * 0.5, 0, room_width  - cam_w);
 var cam_y = clamp(y - cam_h * 0.5, 0, room_height - cam_h);
 
+/// === 6. APPLICATION DU SHAKE (L'étape manquante) ===
+// On ajoute un décalage aléatoire basé sur la force actuelle
+cam_x += random_range(-shake_force, shake_force);
+cam_y += random_range(-shake_force, shake_force);
+
+// On réduit la force pour que le tremblement s'arrête progressivement
+shake_force = lerp(shake_force, 0, shake_fade);
+
+// Si la force est minuscule, on la remet à zéro pour économiser des calculs
+if (shake_force <= 0.1) shake_force = 0;
+
+/// === 7. MISE À JOUR FINALE ===
 camera_set_view_pos(cam, cam_x, cam_y);

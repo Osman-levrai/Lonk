@@ -137,7 +137,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.0.207",
+    "IDEVersion":"2024.14.2.213",
   },
   "name":"test",
   "resources":[
@@ -574,6 +574,8 @@
     {"id":{"name":"spr_c_adv_walk_us","path":"sprites/spr_c_adv_walk_us/spr_c_adv_walk_us.yy",},},
     {"id":{"name":"spr_chien_ennemie","path":"sprites/spr_chien_ennemie/spr_chien_ennemie.yy",},},
     {"id":{"name":"spr_colision_zone_debug","path":"sprites/spr_colision_zone_debug/spr_colision_zone_debug.yy",},},
+    {"id":{"name":"spr_dialogue_normal_nour","path":"sprites/spr_dialogue_normal_nour/spr_dialogue_normal_nour.yy",},},
+    {"id":{"name":"spr_dialogue_nour_normal","path":"sprites/spr_dialogue_nour_normal/spr_dialogue_nour_normal.yy",},},
     {"id":{"name":"spr_efct_proto_surprise","path":"sprites/spr_efct_proto_surprise/spr_efct_proto_surprise.yy",},},
     {"id":{"name":"spr_effect_test_fume","path":"sprites/spr_effect_test_fume/spr_effect_test_fume.yy",},},
     {"id":{"name":"spr_encre_tileset","path":"sprites/spr_encre_tileset/spr_encre_tileset.yy",},},
@@ -591,6 +593,7 @@
     {"id":{"name":"spr_feuille6","path":"sprites/spr_feuille6/spr_feuille6.yy",},},
     {"id":{"name":"spr_feuille7","path":"sprites/spr_feuille7/spr_feuille7.yy",},},
     {"id":{"name":"spr_feuille8","path":"sprites/spr_feuille8/spr_feuille8.yy",},},
+    {"id":{"name":"spr_gmlink_base","path":"sprites/spr_gmlink_base/spr_gmlink_base.yy",},},
     {"id":{"name":"spr_grab_zone_debug","path":"sprites/spr_grab_zone_debug/spr_grab_zone_debug.yy",},},
     {"id":{"name":"spr_hud_config_attaque","path":"sprites/spr_hud_config_attaque/spr_hud_config_attaque.yy",},},
     {"id":{"name":"spr_hud_config_controle","path":"sprites/spr_hud_config_controle/spr_hud_config_controle.yy",},},
