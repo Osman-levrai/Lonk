@@ -32,7 +32,7 @@ hp =100;
 max_hp = 100;
 pl = 0;
 max_pl = 10;
-
+entrain_viser = false;
 hit_timer = 0;
 state = "IDLE";
 temps_ecoule = 0;
@@ -75,7 +75,10 @@ grid = mp_grid_create(
 );
 
 // Obstacles du décor
-mp_grid_add_instances(grid, obj_colision, false);
+for(var i =0; i < array_length(obj_collision_parent); i++){
+	mp_grid_add_instances(grid, obj_collision_parent[i], false);
+}
+
 
 // Path
 path = path_add();

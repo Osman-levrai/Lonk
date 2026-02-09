@@ -64,7 +64,7 @@ record_time_accumulator = 0;
 //------------------------------------------------
 // Ombre
 //------------------------------------------------
-speedOmbre = vitesse_max * 2;
+speedOmbre = vitesse_max * 1.4;
 ombre = instance_create_layer(0, 0, "Instances_1", obj_ombre);
 ombre.visible = false;
 ombre.parent = id
@@ -124,8 +124,17 @@ attack_distance = 20;
 //------------------------------------------------
 // Shield
 //------------------------------------------------
-shield_obj = instance_find(obj_shield, 0);
+shield_obj = instance_create_layer(0, 0, "Instances", obj_shield)
 
+//------------------------------------------------
+// Viseur
+//------------------------------------------------
+mon_viseur = instance_create_layer(x, y, "Instances", obj_viseur);
+mon_viseur.parent = id;
+viseur_activer = false;
+entrain_viser = false;
+obj_shoot = instance_create_layer(0, 0, "Instances", obj_shoot_lumiere)
+mon_viseur.shoot_arme = obj_shoot
 //------------------------------------------------
 // Coop / IA
 //------------------------------------------------

@@ -1,4 +1,10 @@
-
+if(!visible){exit;}
+if(InputPressed(INPUT_VERB.PAUSE)){
+	parent.activer();
+    parent.tjrs_visible = false;
+    actif = false;
+    visible = false; 
+}
 // Navigation
 if (InputPressed(INPUT_VERB.UP)) {
     selection--;

@@ -53,9 +53,11 @@ if(actuel){
 		mere.instruction.actif = true;
 		exit;
 	} else{mere.instruction.actif = false;}
-	if(keyboard_check_pressed(change)&& point_distance(x, y, mere.x, mere.y) < 20 ){
-		//mere.actuel = ! mere.actuel;
-	} 
+	if(viseur_activer){
+		mon_viseur.update_position();
+		mon_viseur.shoot_arme.visible = false;
+	} else{mon_viseur.visible = false;mon_viseur.shoot_arme.visible = false;}
+
 	
 
 	if (dist > distanceMax * 5&& !keyboard_check(change)&& !InputCheck(INPUT_VERB.GRAB)) {
@@ -103,6 +105,7 @@ if(actuel){
 		switch_mode = true;
 		initier_ombre();
 		record = true;
+		mon_viseur.visible = false;
 		combo.index = 0
 		actuel = false;
 		record_start_x = x;
@@ -122,6 +125,13 @@ if(actuel){
 			image_index = 0;
 			
 		}
+		if (InputCheck(INPUT_VERB.SPECIAL) && attack_timer <= 0 ) {
+		    attack_timer = attack_cooldown;
+			state = "SPECIAL";
+			array_push(historique_option, state);
+			image_index = 0;
+			
+		}
 		if (InputCheck(INPUT_VERB.GRAB)) {
 			state = "GRAB";
 			array_push(historique_option, state);
@@ -130,11 +140,16 @@ if(actuel){
 
 		}
 		if(keyShield ){
-			shield_obj.activer_shield();
-			if(shield_obj.visible){
-				array_push(historique_option, state);
+			if(viseur_activer){
+				mon_viseur.deplacement_viseur()
+			}else{
+				
+				shield_obj.activer_shield();
+				if(shield_obj.visible){
+					array_push(historique_option, state);
+				}
 			}
-		}
+		}else if(viseur_activer){mon_viseur.revenir_position_base(); vitesse = vitesse_max; entrain_viser = false; }
 		
 		// === DASH SYSTEM ===
 		if (!is_dashing) {
@@ -215,7 +230,14 @@ if (record) {
     if (keyboard_check_pressed(vk_shift)) _current_action = "DASH";
     else if (InputCheck(INPUT_VERB.ATTACK)) _current_action = "ATTACK";
     else if (InputCheck(INPUT_VERB.GRAB)) _current_action = "GRAB";
-    else if (keyShield) _current_action = "SHIELD";
+    if (keyShield){
+		if(viseur_activer){
+				mon_viseur.deplacement_viseur()
+		}else{
+			_current_action = "SHIELD"
+		}
+	}else if(viseur_activer){mon_viseur.revenir_position_base(); vitesse = vitesse_max; entrain_viser = false; }
+	
 
     if(_current_action == "ATTACK" && arme == "attaque"){
         // Logique d'attaque spécifique si besoin
@@ -286,12 +308,12 @@ else if (play && !actuel ) {
     if ((temps_ecoule * 2) < ds_list_size(mouvements_enregistres)) {
 
         // Lire dx dy
-        var _dx = ds_list_find_value(mouvements_enregistres, temps_ecoule * 2);
-        var _dy = ds_list_find_value(mouvements_enregistres, temps_ecoule * 2 + 1);
+        mx = ds_list_find_value(mouvements_enregistres, temps_ecoule * 2) * vitesse_max;
+        my = ds_list_find_value(mouvements_enregistres, temps_ecoule * 2 + 1) * vitesse_max;
 		
 		// Lire l'action (1 string par temps_ecoule)
 		_action_lue = ds_list_find_value(actions_enregistrees, temps_ecoule);
-        
+			
 		// --- EXECUTION DE L'ACTION LUE ---
 		if(state == "IDLE"){
 			if(_action_lue == "ATTACK"){
@@ -317,21 +339,21 @@ else if (play && !actuel ) {
 			}
 			else{
 				// Le fantôme avance
-				move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
-				if(_dx != 0){
-					last_dir_x = _dx
+				move_with_collision(mx, my)
+				if(mx != 0){
+					last_dir_x = mx
 				}
-				if(_dy != 0){
-					last_dir_y = _dy
+				if(my != 0){
+					last_dir_y = my
 				}
 			}
 		} else if(arme == "pinceau"){
-					move_with_collision(_dx * vitesse_max, _dy * vitesse_max)
-					if(_dx != 0){
-						last_dir_x = _dx
+					move_with_collision(mx, my)
+					if(mx != 0){
+						last_dir_x = mx
 					}
-					if(_dy != 0){
-						last_dir_y = _dy
+					if(my != 0){
+						last_dir_y = my
 					}
 				}
 
@@ -353,7 +375,11 @@ else if (play && !actuel ) {
 else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_peut_bouger && !play && !record && mode_ia) {
 	coop_ally = mere;
     coop_target = scr_get_nearest_enemy(1000);
+	mp_grid_clear_all(grid);
 
+    for(var i =0; i < array_length(obj_collision_parent); i++){
+		mp_grid_add_instances(grid, obj_collision_parent[i], false);
+	}
 
     coop_repath_timer--;
     if (coop_repath_timer <= 0) {

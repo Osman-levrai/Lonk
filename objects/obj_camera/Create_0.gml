@@ -27,3 +27,20 @@ offset_x = 0;
 offset_y = 0;
 
 camera_set_view_size(cam, cam_w, cam_h);
+shake_force = 0;    // La force actuelle du tremblement
+shake_fade = 0.5;   // À quelle vitesse le tremblement s'arrête
+
+
+/// @desc Déclenche un tremblement d'écran
+/// @param {real} _force   La puissance du tremblement (ex: 5 pour léger, 20 pour fort)
+/// @param {real} _fade    (Optionnel) La vitesse de réduction (défaut 0.5)
+function screen_shake(_force, _fade = 0.5)
+{
+    // On n'applique le shake que s'il est plus fort que celui en cours
+    // (Pour éviter qu'une petite explosion n'annule un gros tremblement de terre)
+    if (_force > shake_force) 
+    {
+        shake_force = _force;
+        shake_fade = _fade;
+    }
+}

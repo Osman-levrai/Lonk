@@ -83,6 +83,7 @@ function scr_paint_at(gx, gy, paint_index)
 }
 function scr_create_paint_hitboxs(_owner)
 {
+	
     var list = [];
 
     for (var gx = 0; gx < grid_w; gx++)
@@ -104,6 +105,52 @@ function scr_create_paint_hitboxs(_owner)
 
 
 
+// --- Variables pour la propagation ---
+burn_active = false;      // Est-ce actif ?
+burn_timer = 0;           // Timer d'attente
+burn_speed = 0;           // Vitesse
+burn_owner = noone;       // Qui attaque
+
+// Liste des cases à traiter (Tableau)
+burn_list = [];
+
+// On utilise deux tableaux pour gérer les vagues de propagation (BFS)
+burn_wave_current = [];
+burn_wave_next = [];
+active_burns_list = [];
+
+function scr_burn_paint(_x, _y, _owner, _vitesse)
+{
+	instance_destroy(list_hitbox_attack)
+	list_hitbox_attack = instance_create_layer(0, 0, "Instances", obj_attack)
+	scr_add_hitbox_to_attack(list_hitbox_attack, [0.2, 0, 0, 1, 1, _vitesse, 3, 
+									0.1, 1, 2,
+									0, 0]);
+    var gx = _x div tile_size;
+    var gy = _y div tile_size;
+
+    // Sécurités
+    if (gx < 0 || gy < 0 || gx >= grid_w || gy >= grid_h) return;
+    if (grid[# gx, gy] == -1) return; // Vide
+    if (grid[# gx, gy] == -2) return; // Déjà en cours
+
+    // --- CRÉATION D'UNE NOUVELLE INSTANCE DE FEU (STRUCT) ---
+    var _new_burn = {
+        timer: 0,
+        speed_max: _vitesse,
+        owner: _owner,
+        wave: [] // La liste des cases de CE feu spécifique
+    };
+    
+    // On ajoute la première case
+    array_push(_new_burn.wave, {gx: gx, gy: gy});
+    
+    // On marque la grille globalement (-2) pour qu'aucun autre feu ne prenne cette case
+    grid[# gx, gy] = -2;
+    
+    // On ajoute ce feu à la liste principale
+    array_push(active_burns_list, _new_burn);
+}
 function scr_clear_all_paint()
 {
     // vider la grid (logique)

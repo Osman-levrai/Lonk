@@ -39,7 +39,6 @@ function __InputConfigVerbs()
 	InputDefineVerb(INPUT_VERB.ACCEPT,  "accept",      vk_space,            gp_face1);
     InputDefineVerb(INPUT_VERB.CANCEL,  "cancel",      vk_backspace,        gp_face2);
     InputDefineVerb(INPUT_VERB.ACTION,  "action",      vk_enter,            gp_face3);
-    InputDefineVerb(INPUT_VERB.SPECIAL, "special",     vk_shift,            gp_face4);
     InputDefineVerb(INPUT_VERB.PAUSE,   "pause",       vk_escape,           gp_start);
 	InputDefineVerb(INPUT_VERB.DODGE,   "dodge",       vk_alt,              gp_padl);
 	InputDefineVerb(INPUT_VERB.GRAB,    "grab",        "E",                 gp_shoulderrb);

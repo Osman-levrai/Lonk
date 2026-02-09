@@ -2,7 +2,7 @@ event_inherited();
 if (global.game_paused) exit;
 var dx = 0;
 var dy = 0;
-if(actuel){
+if(actuel && !entrain_viser){
 	
 
 	if (InputCheck(INPUT_VERB.LEFT))  dx -= 1;
@@ -11,14 +11,13 @@ if(actuel){
 	if (InputCheck(INPUT_VERB.DOWN))  dy += 1;
 
 	// === Mouvement (normalisé pour diagonales) ===
-	if (dx != 0 || dy != 0)
+	if (dx != 0 || dy != 0 )
 	{
 	    var mag = point_distance(0, 0, dx, dy);
 	    var nx = dx / mag;
 	    var ny = dy / mag;
 	    mx = nx * vitesse;
 		my = ny * vitesse;
-
 
 		move_with_collision(mx, my);
 

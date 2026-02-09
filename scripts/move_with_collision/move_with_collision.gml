@@ -3,7 +3,7 @@ function move_with_collision(_mx, _my)
     // ---- X ----
     if (_mx != 0)
     {
-        if (!place_meeting(x + _mx, y, obj_colision))
+        if (!place_meeting(x + _mx, y, obj_collision_parent))
         {
             x += _mx;
         }
@@ -11,7 +11,7 @@ function move_with_collision(_mx, _my)
         {
             // pixel perfect slide
             var signx = sign(_mx);
-            while (!place_meeting(x + signx, y, obj_colision))
+            while (!place_meeting(x + signx, y, obj_collision_parent))
             {
                 x += signx;
             }
@@ -21,14 +21,14 @@ function move_with_collision(_mx, _my)
     // ---- Y ----
     if (_my != 0)
     {
-        if (!place_meeting(x, y + _my, obj_colision))
+        if (!place_meeting(x, y + _my, obj_collision_parent))
         {
             y += _my;
         }
         else
         {
             var signy = sign(_my);
-            while (!place_meeting(x, y + signy, obj_colision))
+            while (!place_meeting(x, y + signy, obj_collision_parent))
             {
                 y += signy;
             }
@@ -66,6 +66,50 @@ function move_object_with_collision(_object, _mx, _my)
                 _object.y += stepy;
             else
                 break;
+        }
+    }
+}
+function move_box_with_collision(_object, _mx, _my)
+{
+    // On change le contexte : tout ce qui est dans ce bloc est exécuté par la BOÎTE elle-même
+    with (_object)
+    {
+        // ---- X ----
+        if (_mx != 0)
+        {
+            // On vérifie si on VA toucher un mur (obj_collision_parent)
+            if (place_meeting(x + _mx, y, obj_collision_parent))
+            {
+                // Si on touche, on avance pixel par pixel jusqu'au mur
+                var signx = sign(_mx);
+                while (!place_meeting(x + signx, y, obj_collision_parent))
+                {
+                    x += signx;
+                }
+                // On annule le reste du mouvement car on a touché le mur
+                _mx = 0; 
+            }
+            // On applique le mouvement (soit complet, soit 0 si on a touché)
+            x += _mx;
+        }
+
+        // ---- Y ----
+        if (_my != 0)
+        {
+            // On vérifie si on VA toucher un mur
+            if (place_meeting(x, y + _my, obj_collision_parent))
+            {
+                // Si on touche, on avance pixel par pixel
+                var signy = sign(_my);
+                while (!place_meeting(x, y + signy, obj_collision_parent))
+                {
+                    y += signy;
+                }
+                // On annule le reste du mouvement
+                _my = 0;
+            }
+            // On applique le mouvement
+            y += _my;
         }
     }
 }

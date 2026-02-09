@@ -1,5 +1,5 @@
 //(frame start, x offset, y offset, width, height, lifetime, damage, knockback)
-function scr_create_hitboxs_at(attack, vise_x, vise_y, owner=id){
+function scr_create_hitboxs_at(attack, vise_x, vise_y, owner=id, _sprite = Sprite4){
 	for (var i = 0; i < array_length(attack.liste_hitbox); i++) {
         var _hitbox_data = attack.liste_hitbox[i];
         var _frame_start = _hitbox_data[0];
@@ -21,6 +21,7 @@ function scr_create_hitboxs_at(attack, vise_x, vise_y, owner=id){
 		}
         hb.image_xscale = width;
         hb.image_yscale = height;
+		hb.sprite_index = _sprite
 		hb.creator = owner.id;
 		hb.lifetime = lifetime;
 		hb.damage = damage;

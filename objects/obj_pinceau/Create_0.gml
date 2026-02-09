@@ -47,7 +47,7 @@ function peindre()
     obj_.image_index_precedent = obj_.image_index;
 
     // fin attaque
-    if (InputReleased(INPUT_VERB.ATTACK)) {
+    if (InputReleased(INPUT_VERB.SPECIAL)) {
         obj_.state = "IDLE";
         obj_.vitesse = obj_.vitesse_max;
         obj_.sprite_index = obj_.sprite_inital;

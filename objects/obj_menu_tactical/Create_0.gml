@@ -14,12 +14,13 @@ fils = obj_enfant_irreel;
 
 
 var b2 = instance_create_layer(0, 0, "Instances", bouton_parent);
-b2.sprite_index = spr_prot_test_rpg;
-b2.sprite_initial = spr_prot_test_rpg;
-b2.sprite_hover = spr_prot_test_rpg_hover
-b2.sprite_selected = spr_prot_test_rpg_selected
+b2.sprite_index = spr_rpg_proto_menu
+b2.sprite_initial = spr_rpg_proto_menu
+b2.sprite_hover = spr_rpg_proto_menu_hover
+b2.sprite_selected = spr_rpg_proto_menu_clicked
+b2.texte = "Input modifier"
 b2.x_offset = 400;
-b2.y_offset = room_height/2.5;
+b2.y_offset = room_height/1.5;
 mere = obj_maman_irreel;
 
 

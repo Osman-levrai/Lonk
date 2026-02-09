@@ -31,8 +31,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"Slice 1",
-    "path":"sprites/Slice 1/Slice 1.yy",
+    "name":"spr_instruction_manette",
+    "path":"sprites/spr_instruction_manette/spr_instruction_manette.yy",
   },
   "spriteMaskId":null,
   "visible":true,

@@ -5,7 +5,6 @@ creator = noone;     // référence vers l'attaquant
 index_attack = noone;
 
 // Hitbox visuelle optionnelle
-image_alpha = 0.3;   // juste pour debug (0 pour invisible)
 
 already_hit = [];
 

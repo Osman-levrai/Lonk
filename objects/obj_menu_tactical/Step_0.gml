@@ -20,12 +20,10 @@ if (actif && timer_reset <= 0) {
 			tjrs_visible = true;
         }
         else if (index == 1) {
-           var menu_config = instance_create_layer(300, 200, "Instances", obj_menu_caractere_config);
-			menu_config.activer();
-			menu_config.caractere = fils;
+           var menu_config = instance_create_layer(0, 0, "Instances", obj_remap_menu);
 			menu_config.parent = id;
 			actif = false;
-			tjrs_visible = true;
+			tjrs_visible = false;
         }
     }
 }

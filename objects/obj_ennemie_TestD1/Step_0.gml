@@ -159,7 +159,7 @@ if (peut_jouer) {
 
 					
                     if (mp_grid_path(grid, path, x, bbox_bottom - 1,target.x, target.y, true)) {
-                        path_start(path, 2, path_action_stop, false);
+                        path_start(path, speed_base, path_action_stop, false);
 						show_debug_message(state)
                         following_path = false;
                     }

@@ -15,8 +15,8 @@
   "name":"enfant",
   "overriddenProperties":[],
   "parent":{
-    "name":"mecanique",
-    "path":"folders/Object/joueur/mecanique.yy",
+    "name":"joueur",
+    "path":"folders/Object/joueur.yy",
   },
   "parentObjectId":{
     "name":"player_parent",
