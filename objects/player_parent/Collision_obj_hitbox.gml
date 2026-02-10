@@ -9,6 +9,7 @@ if(state="DODGE"){
 if(state == "SHIELD"){
 	if(shield_obj.shield_timer- other.damage >0){
 		shield_obj.shield_timer -= other.damage; 
+		
 		// ---- AJOUT : appliquer le recul au mob ----
         var kb = other.knockback_onshield;
         var lag = other.hitstun_onshield;
@@ -20,6 +21,7 @@ if(state == "SHIELD"){
 		obj_creator.state = "SHIELD-LAG";
 		obj_creator.hit_timer = lag;
         // -------------------------------------------
+		shield_obj.shield_lag = lag/3
 		array_push(other.already_hit, id);
 		exit;
 	}

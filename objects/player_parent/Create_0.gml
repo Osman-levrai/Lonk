@@ -52,6 +52,7 @@ last_dir_y = 1; // par défaut vers le bas
 
 dodge = instance_create_layer(0, 0, "Instances_1", obj_dodge_player);
 dodge.dodge_duration = 60;
+dodge.player = id;
 
 invulnerable = false;
 

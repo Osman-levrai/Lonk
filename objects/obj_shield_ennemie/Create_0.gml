@@ -1,5 +1,5 @@
 visible = false;
-
+shield_lag =0
 shield_duration = 120;
 shield_timer = shield_duration;
 ennemie = obj_ennemie_TestD1;

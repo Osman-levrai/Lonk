@@ -23,7 +23,7 @@ function scr_get_hit(){
 	in_knockback = true;
 	kb_axis_lock_x = false;
 	kb_axis_lock_y = false;
-
+	obj_camera.screen_shake(other.knockback_force * 5)
 	// Impulsion initiale
 	hspeed += lengthdir_x(kb_force, kb_dir);
 	vspeed += lengthdir_y(kb_force, kb_dir);

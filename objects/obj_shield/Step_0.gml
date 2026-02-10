@@ -1,11 +1,13 @@
 
 if(visible){
-	if(shield_timer <0 || !InputCheck(INPUT_VERB.SHIELD) && (player.actuel || (!player.record && player.state != "SHIELD")) ){
+	var condition = !InputCheck(INPUT_VERB.SHIELD) && (player.actuel || (!player.record && player.state != "SHIELD"))
+	if( shield_timer <0 || (shield_lag <=0 && condition) ){
 		player.state = "IDLE";
 		player.vitesse = player.vitesse_max;
 		if(shield_timer<=0){casser = true;} 
 		desactiver_shield();
-	}else{shield_timer --;}
+		
+	}else{shield_timer --;shield_lag --;}
 	x = player.x;
 	y = player.y;
 }

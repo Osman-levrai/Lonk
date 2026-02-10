@@ -86,13 +86,7 @@ if (pull_x != 0 || pull_y != 0) {
     pull_x = 0;
     pull_y = 0;
 }
-with(obj_plat){
-	var d = point_distance(x, y, other.x, other.y);
-    if (d < 1 && timer_activer > 0) {
-        other.x = other.last_pos_x
-		other.y = other.last_pos_y
-    }
-}
+
 if (!place_meeting(x, y, obj_plat))
 {
    last_pos_x = x

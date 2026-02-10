@@ -22,10 +22,10 @@ if (state == "DEFENSE-ACTIVE")
 
         obj_creator.state = "SHIELD-LAG";
         obj_creator.hit_timer = lag;
-
+		shield.shield_lag = lag/3
         array_push(other.already_hit, id);
         shield.desactiver_shield();
-        state = "CHASE";
+        state = "PUNISH";
         exit;
     }
     else

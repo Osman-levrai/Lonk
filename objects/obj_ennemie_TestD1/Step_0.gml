@@ -198,7 +198,23 @@ if (peut_jouer) {
                 state = "ATTACK";
             }
         break;
+		/// ================================
+        /// ======== PUNISH ======
+        /// ================================
+        case "PUNISH":
 
+            // Si cible s'éloigne, on recommence la poursuite
+            if (point_distance(x, y, target.x, target.y) > hit_from) {
+                if (mp_grid_path(grid, path, x, bbox_bottom - 1, target.x, target.y, true)) {
+                    path_start(path, speed_base, path_action_stop, false)
+                }
+            }
+
+            // Si temps de recharge terminé → attaquer
+            if (timer_hit <= 0) {
+                state = "ATTACK";
+            }
+        break;
 
         /// =======================
         /// ======== ATTACK ========
