@@ -44,3 +44,12 @@ function screen_shake(_force, _fade = 0.5)
         shake_fade = _fade;
     }
 }
+
+
+// VARIABLE D'ÉTAT
+free_cam_mode = false; // false = suit les joueurs, true = mode libre
+free_cam_speed = 8;    // Vitesse de déplacement en mode libre
+
+// Variable pour retenir la position cible en mode libre
+target_x = x;
+target_y = y;

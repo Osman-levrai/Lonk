@@ -142,10 +142,14 @@ mon_viseur.shoot_arme = obj_shoot
 //------------------------------------------------
 mode_ia = true;
 type_comportement = "FLEE";
-coop_state = "FLEE";
+coop_state = "OFFENSIVE";
 coop_spacing_defense = 100;
 coop_spacing_attaque = 100;
 coop_zone_autour = 60;
+// Variables de mémoire pour l'IA
+last_target_x = 0;
+last_target_y = 0;
+force_repath = false;
 
 choix = "";
 deplacement_x =0;
