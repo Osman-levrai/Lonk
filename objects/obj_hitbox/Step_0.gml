@@ -13,3 +13,6 @@ if(index_attack){
 if(constant_hitbox){
 	already_hit = [];
 }
+if(creator == noone){
+	instance_destroy(id)
+}

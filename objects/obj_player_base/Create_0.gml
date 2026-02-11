@@ -19,7 +19,7 @@ state = "IDLE";
 vx = 0;
 vy = 0;
 vitesse = 3;
-vitesse_max = 2.5;
+vitesse_max = 3;
 
 last_dir_x = 0;
 last_dir_y = 1;
@@ -64,7 +64,7 @@ play_time_accumulator = 0;
 //------------------------------------------------
 // Ombre
 //------------------------------------------------
-speedOmbre = vitesse_max * 2;
+speedOmbre = vitesse_max * 1.5;
 ombre = instance_create_layer(0, 0, "Instances_1", obj_ombre);
 ombre.visible = false;
 ombre.parent = id

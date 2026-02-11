@@ -35,5 +35,5 @@
     "path":"sprites/spr_shoot_lumiere/spr_shoot_lumiere.yy",
   },
   "spriteMaskId":null,
-  "visible":true,
+  "visible":false,
 }

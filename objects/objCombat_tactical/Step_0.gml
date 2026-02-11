@@ -11,7 +11,9 @@ if(mob_peut_bouger){
 	if((InputCheck(INPUT_VERB.RALENTI)|| ((personnage1.record || personnage2.record) && auto_ralenti_record) && ralenti >0)){
 		room_speed = defaultRoomSpeed / RALENTISSEMENT;
 		ralenti -= 1 * RALENTISSEMENT;
-	} else{
+	} else if((personnage1.combo_mode || personnage2.combo_mode)){
+		room_speed = defaultRoomSpeed /RALENTISSEMENT_CHOIX
+	}else{
 		room_speed = defaultRoomSpeed;
 	}
 }

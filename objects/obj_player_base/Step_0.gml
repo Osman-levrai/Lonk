@@ -88,36 +88,63 @@ if(actuel){
 	if(!InputReleased(INPUT_VERB.GRAB) && (!mere.record && !mere.play)){
 		actuel = true;
 	}
-	if(!switch_mode && InputCheck(INPUT_VERB.SWITCH) && switch_cooldown <=0){
+	// ============================================================
+// 2. MASTER SWITCH (Gère Normal ET Spécial)
+// ============================================================
+if (!switch_mode && InputCheck(INPUT_VERB.SWITCH) && switch_cooldown <= 0) {
+    
+    // On regarde si la Mère (qui est inactive) est en combo mode
+    // (Note: Si ce code est dans obj_fils, on check 'mere'. Si c'est un code parent, adapte 'mere' par 'other_player')
+    var _is_special = false;
+    
+    if (instance_exists(mere)) {
+        if (mere.combo_mode == true) {
+            _is_special = true;
+        }
+    }
 
-		with (obj_lien) {
-			if(other.au_debut){
-				fusee_direction = 1;
-				fusee_progress = 0;
-			} else{
-				fusee_direction = -1;
-				fusee_progress = nb_segments;
-			}
-		    
-		    fusee_active = true;
-			fusee_speed = fusee_speed_initial;
-		}
-		ds_list_clear(mouvements_enregistres);
-		ds_list_clear(actions_enregistrees);
-		keySwitch = false;
-		switch_mode = true;
-		initier_ombre();
-		record = true;
-		mon_viseur.visible = false;
-		combo.index = 0
-		actuel = false;
-		record_start_x = x;
-		record_start_y = y;
-		record_origin_x = x;
-		record_origin_y = y;
-		ds_list_clear(positions_ombre);
-	} 
-	if(switch_cooldown >0){switch_cooldown --;}
+    // --- LANCEMENT DE LA FUSÉE ---
+    with (obj_lien) {
+        if (other.au_debut) {
+            fusee_direction = 1;
+            fusee_progress = 0;
+        } else {
+            fusee_direction = -1;
+            fusee_progress = nb_segments;
+        }
+        
+        fusee_active = true;
+        
+        if (_is_special) {
+            fusee_speed = fusee_speed_initial * 0.1; 
+            is_special_switch = true;                
+        } else {
+            fusee_speed = fusee_speed_initial;       
+            is_special_switch = false;
+        }
+    }
+    
+    
+    ds_list_clear(mouvements_enregistres);
+    ds_list_clear(actions_enregistrees);
+    keySwitch = false;
+    switch_mode = true;
+    
+    // On passe en mode Record
+    initier_ombre();
+    record = true;
+    mon_viseur.visible = false;
+    combo.index = 0;
+    actuel = false;
+    
+    record_start_x = x;
+    record_start_y = y;
+    record_origin_x = x;
+    record_origin_y = y;
+    ds_list_clear(positions_ombre);
+}
+
+if (switch_cooldown > 0) { switch_cooldown--; }
 	
 	//Action faisable si iddle
 	if(state == "IDLE"){
@@ -370,7 +397,7 @@ else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_
     
     // 1. DÉFINITION DES CIBLES
     coop_ally = mere;
-    coop_target = scr_get_nearest_enemy(1000);
+    coop_target = scr_get_nearest_enemy(150);
 
     // 2. LOGIQUE DE RECALCUL INTELLIGENT
     // On détermine quelle est la cible prioritaire du mouvement actuel pour vérifier si elle a bougé
@@ -592,4 +619,26 @@ if(switch_mode && !obj_lien.fusee_active){
 	
 	// --- INITIALISATION DE L'ACCUMULATEUR ---
 	play_step_accumulator = 0; // Nouveau : Reset de l'accumulateur précis
+}
+if(!actuel){
+	
+	var _margin = 5; 
+	var _liste = ds_list_create();
+	var _nb = collision_rectangle_list(bbox_left-_margin, bbox_top-_margin, bbox_right+_margin, bbox_bottom+_margin, obj_ennemie, false, true, _liste, false);
+	if(_nb > 0){
+		for(var i = 0; i < ds_list_size(_liste); i ++){
+			var ennemie = _liste[| i];
+			if(ennemie.hit_timer >0){
+				combo_mode = true;
+			}
+			else{
+				combo_mode = false;
+			}
+		}
+	}else{
+		combo_mode = false;
+	}
+	ds_list_destroy(_liste);
+} else{
+	combo_mode = false
 }

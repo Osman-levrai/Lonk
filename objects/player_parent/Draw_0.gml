@@ -53,3 +53,45 @@ if ((record || (play && !actuel)) && ds_list_size(positions_ombre) >= 4) {
     draw_set_alpha(1);
     draw_set_color(c_white);
 }
+if (gold_amount > 0.01) // On ne dessine que si nécessaire (optimisation)
+{
+    // Calcul de l'alpha (transparence) qui pulse un peu
+    // On mélange la valeur de transition (gold_amount) avec une onde sinus (sin)
+    var _pulse = (0.8 + 0.2 * sin(gold_pulse)); 
+    var _alpha_final = gold_amount * _pulse;
+
+    // --- TECHNIQUE DU FOG ---
+    // On dit au GPU : "Tout ce que je dessine maintenant doit être de cette couleur"
+    gpu_set_fog(true, color_glow, 0, 0);
+    
+    // On redessine le même sprite exactement au même endroit
+    draw_sprite_ext(
+        sprite_index, 
+        image_index, 
+        x, 
+        y, 
+        image_xscale, 
+        image_yscale, 
+        image_angle, 
+        color_glow, // La couleur (ne sert pas bcp avec le fog mais bon)
+        _alpha_final // L'intensité de l'effet
+    );
+    
+    // IMPORTANT : On désactive le fog sinon tout ton jeu va être jaune !
+    gpu_set_fog(false, c_white, 0, 0);
+    
+    // --- OPTIONNEL : PETIT HALO ADDITIF (GLOW) ---
+    // Ça rajoute un aspect "Lumière divine" autour
+    if (gold_amount > 0.5) {
+        gpu_set_blendmode(bm_add);
+        draw_sprite_ext(
+            sprite_index, image_index, 
+            x, y, 
+            image_xscale * 1.1, image_yscale * 1.1, // Un peu plus grand
+            image_angle, 
+            c_orange, // Halo orange pour contraster
+            gold_amount * 0.3
+        );
+        gpu_set_blendmode(bm_normal);
+    }
+}

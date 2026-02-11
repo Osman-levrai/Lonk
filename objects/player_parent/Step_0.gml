@@ -92,3 +92,10 @@ if (!place_meeting(x, y, obj_plat))
    last_pos_x = x
 	last_pos_y = y
 } 
+if(combo_mode){
+
+	gold_amount = lerp(gold_amount, 1, 0.1);
+	gold_pulse += 0.1;
+} else{gold_amount = lerp(gold_amount, 0, 0.05)}
+
+

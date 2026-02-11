@@ -6,7 +6,7 @@ positions_ombre = ds_list_create();
 
 is_ombre = false
 //Colision
-
+ancien_actuel = actuel;
 vx =0;
 vy =0;
 sprite_shield = sprite_index;
@@ -112,6 +112,13 @@ coop_repath_timer = 0;
 coop_repath_delay = 8;
 
 _current_action = "NONE";
+
+// --- EFFET GOLD / COMBO MODE ---
+combo_mode = false;        
+gold_amount = 0;           // De 0 (normal) à 1 (entièrement jaune)
+gold_pulse = 0;            
+color_glow = make_color_rgb(255, 215, 0);
+
 // ----------- SPRITE ---------------
 // IDLE
 sprite_iddle_down = spr_1632_model_iddle;
