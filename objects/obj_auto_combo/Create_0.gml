@@ -25,9 +25,9 @@ function auto_combo(){
 
 	// === ENCHAÎNEMENT AVANT FIN ===
 	if (index < array_length(sprites) - 1) {
-		if (obj_.image_index >= frames_combo_switch[index]
+		if (obj_.image_index >= frames_combo_switch[index] && ((index > 0 && array_length(hitboxs_from_animation[index-1].has_hit) >0) || ((index == 0 &&array_length(hitboxs_from_animation[index].has_hit) > 0)))
 		&& (InputCheck(INPUT_VERB.ATTACK)|| (obj_.play && !obj_.actuel && obj_._action_lue == "ATTACK") || obj_.record)) {
-
+			if(!obj_.is_ombre){obj_.mere.suivre_combo = true;}
 			index++;
 			obj_.image_index = 0;
 			obj_.sprite_index = sprites[index];

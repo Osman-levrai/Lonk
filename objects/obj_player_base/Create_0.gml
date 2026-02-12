@@ -144,7 +144,7 @@ mon_viseur.shoot_arme = obj_shoot
 //------------------------------------------------
 mode_ia = true;
 type_comportement = "FLEE";
-coop_state = "CONTROL";
+coop_state = "SUIVRE_COMBO";
 coop_spacing_defense = 100;
 coop_spacing_attaque = 100;
 coop_zone_autour = 60;
@@ -152,6 +152,8 @@ coop_zone_autour = 60;
 last_target_x = 0;
 last_target_y = 0;
 force_repath = false;
+
+suivre_combo = false;
 
 choix = "";
 deplacement_x =0;

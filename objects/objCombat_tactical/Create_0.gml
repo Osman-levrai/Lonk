@@ -15,7 +15,8 @@ cooldown_timer = 0;
 ralenti_limit = 360;
 ralenti = ralenti_limit;
 
-
+temps_combo_max = 120;
+temps_combo_timer = temps_combo_max;
 
 activate = false
 menu_deja_activer = false;

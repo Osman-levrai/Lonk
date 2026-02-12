@@ -12,8 +12,8 @@
     "path":"folders/Object.yy",
   },
   "parentObjectId":{
-    "name":"Pnj",
-    "path":"objects/Pnj/Pnj.yy",
+    "name":"obj_pnj_parent",
+    "path":"objects/obj_pnj_parent/obj_pnj_parent.yy",
   },
   "persistent":false,
   "physicsAngularDamping":0.1,

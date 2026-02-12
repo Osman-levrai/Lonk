@@ -1,0 +1,26 @@
+/// === CONFIG DEFAULT ===
+nom_pnj = "";
+sound_typing = snd_speach_text_test;
+sound_pitch_min = 0.9;
+sound_pitch_max = 1.1;
+
+/// === VARIABLES ===
+player = player_parent; // Ton objet joueur
+parle_au_pnj = false;
+
+cooldown_timer = 0;
+
+// Tableaux vides (à remplir par les enfants)
+sprites_dialogue = [];
+dialogues = [];
+
+/// === FONCTION CORRIGÉE ===
+function get_dialogue_valide() {
+    for (var i = 0; i < array_length(dialogues); i++) {
+        // CORRECTION : On envoie "id" (moi-même) entre les parenthèses
+        if (dialogues[i].condition(id)) { 
+            return dialogues[i];
+        }
+    }
+    return noone;
+}

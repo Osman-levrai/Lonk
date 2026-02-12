@@ -94,8 +94,8 @@ if (!place_meeting(x, y, obj_plat))
 } 
 if(combo_mode){
 
-	gold_amount = lerp(gold_amount, 1, 0.1);
-	gold_pulse += 0.1;
+	gold_amount = lerp(gold_amount, 1, 0.25);
+	gold_pulse += 0.2;
 } else{gold_amount = lerp(gold_amount, 0, 0.05)}
 
 

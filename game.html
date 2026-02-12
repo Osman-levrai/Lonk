@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>GMS2 Cinematic Studio V5</title>
+    <style>
+        body { font-family: 'Consolas', monospace; background: #0f172a; color: #f1f5f9; padding: 20px; font-size: 13px; }
+        .container { max-width: 1100px; margin: auto; background: #1e293b; padding: 25px; border-radius: 12px; border: 1px solid #334155; }
+        h1 { color: #38bdf8; text-align: center; margin-bottom: 20px; }
+        .config-main { display: flex; gap: 20px; background: #0f172a; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-bottom: 4px solid #38bdf8; }
+        .section { background: #334155; padding: 15px; margin-bottom: 15px; border-radius: 6px; }
+        .line-item { background: #1e293b; padding: 15px; margin-bottom: 10px; border: 1px solid #475569; border-radius: 6px; position: relative; border-left: 5px solid #38bdf8; }
+        .flex { display: flex; gap: 10px; align-items: flex-end; }
+        input, textarea, select { background: #0f172a; border: 1px solid #475569; color: #38bdf8; padding: 8px; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        label { font-size: 0.7em; color: #94a3b8; display: block; margin-top: 5px; text-transform: uppercase; }
+        button { background: #0284c7; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 4px; font-weight: bold; margin-top: 10px; }
+        button.delete { background: #e11d48; }
+        pre { background: #020617; padding: 20px; border-radius: 8px; color: #7dd3fc; border: 1px solid #1e293b; white-space: pre-wrap; margin-top: 20px; }
+        .cine-badge { background: #f59e0b; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 0.8em; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎬 Cinematic Studio V5</h1>
+
+    <div class="config-main">
+        <div style="flex:1">
+            <label>Mode de la Scène</label>
+            <select id="is_cine" onchange="updateUI()">
+                <option value="false">Dialogue PNJ (Distance check)</option>
+                <option value="true">Cinématique (Ignore distance)</option>
+            </select>
+        </div>
+        <div style="flex:2">
+            <label>Box Par Défaut (X, Y, W, H)</label>
+            <div class="flex">
+                <input type="number" id="bx" value="50">
+                <input type="number" id="by" value="400">
+                <input type="number" id="bw" value="700">
+                <input type="number" id="bh" value="120">
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>👥 Casting</h3>
+        <div id="actors"></div>
+        <button onclick="addActor()">+ Ajouter Acteur</button>
+    </div>
+
+    <div class="section">
+        <h3>💬 Séquence de lignes</h3>
+        <div id="lines"></div>
+        <button onclick="addLine()">+ Ajouter une étape</button>
+    </div>
+
+    <button onclick="exportGML()" style="width:100%; background: #0ea5e9; font-size: 1.2em;">💾 GÉNÉRER LE CODE CINÉMATIQUE</button>
+    <pre id="output">// Le code apparaîtra ici...</pre>
+</div>
+
+<script>
+    let actors = [{nom: "Narrateur", spr: "noone", bg: "spr_box", x: 400, y: 300, sc: 1}];
+    let lines = [{id: 0, fr: "Il était une fois...", en: "Once upon a time...", duree: 3}];
+
+    function addActor() { actors.push({nom: "Perso", spr: "spr_diag", bg: "spr_box", x: 400, y: 550, sc: 1}); render(); }
+    function addLine() { lines.push({id: 0, fr: "", en: "", duree: 0}); render(); }
+
+    function render() {
+        document.getElementById('actors').innerHTML = actors.map((a, i) => `
+            <div class="flex" style="margin-bottom:5px">
+                <input type="text" value="${a.nom}" onchange="actors[${i}].nom=this.value" placeholder="Nom">
+                <input type="text" value="${a.spr}" onchange="actors[${i}].spr=this.value" placeholder="Sprite">
+                <input type="number" value="${a.x}" onchange="actors[${i}].x=Number(this.value)" style="width:70px">
+                <input type="number" value="${a.y}" onchange="actors[${i}].y=Number(this.value)" style="width:70px">
+                <button class="delete" onclick="actors.splice(${i},1); render()">X</button>
+            </div>`).join('');
+
+        document.getElementById('lines').innerHTML = lines.map((l, i) => `
+            <div class="line-item">
+                <div class="flex">
+                    <select onchange="lines[${i}].id=Number(this.value)">
+                        ${actors.map((a, idx) => `<option value="${idx}" ${l.id==idx?'selected':''}>${a.nom}</option>`).join('')}
+                    </select>
+                    <div>
+                        <label>Durée (0 = clic, >0 = auto sec)</label>
+                        <input type="number" value="${l.duree}" onchange="lines[${i}].duree=Number(this.value)" style="width:100px">
+                    </div>
+                </div>
+                <textarea placeholder="Français" onchange="lines[${i}].fr=this.value" style="margin-top:5px">${l.fr}</textarea>
+                <textarea placeholder="Anglais" onchange="lines[${i}].en=this.value">${l.en}</textarea>
+                <button class="delete" onclick="lines.splice(${i},1); render()">Supprimer</button>
+            </div>`).join('');
+    }
+
+    function exportGML() {
+        let isCine = document.getElementById('is_cine').value;
+        let gml = `// --- DÉCLENCHEMENT ---\n`;
+        gml += `var _data = {\n    box: { x: ${document.getElementById('bx').value}, y: ${document.getElementById('by').value}, w: ${document.getElementById('bw').value}, h: ${document.getElementById('bh').value}, sprite: spr_rpg_proto_menu },\n`;
+        gml += `    casting: [\n` + actors.map(a => `        { nom: "${a.nom}", sprite: ${a.spr}, bg_sprite: ${a.bg}, x: ${a.x}, y: ${a.y}, scale_x: ${a.sc} }`).join(',\n') + `\n    ],\n`;
+        gml += `    lignes: [\n` + lines.map(l => {
+            let dur = l.duree > 0 ? `, duree: ${l.duree * 60}` : ""; // On convertit en frames (60 fps)
+            return `        { id: ${l.id}, texte: { fr: "${l.fr}", en: "${l.en}" }${dur} }`;
+        }).join(',\n') + `\n    ]\n};\n\n`;
+        gml += `obj_dialogue_manager.is_cinematic = ${isCine};\n`;
+        gml += `obj_dialogue_manager.demarrer_dialogue(_data, noone);`;
+
+        document.getElementById('output').innerText = gml;
+    }
+
+    render();
+</script>
+</body>
+</html>

@@ -14,7 +14,7 @@ function scr_get_hit(){
 
 	// === KNOCKBACK (SUR PLUSIEURS FRAMES) ===
 	var dir = point_direction(other.x, other.y, x, y);
-	if(object_get_parent(obj_creator) == player_parent){dir = point_direction(0, 0, obj_creator.last_dir_x, obj_creator.last_dir_y)}
+	if(object_get_parent(obj_creator) == obj_player_base){dir = point_direction(0, 0, obj_creator.last_dir_x, obj_creator.last_dir_y)}
 
 	kb_force    = other.knockback_force;
 	kb_dir      = dir;

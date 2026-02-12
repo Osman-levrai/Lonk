@@ -46,6 +46,7 @@ if(actuel){
 	path_end();
 	obj_lien.speed_factor = 1
 	if(attrape){
+		mere.suivre_combo = true;
 		state = "THROW";
 		attrape.x = x;
 		attrape.y = y;
@@ -116,7 +117,8 @@ if (!switch_mode && InputCheck(INPUT_VERB.SWITCH) && switch_cooldown <= 0) {
         fusee_active = true;
         
         if (_is_special) {
-            fusee_speed = fusee_speed_initial *4; 
+			objCombat_tactical.temps_combo_timer = objCombat_tactical.temps_combo_max
+            fusee_speed = fusee_speed_initial *RALENTISSEMENT_CHOIX/2; 
             is_special_switch = true;    
 			show_debug_message("SWITCH SPECIAL")
 			
@@ -397,11 +399,11 @@ else if (play && !actuel ) {
         play_step_counter = 0;
     }
 } 
-else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_peut_bouger && !play && !record && mode_ia) {
+else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_peut_bouger && !play && !record && mode_ia && !combo_mode) {
     
     // 1. DÉFINITION DES CIBLES
     coop_ally = mere;
-    coop_target = scr_get_nearest_enemy(250);
+    coop_target = scr_get_nearest_enemy(150);
 
     // 2. LOGIQUE DE RECALCUL INTELLIGENT
     // On détermine quelle est la cible prioritaire du mouvement actuel pour vérifier si elle a bougé
@@ -453,7 +455,61 @@ else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_
     // ============================================================
     // A. ÉTAT OFFENSIF (AGRESSIF & RÉACTIF)
     // ============================================================
-    if (coop_state == "OFFENSIVE" && coop_target != noone) {
+	if(suivre_combo && instance_exists(mere)) {
+    
+	    var _valid_target = noone;
+	    var _list = ds_list_create();
+	    var _nb = collision_circle_list(mere.x, mere.y, 400, obj_ennemie, false, true, _list, true);
+
+	    for (var i = 0; i < _nb; i++) {
+	        var _e = _list[| i];
+	        if (_e.hit_timer > 0) {
+	            _valid_target = _e;
+	            break;
+	        }
+	    }
+	    ds_list_destroy(_list);
+
+	    if (_valid_target != noone) {
+	        var _dist_mere_ennemi = point_distance(mere.x, mere.y, _valid_target.x, _valid_target.y);
+	        var _target_x, _target_y;
+
+	        if (_dist_mere_ennemi > 100) {
+	            var _dir_attack = point_direction(mere.x, mere.y, _valid_target.x, _valid_target.y);
+	            var _back_x = _valid_target.x + lengthdir_x(40, _dir_attack);
+	            var _back_y = _valid_target.y + lengthdir_y(40, _dir_attack);
+
+	            if (!place_meeting(_back_x, _back_y, obj_collision_parent)) {
+	                _target_x = _back_x;
+	                _target_y = _back_y;
+	            } else {
+	                _target_x = _valid_target.x;
+	                _target_y = _valid_target.y;
+	            }
+	        } else {
+	            _target_x = _valid_target.x;
+	            _target_y = _valid_target.y;
+	        }
+
+	        if (point_distance(x, y, _target_x, _target_y) < 16) {
+	            path_end();
+	            var _dir = point_direction(x, y, _valid_target.x, _valid_target.y);
+	            last_dir_x = lengthdir_x(1, _dir);
+	            last_dir_y = lengthdir_y(1, _dir);
+
+	        } else {
+	            if (!coop_following || coop_repath_timer == 10) {
+	                if (mp_grid_path(grid, path, x, bbox_bottom - 1, _target_x, _target_y, true)) {
+	                    path_start(path, vitesse_max, path_action_stop, false);
+	                    coop_following = true;
+	                }
+	            }
+	        }
+	    } else{
+			suivre_combo = false;
+		}
+	}
+    else if (coop_state == "OFFENSIVE" && coop_target != noone) {
         var dist_enemy = point_distance(x, y, coop_target.x, coop_target.y);
         var range_attack = 40; 
 
@@ -482,51 +538,116 @@ else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_
     }
 
     // ============================================================
-    // B. ÉTAT CONTRÔLÉ (RÉACTIF)
+    // B. & C. INTELLIGENCE TACTIQUE (CONTROL & FLEE AVANCÉS)
     // ============================================================
-    else if (coop_state == "CONTROL" && coop_target != noone) {
-        var dist_enemy = point_distance(x, y, coop_target.x, coop_target.y);
-        var ideal_dist = 120; 
-        var margin = 20;
+    else if ((coop_state == "CONTROL" || coop_state == "FLEE") && coop_target != noone) {
+        
+        // --- 1. DÉTECTION DE TOUS LES ENNEMIS ---
+        // On récupère tous les ennemis dans un rayon de 250 pixels (Zone de danger)
+        var _enemies_list = ds_list_create();
+        var _count = collision_circle_list(x, y, 250, obj_ennemie, false, true, _enemies_list, false);
+        
+        // Paramètres selon le mode
+        var _ideal_dist = 120;
+        var _best_score = -999999;
+        var _best_x = x;
+        var _best_y = y;
+        var _found_spot = false;
 
-        // Calcul de la destination idéale une seule fois
-        var target_x = x; 
-        var target_y = y;
-        var need_move = false;
-
-        if (dist_enemy < ideal_dist - margin) {
-            // Trop près : On recule
-            var _dir_away = point_direction(coop_target.x, coop_target.y, x, y);
-            target_x = x + lengthdir_x(60, _dir_away); // On vise un point plus loin pour éviter les micro-pas
-            target_y = y + lengthdir_y(60, _dir_away);
-            need_move = true;
-        }
-        else if (dist_enemy > ideal_dist + margin) {
-            // Trop loin : On avance
-            target_x = coop_target.x;
-            target_y = coop_target.y;
-            need_move = true;
-        }
-
-        if (need_move) {
-            // Utilisation de mp_potential_step pour les petits ajustements (PLUS FLUIDE QUE LA GRID)
-            // Si on est proche de la zone voulue, on évite le pathfinding lourd
-            if (point_distance(x, y, target_x, target_y) < 60) {
-                 mp_potential_step(target_x, target_y, vitesse_max, false);
+        // --- 2. ANALYSE DES POINTS CANDIDATS ---
+        // On teste 8 directions autour de soi + sa position actuelle (9 points total)
+        for (var i = 0; i < 9; i++) {
+            
+            var _test_x, _test_y;
+            
+            // i=0 est notre position actuelle (rester sur place est une option !)
+            if (i == 0) {
+                _test_x = x;
+                _test_y = y;
             } else {
-                // Sinon on utilise le pathfinding classique
+                // Les 8 autres sont autour, à une courte distance (ex: 60px) pour se repositionner
+                var _angle = (i - 1) * 45; 
+                _test_x = x + lengthdir_x(60, _angle);
+                _test_y = y + lengthdir_y(60, _angle);
+            }
+
+            // --- A. CRITÈRE ÉLIMINATOIRE : MUR ---
+            // Si le point est dans un mur, score nul, on passe au suivant
+            if (place_meeting(_test_x, _test_y, obj_collision_parent)) {
+                continue; 
+            }
+
+            // --- B. CALCUL DU SCORE ---
+            var _current_score = 0;
+
+            // -- Gestion des ennemis (Le plus important) --
+            if (_count > 0) {
+                var _dist_min_enemy = 10000;
+                
+                // On boucle sur TOUS les ennemis proches pour voir si ce point est sûr
+                for (var k = 0; k < _count; k++) {
+                    var _enn = _enemies_list[| k];
+                    // Si l'ennemi est mort ou pas une menace immédiate, on l'ignore (optionnel)
+                    if (!instance_exists(_enn)) continue; 
+                    
+                    var _d = point_distance(_test_x, _test_y, _enn.x, _enn.y);
+                    if (_d < _dist_min_enemy) _dist_min_enemy = _d;
+                }
+                
+                // Plus on est loin de l'ennemi le plus proche, mieux c'est
+                // On met un poids énorme là-dessus pour la survie
+                _current_score += _dist_min_enemy * 2; 
+            }
+
+            // -- Logique Spécifique au Mode --
+            
+            if (coop_state == "CONTROL") {
+                // On veut être à ~120px de la cible principale
+                var _dist_to_target = point_distance(_test_x, _test_y, coop_target.x, coop_target.y);
+                var _diff = abs(_dist_to_target - _ideal_dist);
+                
+                // Plus la différence est petite (proche de 120), plus le score est haut
+                // On soustrait la différence (pénalité)
+                _current_score -= _diff * 3; 
+            }
+            else if (coop_state == "FLEE") {
+                // On veut se rapprocher de l'allié pour se cacher
+                var _dist_ally = point_distance(_test_x, _test_y, coop_ally.x, coop_ally.y);
+                // Pénalité si on s'éloigne de l'allié
+                _current_score -= _dist_ally * 1.5;
+            }
+
+            // --- C. SÉLECTION DU MEILLEUR ---
+            if (_current_score > _best_score) {
+                _best_score = _current_score;
+                _best_x = _test_x;
+                _best_y = _test_y;
+                _found_spot = true;
+            }
+        }
+        ds_list_destroy(_enemies_list); // Toujours nettoyer
+
+        // --- 3. DÉPLACEMENT VERS LE MEILLEUR POINT ---
+        if (_found_spot) {
+            // Si le meilleur point est très proche de nous (< 8px), on ne bouge pas (stabilité)
+            if (point_distance(x, y, _best_x, _best_y) > 8) {
+                
+                // On utilise le pathfinding standard pour y aller
+                // On utilise le timer de repath pour ne pas recalculer à chaque frame si ce n'est pas nécessaire
                 if (!coop_following || coop_repath_timer == 10) {
-                    if (mp_grid_path(grid, path, x, bbox_bottom - 1, target_x, target_y, true)) {
+                    if (mp_grid_path(grid, path, x, bbox_bottom - 1, _best_x, _best_y, true)) {
                         path_start(path, vitesse_max, path_action_stop, false);
                         coop_following = true;
                     }
                 }
+            } else {
+                path_end(); // On est au "Sweet Spot", on s'arrête et on vise
+                
+                // On se tourne vers la menace principale
+                var _dir = point_direction(x, y, coop_target.x, coop_target.y);
+                last_dir_x = lengthdir_x(1, _dir);
+                last_dir_y = lengthdir_y(1, _dir);
             }
-        } else {
-            path_end();
-            var _dir = point_direction(x, y, coop_target.x, coop_target.y);
-            last_dir_x = lengthdir_x(1, _dir);
-            last_dir_y = lengthdir_y(1, _dir);
         }
     }
 
@@ -554,7 +675,6 @@ else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_
             }
         }
     }
-    
     // ============================================================
     // D. SUIVI PAR DÉFAUT
     // ============================================================
@@ -624,9 +744,9 @@ if(switch_mode && !obj_lien.fusee_active){
 	play_step_accumulator = 0; // Nouveau : Reset de l'accumulateur précis
 }
 if(!actuel && mere.actuel){
-	var distance = point_direction(x, y, mere.x, mere.y)
+	var distance = point_distance(x, y, mere.x, mere.y)
 	if(distance >= distance_combo_zone){
-		var _margin = 10; 
+		var _margin = 15; 
 		var _liste = ds_list_create();
 		var _nb = collision_rectangle_list(bbox_left-_margin, bbox_top-_margin, bbox_right+_margin, bbox_bottom+_margin, obj_ennemie, false, true, _liste, false);
 		if(_nb > 0){

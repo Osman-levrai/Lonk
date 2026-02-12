@@ -23,6 +23,7 @@ if(state == "SHIELD"){
         // -------------------------------------------
 		shield_obj.shield_lag = lag/3
 		array_push(other.already_hit, id);
+		array_push(other.already_hit, mere);
 		exit;
 	}
 	else{shield_obj.shield_timer = 0;}

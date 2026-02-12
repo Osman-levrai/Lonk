@@ -9,7 +9,8 @@ if(mob_peut_bouger){
 		if(InputReleased(INPUT_VERB.DODGE)){auto_ralenti_record = (auto_ralenti_record == false)}
 	}
 	if((InputCheck(INPUT_VERB.RALENTI)|| ((personnage1.record || personnage2.record) && auto_ralenti_record))){
-		if(personnage1.is_special_switch || personnage2.is_special_switch){
+		if(personnage1.is_special_switch || personnage2.is_special_switch && temps_combo_timer >0){
+			temps_combo_timer --;
 			room_speed = defaultRoomSpeed / RALENTISSEMENT_CHOIX;
 		}else if(ralenti >0){
 			room_speed = defaultRoomSpeed / RALENTISSEMENT;

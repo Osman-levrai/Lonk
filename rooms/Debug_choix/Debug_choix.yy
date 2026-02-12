@@ -8,7 +8,6 @@
   "instanceCreationOrder":[
     {"name":"inst_3EDCF489","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_4CCD1AA2","path":"rooms/Debug_choix/Debug_choix.yy",},
-    {"name":"inst_160F944A","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_552A81E","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_3B66E829","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_1557AD9D","path":"rooms/Debug_choix/Debug_choix.yy",},
@@ -17,10 +16,11 @@
     {"name":"inst_44477548","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_28D6F9F","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_6B5A907D","path":"rooms/Debug_choix/Debug_choix.yy",},
-    {"name":"inst_6E77A71D","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_18B2F6DC","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_54BD4187","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_566F11A8","path":"rooms/Debug_choix/Debug_choix.yy",},
+    {"name":"inst_17E7E9E","path":"rooms/Debug_choix/Debug_choix.yy",},
+    {"name":"inst_507EC12E","path":"rooms/Debug_choix/Debug_choix.yy",},
   ],
   "isDnd":false,
   "layers":[
@@ -42,7 +42,6 @@
         {"$GMRInstance":"v4","%Name":"inst_6B5A907D","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_6B5A907D","objectId":{"name":"next_room","path":"objects/next_room/next_room.yy",},"properties":[
             {"$GMOverriddenProperty":"v1","%Name":"","name":"","objectId":{"name":"next_room","path":"objects/next_room/next_room.yy",},"propertyId":{"name":"prochaine_room","path":"objects/next_room/next_room.yy",},"resourceType":"GMOverriddenProperty","resourceVersion":"2.0","value":"test_tiled",},
           ],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":512.0,"y":192.0,},
-        {"$GMRInstance":"v4","%Name":"inst_6E77A71D","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_6E77A71D","objectId":{"name":"obj_test_pnj","path":"objects/obj_test_pnj/obj_test_pnj.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":416.0,"y":448.0,},
       ],"layers":[],"name":"Instances_2","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRInstanceLayer":"","%Name":"Player","depth":300,"effectEnabled":true,"effectType":null,"gridX":32,"gridY":32,"hierarchyFrozen":false,"inheritLayerDepth":false,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"instances":[
         {"$GMRInstance":"v4","%Name":"inst_EF92F55","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_EF92F55","objectId":{"name":"objCombat_tactical","path":"objects/objCombat_tactical/objCombat_tactical.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":32.0,"y":0.0,},
@@ -51,7 +50,10 @@
       ],"layers":[],"name":"Player","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRInstanceLayer":"","%Name":"Instances_1","depth":400,"effectEnabled":true,"effectType":null,"gridX":16,"gridY":1,"hierarchyFrozen":false,"inheritLayerDepth":true,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"instances":[
         {"$GMRInstance":"v4","%Name":"inst_612FC65E","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_612FC65E","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_612FC65E","objectId":{"name":"obj_case_selectionne","path":"objects/obj_case_selectionne/obj_case_selectionne.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":0.0,"y":0.0,},
-        {"$GMRInstance":"v4","%Name":"inst_160F944A","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_160F944A","path":"rooms/tactical_2/tactical_2.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_160F944A","objectId":{"name":"obj_test_pnj","path":"objects/obj_test_pnj/obj_test_pnj.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":496.0,"y":447.0,},
+        {"$GMRInstance":"v4","%Name":"inst_17E7E9E","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_17E7E9E","objectId":{"name":"obj_dialogue_manager","path":"objects/obj_dialogue_manager/obj_dialogue_manager.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":80.0,"y":16.0,},
+        {"$GMRInstance":"v4","%Name":"inst_507EC12E","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_507EC12E","objectId":{"name":"obj_pnj_test","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"previewSprite":{"name":"spr_iddle_test_shashin_down_iddle","path":"sprites/spr_iddle_test_shashin_down_iddle/spr_iddle_test_shashin_down_iddle.yy",},"properties":[
+            {"$GMOverriddenProperty":"v1","%Name":"","name":"","objectId":{"name":"obj_pnj_test","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"propertyId":{"name":"sprite_index","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"resourceType":"GMOverriddenProperty","resourceVersion":"2.0","value":"spr_iddle_test_shashin_down_iddle",},
+          ],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":352.0,"y":394.0,},
       ],"layers":[],"name":"Instances_1","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRAssetLayer":"","%Name":"Assets_1","assets":[
         {"$GMRSpriteGraphic":"v1","%Name":"graphic_920BE2A","animationSpeed":1.0,"colour":4294967295,"frozen":true,"headPosition":0.0,"ignore":true,"inheritedItemId":{"name":"graphic_920BE2A","path":"rooms/tactical_2/tactical_2.yy",},"inheritItemSettings":false,"name":"graphic_920BE2A","resourceType":"GMRSpriteGraphic","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"spriteId":{"name":"spr_room_2_test","path":"sprites/spr_room_2_test/spr_room_2_test.yy",},"x":0.0,"y":0.0,},
