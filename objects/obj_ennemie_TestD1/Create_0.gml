@@ -62,7 +62,7 @@ scr_add_hitbox_to_attack(list_hitbox, [1, 0, 0, 1, 1, 5, 10,
 								
 
 list_grab = [] //(frame start, x offset, y offset, width, height, lifetime)
-array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
+array_push(list_grab, [2,0,0,0.8,0.8,5,5,1,20,50,6,60]);
 
 // PATHFINDING SETUP
 cell_size = 16;

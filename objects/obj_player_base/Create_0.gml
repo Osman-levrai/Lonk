@@ -44,6 +44,8 @@ switch_mode = false;
 record = false;
 play = true;
 
+is_special_switch = false;
+
 
 
 poids = 1
@@ -142,7 +144,7 @@ mon_viseur.shoot_arme = obj_shoot
 //------------------------------------------------
 mode_ia = true;
 type_comportement = "FLEE";
-coop_state = "OFFENSIVE";
+coop_state = "CONTROL";
 coop_spacing_defense = 100;
 coop_spacing_attaque = 100;
 coop_zone_autour = 60;
@@ -204,7 +206,7 @@ array_push(combo.hitboxs_from_animation, list_hitbox_attack3);
 // Grab / Throw
 //------------------------------------------------
 list_grab = [];
-array_push(list_grab, [3, 0, 0, 0.6, 0.6, 5]);
+array_push(list_grab, [2,0,0,0.8,0.8,5,5,1,20,50,6,60]);
 
 cooldown_grab = 20;
 peut_grab = true;

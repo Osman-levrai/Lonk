@@ -10,7 +10,7 @@ draw_set_alpha(1);
 if (sprite_dialogue_index != -1) {
     draw_sprite(
         sprites_dialogue[sprite_dialogue_index],
-        0,
+        image_index,
         box_x1 - 64,
         box_y2 - 64
     );

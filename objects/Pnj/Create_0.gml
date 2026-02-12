@@ -25,7 +25,7 @@ max_width = box_x2 - box_x1 - 40;
 
 /// === SPRITES DE DIALOGUE (OPTIONNEL) ===
 sprites_dialogue = [
-    spr_prot_test_rpg
+    spr_dialogue_nour_normal
 ];
 sprite_dialogue_index = -1;
 

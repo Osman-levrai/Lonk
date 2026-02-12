@@ -116,9 +116,12 @@ if (!switch_mode && InputCheck(INPUT_VERB.SWITCH) && switch_cooldown <= 0) {
         fusee_active = true;
         
         if (_is_special) {
-            fusee_speed = fusee_speed_initial * 0.1; 
-            is_special_switch = true;                
+            fusee_speed = fusee_speed_initial *4; 
+            is_special_switch = true;    
+			show_debug_message("SWITCH SPECIAL")
+			
         } else {
+			show_debug_message("Pas switch")
             fusee_speed = fusee_speed_initial;       
             is_special_switch = false;
         }
@@ -171,8 +174,10 @@ if (switch_cooldown > 0) { switch_cooldown--; }
 		}
 		if(keyShield ){
 			if(viseur_activer){
+				entrain_viser = true;
 				mon_viseur.deplacement_viseur()
 			}else{
+				entrain_viser = false;
 				shield_obj.activer_shield();
 				if(shield_obj.visible){
 					array_push(historique_option, state);
@@ -389,15 +394,14 @@ else if (play && !actuel ) {
 		state = "IDLE"
         play = false;
         temps_ecoule = 0;
-        play_step_counter = 0; // Reset (bien que non utilisé avec cette méthode, c'est propre)
+        play_step_counter = 0;
     }
 } 
-// ... (Début du Else If inchangé) ...
 else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_peut_bouger && !play && !record && mode_ia) {
     
     // 1. DÉFINITION DES CIBLES
     coop_ally = mere;
-    coop_target = scr_get_nearest_enemy(150);
+    coop_target = scr_get_nearest_enemy(250);
 
     // 2. LOGIQUE DE RECALCUL INTELLIGENT
     // On détermine quelle est la cible prioritaire du mouvement actuel pour vérifier si elle a bougé
@@ -416,13 +420,12 @@ else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_
         _dest_x = coop_ally.x; _dest_y = coop_ally.y;
     }
 
-    // A-t-elle beaucoup bougé depuis le dernier calcul ? (> 32 pixels)
     var _dist_moved = point_distance(last_target_x, last_target_y, _dest_x, _dest_y);
     if (_dist_moved > 32) {
         force_repath = true;
     }
 
-    // Gestion du Timer
+
     coop_repath_timer--;
     
     // 3. MISE À JOUR DU CHEMIN (Seulement si nécessaire ou Timer écoulé)
@@ -620,25 +623,32 @@ if(switch_mode && !obj_lien.fusee_active){
 	// --- INITIALISATION DE L'ACCUMULATEUR ---
 	play_step_accumulator = 0; // Nouveau : Reset de l'accumulateur précis
 }
-if(!actuel){
-	
-	var _margin = 5; 
-	var _liste = ds_list_create();
-	var _nb = collision_rectangle_list(bbox_left-_margin, bbox_top-_margin, bbox_right+_margin, bbox_bottom+_margin, obj_ennemie, false, true, _liste, false);
-	if(_nb > 0){
-		for(var i = 0; i < ds_list_size(_liste); i ++){
-			var ennemie = _liste[| i];
-			if(ennemie.hit_timer >0){
-				combo_mode = true;
+if(!actuel && mere.actuel){
+	var distance = point_direction(x, y, mere.x, mere.y)
+	if(distance >= distance_combo_zone){
+		var _margin = 10; 
+		var _liste = ds_list_create();
+		var _nb = collision_rectangle_list(bbox_left-_margin, bbox_top-_margin, bbox_right+_margin, bbox_bottom+_margin, obj_ennemie, false, true, _liste, false);
+		if(_nb > 0){
+			for(var i = 0; i < ds_list_size(_liste); i ++){
+				var ennemie = _liste[| i];
+				if(ennemie.hit_timer >0){
+					combo_mode = true;
+				}
+				else{
+					combo_mode = false;
+				}
 			}
-			else{
-				combo_mode = false;
-			}
+		}else{
+			combo_mode = false;
 		}
+		ds_list_destroy(_liste);
+	
 	}else{
 		combo_mode = false;
 	}
-	ds_list_destroy(_liste);
+	
+	
 } else{
 	combo_mode = false
 }
