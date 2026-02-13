@@ -17,7 +17,7 @@ if (!is_cinematic && instance_exists(pnj_ref) && instance_exists(player_parent))
 
 // 1. ANIMATION CONTINUE (Idle vs Speak)
 is_speaking = (char_index < string_length(dialogue_complet));
-portrait_frame += (is_speaking ? 0.25 : 0.08); // Bouche bouge ou respiration idle
+portrait_frame += (is_speaking ? 0.08 : 0.08); // Bouche bouge ou respiration idle
 box_frame += 0.1;
 actor_bg_frame += 0.1;
 

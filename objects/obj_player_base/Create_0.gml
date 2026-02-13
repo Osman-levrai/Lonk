@@ -181,11 +181,15 @@ sprite_choix_throw = spr_testPerso_ThrowC;
 list_hitbox_attack  = instance_create_layer(0, 0, "Instances", obj_attack);
 list_hitbox_attack2 = instance_create_layer(0, 0, "Instances", obj_attack);
 list_hitbox_attack3 = instance_create_layer(0, 0, "Instances", obj_attack);
-
+// (frame start, x, y, w, h, lifetime, damage,
+//  knockback_force, knockback_duration, hit_stun,
+//  shield_knockback, shield_lag)
 scr_add_hitbox_to_attack(list_hitbox_attack,  [2,0,0,0.5,0.5,5,5,0.1,10,30,6,60])
 scr_add_hitbox_to_attack(list_hitbox_attack,  [4,0,0,0.5,0.5,5,5,0.1,10,30,6,60])
 scr_add_hitbox_to_attack(list_hitbox_attack2, [2,0,0,0.5,0.5,5,5,0.05,10,30,6,60]);
-scr_add_hitbox_to_attack(list_hitbox_attack3, [2,0,0,0.8,0.8,5,5,1,20,50,6,60]);
+scr_add_hitbox_to_attack(list_hitbox_attack3, [2,0,0,0.8,0.8,5,5,
+												1.5,20,90,
+												6,60]);
 
 //------------------------------------------------
 // Combo

@@ -36,8 +36,8 @@
   ],
   "name":"isometric",
   "parent":{
-    "name":"test",
-    "path":"test.yyp",
+    "name":"Rooms",
+    "path":"folders/Rooms.yy",
   },
   "parentRoom":null,
   "physicsSettings":{

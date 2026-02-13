@@ -140,7 +140,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.2.213",
+    "IDEVersion":"2024.14.0.207",
   },
   "name":"test",
   "resources":[
@@ -184,6 +184,7 @@
     {"id":{"name":"obj_maman_irreel","path":"objects/obj_maman_irreel/obj_maman_irreel.yy",},},
     {"id":{"name":"obj_menu_caractere_config","path":"objects/obj_menu_caractere_config/obj_menu_caractere_config.yy",},},
     {"id":{"name":"obj_menu_enfant_spe","path":"objects/obj_menu_enfant_spe/obj_menu_enfant_spe.yy",},},
+    {"id":{"name":"obj_menu_Home","path":"objects/obj_menu_Home/obj_menu_Home.yy",},},
     {"id":{"name":"obj_menu_maman_chien","path":"objects/obj_menu_maman_chien/obj_menu_maman_chien.yy",},},
     {"id":{"name":"obj_menu_tactical_mode","path":"objects/obj_menu_tactical_mode/obj_menu_tactical_mode.yy",},},
     {"id":{"name":"obj_menu_tactical","path":"objects/obj_menu_tactical/obj_menu_tactical.yy",},},
@@ -209,6 +210,7 @@
     {"id":{"name":"objController","path":"objects/objController/objController.yy",},},
     {"id":{"name":"player_parent","path":"objects/player_parent/player_parent.yy",},},
     {"id":{"name":"Debug_choix","path":"rooms/Debug_choix/Debug_choix.yy",},},
+    {"id":{"name":"Home","path":"rooms/Home/Home.yy",},},
     {"id":{"name":"isometric","path":"rooms/isometric/isometric.yy",},},
     {"id":{"name":"tactical_2","path":"rooms/tactical_2/tactical_2.yy",},},
     {"id":{"name":"tactical","path":"rooms/tactical/tactical.yy",},},
@@ -624,6 +626,7 @@
     {"id":{"name":"spr_room_2_test","path":"sprites/spr_room_2_test/spr_room_2_test.yy",},},
     {"id":{"name":"spr_rpg_proto_action","path":"sprites/spr_rpg_proto_action/spr_rpg_proto_action.yy",},},
     {"id":{"name":"spr_rpg_proto_analyser","path":"sprites/spr_rpg_proto_analyser/spr_rpg_proto_analyser.yy",},},
+    {"id":{"name":"spr_rpg_proto_menu_animeTest","path":"sprites/spr_rpg_proto_menu_animeTest/spr_rpg_proto_menu_animeTest.yy",},},
     {"id":{"name":"spr_rpg_proto_menu_clicked","path":"sprites/spr_rpg_proto_menu_clicked/spr_rpg_proto_menu_clicked.yy",},},
     {"id":{"name":"spr_rpg_proto_menu_enfant","path":"sprites/spr_rpg_proto_menu_enfant/spr_rpg_proto_menu_enfant.yy",},},
     {"id":{"name":"spr_rpg_proto_menu_hover","path":"sprites/spr_rpg_proto_menu_hover/spr_rpg_proto_menu_hover.yy",},},
@@ -662,6 +665,7 @@
   "resourceType":"GMProject",
   "resourceVersion":"2.0",
   "RoomOrderNodes":[
+    {"roomId":{"name":"Home","path":"rooms/Home/Home.yy",},},
     {"roomId":{"name":"Debug_choix","path":"rooms/Debug_choix/Debug_choix.yy",},},
     {"roomId":{"name":"tactical","path":"rooms/tactical/tactical.yy",},},
     {"roomId":{"name":"tactical_2","path":"rooms/tactical_2/tactical_2.yy",},},

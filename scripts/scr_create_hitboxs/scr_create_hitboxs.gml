@@ -13,7 +13,7 @@ function scr_create_hitboxs(attack, vise_x, vise_y, owner=id){
         var knockback = _hitbox_data[7];
 		var knockback_duration = _hitbox_data[8];
 		var hit_stun = _hitbox_data[9];
-		 var knockback_OS = _hitbox_data[10];
+		var knockback_OS = _hitbox_data[10];
 		var hit_stun_OS = _hitbox_data[11];
 	
         if (owner.image_index_precedent < _frame_start && owner.image_index>= _frame_start) {

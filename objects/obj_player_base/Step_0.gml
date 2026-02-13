@@ -115,17 +115,16 @@ if (!switch_mode && InputCheck(INPUT_VERB.SWITCH) && switch_cooldown <= 0) {
         }
         
         fusee_active = true;
-        
         if (_is_special) {
 			objCombat_tactical.temps_combo_timer = objCombat_tactical.temps_combo_max
             fusee_speed = fusee_speed_initial *RALENTISSEMENT_CHOIX/2; 
-            is_special_switch = true;    
+            other.is_special_switch = true;    
 			show_debug_message("SWITCH SPECIAL")
 			
         } else {
 			show_debug_message("Pas switch")
             fusee_speed = fusee_speed_initial;       
-            is_special_switch = false;
+            other.is_special_switch = false;
         }
     }
     

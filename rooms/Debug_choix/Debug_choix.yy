@@ -11,7 +11,6 @@
     {"name":"inst_552A81E","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_3B66E829","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_1557AD9D","path":"rooms/Debug_choix/Debug_choix.yy",},
-    {"name":"inst_612FC65E","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_EF92F55","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_44477548","path":"rooms/Debug_choix/Debug_choix.yy",},
     {"name":"inst_28D6F9F","path":"rooms/Debug_choix/Debug_choix.yy",},
@@ -49,7 +48,6 @@
         {"$GMRInstance":"v4","%Name":"inst_28D6F9F","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_28D6F9F","objectId":{"name":"obj_maman_irreel","path":"objects/obj_maman_irreel/obj_maman_irreel.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":416.0,"y":278.0,},
       ],"layers":[],"name":"Player","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRInstanceLayer":"","%Name":"Instances_1","depth":400,"effectEnabled":true,"effectType":null,"gridX":16,"gridY":1,"hierarchyFrozen":false,"inheritLayerDepth":true,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"instances":[
-        {"$GMRInstance":"v4","%Name":"inst_612FC65E","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_612FC65E","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_612FC65E","objectId":{"name":"obj_case_selectionne","path":"objects/obj_case_selectionne/obj_case_selectionne.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":0.0,"y":0.0,},
         {"$GMRInstance":"v4","%Name":"inst_17E7E9E","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_17E7E9E","objectId":{"name":"obj_dialogue_manager","path":"objects/obj_dialogue_manager/obj_dialogue_manager.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":80.0,"y":16.0,},
         {"$GMRInstance":"v4","%Name":"inst_507EC12E","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_507EC12E","objectId":{"name":"obj_pnj_test","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"previewSprite":{"name":"spr_iddle_test_shashin_down_iddle","path":"sprites/spr_iddle_test_shashin_down_iddle/spr_iddle_test_shashin_down_iddle.yy",},"properties":[
             {"$GMOverriddenProperty":"v1","%Name":"","name":"","objectId":{"name":"obj_pnj_test","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"propertyId":{"name":"sprite_index","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"resourceType":"GMOverriddenProperty","resourceVersion":"2.0","value":"spr_iddle_test_shashin_down_iddle",},
@@ -63,8 +61,8 @@
   ],
   "name":"Debug_choix",
   "parent":{
-    "name":"test",
-    "path":"test.yyp",
+    "name":"Rooms",
+    "path":"folders/Rooms.yy",
   },
   "parentRoom":{
     "name":"tactical_2",

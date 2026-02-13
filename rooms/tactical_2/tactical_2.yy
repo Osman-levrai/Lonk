@@ -8,11 +8,6 @@
   "instanceCreationOrder":[
     {"name":"inst_3EDCF489","path":"rooms/tactical_2/tactical_2.yy",},
     {"name":"inst_37398D3B","path":"rooms/tactical_2/tactical_2.yy",},
-    {"name":"inst_612FC65E","path":"rooms/tactical_2/tactical_2.yy",},
-    {"name":"inst_1909147C","path":"rooms/tactical_2/tactical_2.yy",},
-    {"name":"inst_2268F6A9","path":"rooms/tactical_2/tactical_2.yy",},
-    {"name":"inst_3C089282","path":"rooms/tactical_2/tactical_2.yy",},
-    {"name":"inst_2A9160A2","path":"rooms/tactical_2/tactical_2.yy",},
     {"name":"inst_3C895F9D","path":"rooms/tactical_2/tactical_2.yy",},
     {"name":"inst_7CA182BA","path":"rooms/tactical_2/tactical_2.yy",},
     {"name":"inst_7C3EB5D5","path":"rooms/tactical_2/tactical_2.yy",},
@@ -128,11 +123,6 @@
           ],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":512.0,"y":448.0,},
       ],"layers":[],"name":"Instances_2","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRInstanceLayer":"","%Name":"Instances_1","depth":400,"effectEnabled":true,"effectType":null,"gridX":16,"gridY":1,"hierarchyFrozen":false,"inheritLayerDepth":true,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":false,"instances":[
-        {"$GMRInstance":"v4","%Name":"inst_612FC65E","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_612FC65E","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_612FC65E","objectId":{"name":"obj_case_selectionne","path":"objects/obj_case_selectionne/obj_case_selectionne.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":0.0,"y":0.0,},
-        {"$GMRInstance":"v4","%Name":"inst_1909147C","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_1909147C","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_1909147C","objectId":{"name":"obj_shield","path":"objects/obj_shield/obj_shield.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":-64.0,"y":352.0,},
-        {"$GMRInstance":"v4","%Name":"inst_2268F6A9","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_2268F6A9","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_2268F6A9","objectId":{"name":"obj_shield","path":"objects/obj_shield/obj_shield.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":-32.0,"y":384.0,},
-        {"$GMRInstance":"v4","%Name":"inst_3C089282","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":true,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_3C089282","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_3C089282","objectId":{"name":"obj_menu_enfant_spe","path":"objects/obj_menu_enfant_spe/obj_menu_enfant_spe.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":3.1333334,"scaleY":3.0,"x":448.0,"y":192.0,},
-        {"$GMRInstance":"v4","%Name":"inst_2A9160A2","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":true,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_2A9160A2","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_2A9160A2","objectId":{"name":"obj_case","path":"objects/obj_case/obj_case.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":-34.0,"scaleY":-24.0,"x":1056.0,"y":768.0,},
         {"$GMRInstance":"v4","%Name":"inst_283AFFB0","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":true,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_283AFFB0","path":"rooms/tactical/tactical.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_283AFFB0","objectId":{"name":"obj_ennemie_TestD1","path":"objects/obj_ennemie_TestD1/obj_ennemie_TestD1.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":160.0,"y":661.0,},
         {"$GMRInstance":"v4","%Name":"inst_160F944A","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_160F944A","objectId":{"name":"obj_test_pnj","path":"objects/obj_test_pnj/obj_test_pnj.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":496.0,"y":447.0,},
         {"$GMRInstance":"v4","%Name":"inst_6B6EEB12","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_6B6EEB12","objectId":{"name":"next_room","path":"objects/next_room/next_room.yy",},"properties":[
@@ -152,8 +142,8 @@
   ],
   "name":"tactical_2",
   "parent":{
-    "name":"test",
-    "path":"test.yyp",
+    "name":"Rooms",
+    "path":"folders/Rooms.yy",
   },
   "parentRoom":{
     "name":"tactical",

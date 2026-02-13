@@ -9,15 +9,12 @@ if(mob_peut_bouger){
 		if(InputReleased(INPUT_VERB.DODGE)){auto_ralenti_record = (auto_ralenti_record == false)}
 	}
 	if((InputCheck(INPUT_VERB.RALENTI)|| ((personnage1.record || personnage2.record) && auto_ralenti_record))){
-		if(personnage1.is_special_switch || personnage2.is_special_switch && temps_combo_timer >0){
-			temps_combo_timer --;
-			room_speed = defaultRoomSpeed / RALENTISSEMENT_CHOIX;
+		if(personnage1.is_special_switch || personnage2.is_special_switch){
+			room_speed = defaultRoomSpeed / RALENTISSEMENT_CHOIX*2;
 		}else if(ralenti >0){
 			room_speed = defaultRoomSpeed / RALENTISSEMENT;
 			ralenti -= 1 * RALENTISSEMENT;
 		}
-	} else if((personnage1.combo_mode || personnage2.combo_mode)){
-		room_speed = defaultRoomSpeed /RALENTISSEMENT_CHOIX
 	}else{
 		room_speed = defaultRoomSpeed;
 	}

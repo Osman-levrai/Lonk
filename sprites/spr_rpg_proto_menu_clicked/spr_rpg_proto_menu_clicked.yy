@@ -42,7 +42,7 @@
     ],
     "top":3,
   },
-  "origin":4,
+  "origin":9,
   "parent":{
     "name":"Proto_RPG",
     "path":"folders/Sprites/HUD/Proto_RPG.yy",
@@ -94,7 +94,7 @@
     ],
     "visibleRange":null,
     "volume":1.0,
-    "xorigin":15,
+    "xorigin":12,
     "yorigin":16,
   },
   "swatchColours":null,
