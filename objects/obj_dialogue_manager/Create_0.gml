@@ -2,112 +2,96 @@ active = false;
 dialogue_data = noone;
 pnj_ref = noone;
 global.langue = "fr";
+is_cinematic = false;
 
+
+// Paramètres de distance
+distance_max = 100; // Si le joueur dépasse 100px, ça ferme
+// Casting et Focus
 actors_on_screen = []; 
 current_speaker_index = 0;
+is_speaking = false;
 
+// Layout
 current_box = { x: 50, y: 400, w: 700, h: 120, sprite: noone };
 
+// Texte & Animation
 dialogue_complet = "";
 dialogue_affiche = "";
 char_index = 0;
 char_timer = 0;
-dialogue_vitesse = 1;
 portrait_frame = 0;
-
-sound_typing = noone;
-sound_pitch_min = 0.9;
-sound_pitch_max = 1.1;
-audio_last_char = 0;
-box_frame = 0;
-actor_bg_frame = 0;
-
-is_cinematic = false;
+box_frame = 0;       // <--- FIX ICI
+actor_bg_frame = 0;  // <--- FIX ICI
 line_timer = 0;
-line_duration = -1; 
+line_duration = -1;
 
-/// === FONCTION CHARGER LIGNE (Blindée contre les crashs) ===
+// Sons
+sound_typing = noone;
+audio_last_char = 0;
+
+// Utilitaire de sécurité
+function get_var(_struct, _key, _default) {
+    if (_struct == undefined || !variable_struct_exists(_struct, _key)) return _default;
+    return _struct[$ _key];
+}
+
 function charger_ligne(_idx) {
-    // Sécurité 1 : On vérifie si les lignes existent
-    if (!variable_struct_exists(dialogue_data, "lignes") || array_length(dialogue_data.lignes) <= _idx) {
-        active = false;
-        return;
+    if (dialogue_data == noone || _idx >= array_length(dialogue_data.lignes)) {
+        active = false; return;
     }
-
     var _l = dialogue_data.lignes[_idx];
     
-    // 1. TEXTE MULTILINGUE
+    // Texte
     var _txt = _l.texte;
-    if (is_struct(_txt)) {
-        dialogue_complet = variable_struct_exists(_txt, global.langue) ? _txt[$ global.langue] : _txt.fr;
-    } else {
-        dialogue_complet = _txt;
-    }
+    dialogue_complet = is_struct(_txt) ? get_var(_txt, global.langue, _txt.fr) : _txt;
 
-    // 2. QUI PARLE ? (On force la lecture propre de l'ID)
-    if (variable_struct_exists(_l, "id")) {
-        current_speaker_index = real(_l[$ "id"]); 
-    }
-
-    // 3. MISE À JOUR SPRITE / FOND (C'est ça qui manquait !)
-    if (current_speaker_index < array_length(actors_on_screen)) {
-        if (variable_struct_exists(_l, "sprite")) actors_on_screen[current_speaker_index].sprite = _l.sprite;
-        if (variable_struct_exists(_l, "bg_sprite")) actors_on_screen[current_speaker_index].bg_sprite = _l.bg_sprite;
-    }
-
-    // 4. MOUVEMENT DE BOX
-    var _target_box = variable_struct_exists(_l, "box") ? _l.box : dialogue_data.box;
-    if (_target_box != undefined) {
-        current_box.x = _target_box.x;
-        current_box.y = _target_box.y;
-        current_box.w = _target_box.w;
-        current_box.h = _target_box.h;
-        if (variable_struct_exists(_target_box, "sprite")) current_box.sprite = _target_box.sprite;
-    }
-
+    // Speaker & Durée
+    current_speaker_index = real(get_var(_l, "id", 0));
     line_timer = 0;
-    line_duration = variable_struct_exists(_l, "duree") ? _l.duree : -1;
-    
-    // Reset technique
+    line_duration = get_var(_l, "duree", -1); 
+
+    // Updates visuels
+    if (current_speaker_index < array_length(actors_on_screen)) {
+        var _act = actors_on_screen[current_speaker_index];
+        if (variable_struct_exists(_l, "idle_spr")) _act.idle_spr = _l.idle_spr;
+        if (variable_struct_exists(_l, "speak_spr")) _act.speak_spr = _l.speak_spr;
+        if (variable_struct_exists(_l, "bg_sprite")) _act.bg_sprite = _l.bg_sprite;
+    }
+
+    // Box Update
+    var _b = get_var(_l, "box", dialogue_data.box);
+    current_box.x = _b.x; current_box.y = _b.y;
+    current_box.w = _b.w; current_box.h = _b.h;
+    current_box.sprite = get_var(_b, "sprite", noone);
+
     dialogue_affiche = "";
     char_index = 0;
-    char_timer = 0;
-    audio_last_char = 0;
-}
-	
 }
 
-/// === FONCTION DEMARRER (Avec sécurité anti-vide) ===
-function demarrer_dialogue(_dialogue, _pnj_ref) {
-    // Sécurité 2 : Si le dialogue n'a pas de lignes, on ne lance rien
-    if (!variable_struct_exists(_dialogue, "lignes") || array_length(_dialogue.lignes) == 0) {
-        show_debug_message("ERREUR : Dialogue vide !");
-        return;
-    }
-
+function demarrer_dialogue(_diag, _pnj) {
+    if (!is_struct(_diag) || array_length(_diag.lignes) == 0) return;
     active = true;
-    dialogue_data = _dialogue;
-    pnj_ref = _pnj_ref;
-    sound_typing = _pnj_ref.sound_typing;
+    dialogue_data = _diag;
+    pnj_ref = _pnj;
+    is_cinematic = get_var(_diag, "is_cinematic", false);
     
-    // Reset du casting
-    actors_on_screen = [];
-    if (variable_struct_exists(_dialogue, "casting")) {
-        // On copie le casting pour pouvoir modifier les sprites sans changer le PNJ d'origine
-        for(var i=0; i<array_length(_dialogue.casting); i++) {
-            var _orig = _dialogue.casting[i];
-            var _copy = {
-                nom: _orig.nom,
-                sprite: _orig.sprite,
-                bg_sprite: variable_struct_exists(_orig, "bg_sprite") ? _orig.bg_sprite : noone,
-                x: _orig.x,
-                y: _orig.y,
-                scale_x: _orig.scale_x
-            };
-            array_push(actors_on_screen, _copy);
-        }
-    }
+    // Son
+    sound_typing = (_pnj != noone && instance_exists(_pnj)) ? _pnj.sound_typing : noone;
 
+    // Build Casting
+    actors_on_screen = [];
+    var _cast = get_var(_diag, "casting", []);
+    for (var i=0; i<array_length(_cast); i++) {
+        var _c = _cast[i];
+        array_push(actors_on_screen, {
+            nom: get_var(_c, "nom", ""),
+            idle_spr: get_var(_c, "idle_spr", noone),
+            speak_spr: get_var(_c, "speak_spr", noone),
+            bg_sprite: get_var(_c, "bg_sprite", noone),
+            x: _c.x, y: _c.y, scale_x: get_var(_c, "scale_x", 1)
+        });
+    }
     dialogue_index = 0;
     charger_ligne(0);
 }

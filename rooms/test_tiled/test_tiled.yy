@@ -1,7 +1,7 @@
 {
   "$GMRoom":"v1",
   "%Name":"test_tiled",
-  "creationCodeFile":"rooms/tactical/RoomCreationCode.gml",
+  "creationCodeFile":"rooms/Debug_choix/RoomCreationCode.gml",
   "inheritCode":true,
   "inheritCreationOrder":true,
   "inheritLayers":false,

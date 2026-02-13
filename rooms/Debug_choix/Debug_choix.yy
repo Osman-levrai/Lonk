@@ -1,8 +1,8 @@
 {
   "$GMRoom":"v1",
   "%Name":"Debug_choix",
-  "creationCodeFile":"rooms/tactical/RoomCreationCode.gml",
-  "inheritCode":true,
+  "creationCodeFile":"rooms/Debug_choix/RoomCreationCode.gml",
+  "inheritCode":false,
   "inheritCreationOrder":true,
   "inheritLayers":false,
   "instanceCreationOrder":[
@@ -81,7 +81,7 @@
   "resourceVersion":"2.0",
   "roomSettings":{
     "Height":768,
-    "inheritRoomSettings":true,
+    "inheritRoomSettings":false,
     "persistent":false,
     "Width":1366,
   },

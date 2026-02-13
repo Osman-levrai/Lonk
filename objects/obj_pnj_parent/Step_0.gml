@@ -1,10 +1,14 @@
-// Si le manager parle, le PNJ ne doit RIEN faire
+// 1. Si le manager est en train de parler, on ne fait rien
 if (obj_dialogue_manager.active) exit;
 
-// Sécurité : on attend que la touche espace soit relâchée pour accepter un nouveau dialogue
-if (keyboard_check_released(vk_space)) exit; 
+// 2. Gestion du cooldown (décompte)
+if (cooldown > 0) {
+    cooldown--;
+    exit; // Si on est en cooldown, on ignore les entrées
+}
 
-if (point_distance(x, y, player.x, player.y) < 50) {
+// 3. Détection du joueur et interaction
+if (point_distance(x, y, player.x, player.y) < 60) {
     if (keyboard_check_pressed(vk_space)) {
         var _diag = get_dialogue_valide();
         if (_diag != noone) {

@@ -7,7 +7,7 @@ sound_pitch_max = 1.1;
 /// === VARIABLES ===
 player = player_parent; // Ton objet joueur
 parle_au_pnj = false;
-
+cooldown = false;
 cooldown_timer = 0;
 
 // Tableaux vides (à remplir par les enfants)
