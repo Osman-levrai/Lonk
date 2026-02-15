@@ -2,228 +2,192 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Dialogue Studio Master V7</title>
+    <title>Dialogue Studio V13 (Pause Control)</title>
     <style>
-        body { font-family: 'Consolas', monospace; background: #0f172a; color: #f1f5f9; padding: 20px; font-size: 12px; }
-        .container { max-width: 1200px; margin: auto; background: #1e293b; padding: 25px; border-radius: 12px; border: 1px solid #334155; }
-        h1 { color: #fbbf24; text-align: center; margin-bottom: 20px; text-transform: uppercase; }
-        
-        /* Barre d'outils Import/Export */
-        .toolbar { background: #0f172a; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 10px; align-items: center; border: 1px solid #38bdf8; }
-        .toolbar input { flex: 1; }
-
-        .tabs { display: flex; gap: 5px; margin-bottom: 0px; }
-        .tab { padding: 10px 20px; background: #0f172a; cursor: pointer; border: none; color: #64748b; border-radius: 8px 8px 0 0; border: 1px solid #334155; border-bottom: none; }
-        .tab.active { background: #334155; color: #fbbf24; font-weight: bold; border-top: 2px solid #fbbf24; }
-        
-        .panel { display: none; background: #334155; padding: 20px; border-radius: 0 8px 8px 8px; border: 1px solid #334155; }
-        .panel.active { display: block; }
-        
-        .section { background: #1e293b; padding: 15px; margin-bottom: 15px; border-radius: 6px; border-left: 5px solid #fbbf24; }
-        .flex { display: flex; gap: 8px; align-items: flex-end; }
-        
-        .actor-card { background: #0f172a; padding: 10px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #334155; position: relative; }
-        .line-item { background: #1e293b; padding: 15px; margin-bottom: 10px; border: 1px solid #475569; border-radius: 8px; border-left: 5px solid #38bdf8; }
-        
-        input, textarea, select { background: #0f172a; border: 1px solid #475569; color: #38bdf8; padding: 6px; border-radius: 4px; width: 100%; box-sizing: border-box; }
-        label { font-size: 0.7em; color: #94a3b8; display: block; margin-top: 5px; text-transform: uppercase; }
-        
-        button { background: #059669; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-weight: bold; }
-        button.delete { background: #e11d48; }
-        button.blue { background: #2563eb; }
-        button.orange { background: #ea580c; }
-        button.toggle { background: #475569; }
-        button.toggle.active { background: #fbbf24; color: #000; }
-        
-        pre { background: #020617; padding: 20px; border-radius: 8px; color: #7dd3fc; border: 1px solid #334155; white-space: pre-wrap; margin-top: 20px; font-size: 11px; overflow-x: auto; }
-        .mode-badge { float: right; background: #fbbf24; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 0.8em; }
+        body { font-family: sans-serif; background: #222; color: #ccc; padding: 20px; font-size: 13px; }
+        .container { max-width: 1000px; margin: auto; background: #333; padding: 20px; border-radius: 8px; border: 1px solid #444; }
+        .toolbar { background: #222; padding: 10px; margin-bottom: 15px; border-radius: 4px; display: flex; gap: 10px; align-items: center; border-left: 5px solid #3498db; }
+        .section { background: #2b2b2b; padding: 10px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #444; }
+        .flex { display: flex; gap: 5px; align-items: center; }
+        input, select, textarea { background: #111; border: 1px solid #555; color: #fff; padding: 5px; border-radius: 3px; width: 100%; box-sizing: border-box; }
+        button { background: #3498db; color: white; border: none; padding: 6px 10px; cursor: pointer; border-radius: 3px; font-weight: bold; }
+        .preset-btn { background: #555; font-size: 10px; padding: 4px; }
+        .tag-btn { background: #444; font-size: 10px; padding: 2px 5px; border: 1px solid #666; margin-right: 2px; }
+        .line-row { background: #222; padding: 10px; border-left: 3px solid #f1c40f; margin-bottom: 5px; }
+        pre { background: #000; padding: 15px; color: #3498db; overflow-x: auto; font-family: monospace; }
+        label { font-size: 10px; text-transform: uppercase; color: #888; }
+        .chk-label { font-size: 12px; color: #fff; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 5px; background: #444; padding: 5px 10px; border-radius: 4px; }
+        .chk-label:hover { background: #555; }
+        input[type="checkbox"] { width: auto; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>🎬 Dialogue Studio Master V7</h1>
+    <h2>⏸️ Dialogue Studio V13</h2>
 
     <div class="toolbar">
-        <span style="color: #38bdf8; font-weight: bold;">PROJET :</span>
-        <input type="text" id="json_data" placeholder="Collez ici un code JSON pour charger un projet...">
-        <button onclick="importJSON()">📥 CHARGER</button>
-        <button class="blue" onclick="exportJSON()">📤 SAUVER LE PROJET</button>
+        <div style="flex:1"><label>ID Save</label><input type="text" id="sid" value="pnj_01"></div>
+        <div><label>Mode</label><select id="mode"><option value="pnj">PNJ</option><option value="cine">Cinématique</option></select></div>
+        <button onclick="importJSON()" style="background:#8e44ad">📥 Charger</button>
+        <button onclick="exportJSON()" style="background:#8e44ad">📤 Sauver</button>
     </div>
 
-    <div class="tabs">
-        <button id="tab_s1" class="tab active" onclick="switchTab('s1')">1. PREMIÈRE RENCONTRE</button>
-        <button id="tab_s2" class="tab" onclick="switchTab('s2')">2. DÉJÀ PARLÉ</button>
-        <div style="flex:1; text-align: right; align-self: center;">
-            <select id="scene_mode" onchange="render()" style="width: auto; background: #0f172a;">
-                <option value="pnj">MODE : PNJ INTERACTIF</option>
-                <option value="cine">MODE : CINÉMATIQUE</option>
-            </select>
-        </div>
+    <div style="display:flex; margin-bottom:5px">
+        <button onclick="setTab('s1')" id="t1" style="flex:1; background:#444">1. INTRO</button>
+        <button onclick="setTab('s2')" id="t2" style="flex:1; background:#222">2. REPEAT</button>
     </div>
 
-    <div id="editor_panel" class="panel active">
-        </div>
+    <div id="editor"></div>
 
-    <button onclick="generateGML()" style="width: 100%; padding: 20px; background: #fbbf24; color: #000; font-size: 1.2em; font-weight: bold; margin-top: 10px; border: none; cursor: pointer; border-radius: 8px;">💾 GÉNÉRER LE CODE GAME MAKER (GML)</button>
-    
-    <pre id="output">// Le code GML s'affichera ici...</pre>
+    <button onclick="generate()" style="width:100%; margin-top:10px; padding:15px; font-size:1.2em; background:#3498db">GÉNÉRER GML</button>
+    <pre id="output"></pre>
+    <input type="hidden" id="dump">
 </div>
 
 <script>
-    let currentS = 's1';
-    let data = {
-        s1: { actors: [], lines: [], box: {x:50, y:400, w:700, h:120, spr:"noone"} },
-        s2: { actors: [], lines: [], box: {x:50, y:400, w:700, h:120, spr:"noone"} }
+    let cur = 's1';
+    // Ajout de la propriété "pause: true" par défaut
+    let data = { 
+        s1:{pause:true, box:{x:50,y:230,w:540,h:100,spr:"spr_box"}, acts:[], lines:[]}, 
+        s2:{pause:true, box:{x:50,y:230,w:540,h:100,spr:"spr_box"}, acts:[], lines:[]} 
     };
 
-    function switchTab(s) {
-        currentS = s;
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.getElementById('tab_'+s).classList.add('active');
+    function setTab(s) {
+        cur = s;
+        document.getElementById('t1').style.background = s==='s1'?'#444':'#222';
+        document.getElementById('t2').style.background = s==='s2'?'#444':'#222';
         render();
     }
 
-    function syncActors() {
-        if (confirm("Copier le casting de 'Première Rencontre' vers 'Déjà Parlé' ? (Écrase le casting actuel de l'onglet 2)")) {
-            data.s2.actors = JSON.parse(JSON.stringify(data.s1.actors));
-            render();
+    function setPos(p) {
+        if(p==='top') { data[cur].box.x=50; data[cur].box.y=20; }
+        if(p==='mid') { data[cur].box.x=50; data[cur].box.y=130; }
+        if(p==='bot') { data[cur].box.x=50; data[cur].box.y=230; }
+        render();
+    }
+
+    function insertTag(tag, idx, promptVal) {
+        let el = document.getElementById('txt_'+idx);
+        let val = tag;
+        if(promptVal) {
+            let userVal = prompt(promptVal); if(!userVal) return;
+            val = tag.replace('=', '='+userVal);
         }
+        el.value += val; data[cur].lines[idx].fr = el.value;
     }
 
     function render() {
-        let sc = data[currentS];
-        let html = `
-            <div class="section">
-                <h3>📦 Layout de la scène</h3>
+        let sc = data[cur];
+        let h = `
+        <div class="section">
+            <div class="flex" style="margin-bottom:10px; justify-content: space-between;">
                 <div class="flex">
-                    <div><label>Box X</label><input type="number" value="${sc.box.x}" onchange="data[currentS].box.x=Number(this.value)"></div>
-                    <div><label>Box Y</label><input type="number" value="${sc.box.y}" onchange="data[currentS].box.y=Number(this.value)"></div>
-                    <div><label>Box W</label><input type="number" value="${sc.box.w}" onchange="data[currentS].box.w=Number(this.value)"></div>
-                    <div><label>Box H</label><input type="number" value="${sc.box.h}" onchange="data[currentS].box.h=Number(this.value)"></div>
-                    <div style="flex:1"><label>Sprite Box</label><input type="text" value="${sc.box.spr}" onchange="data[currentS].box.spr=this.value"></div>
+                    <label>POSITION :</label>
+                    <button class="preset-btn" onclick="setPos('top')">HAUT</button>
+                    <button class="preset-btn" onclick="setPos('mid')">MILIEU</button>
+                    <button class="preset-btn" onclick="setPos('bot')">BAS</button>
                 </div>
+                <label class="chk-label">
+                    <input type="checkbox" ${sc.pause?'checked':''} onchange="data[cur].pause=this.checked">
+                    ⛔ METTRE LE JEU EN PAUSE
+                </label>
             </div>
+            <div class="flex">
+                <div style="width:50px"><label>X</label><input type="number" value="${sc.box.x}" onchange="data[cur].box.x=Number(this.value)"></div>
+                <div style="width:50px"><label>Y</label><input type="number" value="${sc.box.y}" onchange="data[cur].box.y=Number(this.value)"></div>
+                <div style="width:50px"><label>W</label><input type="number" value="${sc.box.w}" onchange="data[cur].box.w=Number(this.value)"></div>
+                <div style="width:50px"><label>H</label><input type="number" value="${sc.box.h}" onchange="data[cur].box.h=Number(this.value)"></div>
+                <div style="flex:1"><label>Sprite</label><input type="text" value="${sc.box.spr}" onchange="data[cur].box.spr=this.value"></div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="flex"><h3>Acteurs</h3>${cur==='s2'?'<button onclick="copyCast()" class="preset-btn">COPIER INTRO</button>':''}</div>
+            ${sc.acts.map((a,i)=>`
+            <div class="flex" style="background:#222; padding:3px; margin-bottom:2px">
+                <input type="text" value="${a.nom}" onchange="data[cur].acts[${i}].nom=this.value" placeholder="Nom">
+                <input type="text" value="${a.idle}" onchange="data[cur].acts[${i}].idle=this.value" placeholder="Idle">
+                <input type="text" value="${a.talk}" onchange="data[cur].acts[${i}].talk=this.value" placeholder="Talk">
+                <input type="text" value="${a.bg}" onchange="data[cur].acts[${i}].bg=this.value" placeholder="BG">
+                <input type="number" value="${a.x}" onchange="data[cur].acts[${i}].x=Number(this.value)" style="width:40px">
+                <input type="number" value="${a.y}" onchange="data[cur].acts[${i}].y=Number(this.value)" style="width:40px">
+                <button onclick="data[cur].acts.splice(${i},1);render()" style="background:#c0392b">X</button>
+            </div>`).join('')}
+            <button onclick="data[cur].acts.push({nom:'PNJ',idle:'spr_idle',talk:'spr_talk',bg:'spr_box',x:320,y:300});render()">+ Acteur</button>
+        </div>
 
-            <div class="section">
+        <div class="section">
+            <h3>Lignes</h3>
+            ${sc.lines.map((l,i)=>`
+            <div class="line-row">
                 <div class="flex">
-                    <h3 style="flex:1">👥 Casting</h3>
-                    ${currentS === 's2' ? `<button class="orange" onclick="syncActors()">🔄 COPIER CASTING DE L'INTRO</button>` : ''}
+                    <select onchange="data[cur].lines[${i}].id=Number(this.value)">${sc.acts.map((a,x)=>`<option value="${x}" ${l.id==x?'selected':''}>${a.nom}</option>`).join('')}</select>
+                    <div style="width:100px"><label>Durée</label><input type="number" value="${l.dur||0}" onchange="data[cur].lines[${i}].dur=Number(this.value)"></div>
+                    <div style="display:flex; align-items:center; background:#444; padding:2px 5px; border-radius:3px;">
+                        <input type="checkbox" ${l.noskip?'checked':''} onchange="data[cur].lines[${i}].noskip=this.checked" style="width:auto">
+                        <label style="margin-left:5px; color:#fff">NO SKIP</label>
+                    </div>
                 </div>
-                <div id="actor_list">${sc.actors.map((a, i) => `
-                    <div class="actor-card">
-                        <div class="flex">
-                            <div><label>Nom</label><input type="text" value="${a.nom}" onchange="data[currentS].actors[${i}].nom=this.value"></div>
-                            <div><label>Idle Spr</label><input type="text" value="${a.idle}" onchange="data[currentS].actors[${i}].idle=this.value"></div>
-                            <div><label>Speak Spr</label><input type="text" value="${a.talk}" onchange="data[currentS].actors[${i}].talk=this.value"></div>
-                            <div><label>BG Spr</label><input type="text" value="${a.bg}" onchange="data[currentS].actors[${i}].bg=this.value"></div>
-                            <div style="width:50px"><label>X</label><input type="number" value="${a.x}" onchange="data[currentS].actors[${i}].x=Number(this.value)"></div>
-                            <div style="width:50px"><label>Y</label><input type="number" value="${a.y}" onchange="data[currentS].actors[${i}].y=Number(this.value)"></div>
-                            <button class="delete" onclick="data[currentS].actors.splice(${i},1); render()">X</button>
-                        </div>
-                    </div>`).join('')}</div>
-                <button onclick="data[currentS].actors.push({nom:'PNJ', idle:'noone', talk:'noone', bg:'noone', x:400, y:550, sc:1}); render()">+ Ajouter un personnage</button>
-            </div>
-
-            <div class="section">
-                <h3>💬 Lignes de Dialogue</h3>
-                <div id="line_list">${sc.lines.map((l, i) => `
-                    <div class="line-item">
-                        <div class="flex">
-                            <div style="flex:1">
-                                <label>Interlocuteur</label>
-                                <select onchange="data[currentS].lines[${i}].id=Number(this.value)">
-                                    ${sc.actors.map((a, idx) => `<option value="${idx}" ${l.id==idx?'selected':''}>${a.nom}</option>`).join('')}
-                                </select>
-                            </div>
-                            <div><label>Durée (sec)</label><input type="number" value="${l.dur||0}" onchange="data[currentS].lines[${i}].dur=Number(this.value)" style="width:70px"></div>
-                            <div class="flex">
-                                <button class="toggle ${l.box_over?'active':''}" onclick="toggleBox(${i})">📦 BOX</button>
-                                <button class="toggle ${l.emo_over?'active':''}" onclick="toggleEmo(${i})">😊 EMO</button>
-                            </div>
-                        </div>
-                        
-                        ${l.box_over ? `
-                        <div class="flex" style="margin-top:10px; background:#0f172a; padding:10px; border-radius:4px">
-                            <input type="number" value="${l.box_over.x}" onchange="data[currentS].lines[${i}].box_over.x=Number(this.value)">
-                            <input type="number" value="${l.box_over.y}" onchange="data[currentS].lines[${i}].box_over.y=Number(this.value)">
-                            <input type="number" value="${l.box_over.w}" onchange="data[currentS].lines[${i}].box_over.w=Number(this.value)">
-                            <input type="number" value="${l.box_over.h}" onchange="data[currentS].lines[${i}].box_over.h=Number(this.value)">
-                            <input type="text" value="${l.box_over.spr}" onchange="data[currentS].lines[${i}].box_over.spr=this.value" placeholder="Sprite">
-                        </div>` : ''}
-
-                        ${l.emo_over ? `
-                        <div class="flex" style="margin-top:10px; background:#0f172a; padding:10px; border-radius:4px">
-                            <input type="text" placeholder="Idle Override" value="${l.emo_over.idle}" onchange="data[currentS].lines[${i}].emo_over.idle=this.value">
-                            <input type="text" placeholder="Speak Override" value="${l.emo_over.speak}" onchange="data[currentS].lines[${i}].emo_over.speak=this.value">
-                            <input type="text" placeholder="BG Override" value="${l.emo_over.bg}" onchange="data[currentS].lines[${i}].emo_over.bg=this.value">
-                        </div>` : ''}
-
-                        <label>Texte Français</label>
-                        <textarea onchange="data[currentS].lines[${i}].fr=this.value">${l.fr}</textarea>
-                        <label>Texte Anglais</label>
-                        <textarea onchange="data[currentS].lines[${i}].en=this.value">${l.en}</textarea>
-                        <button class="delete" onclick="data[currentS].lines.splice(${i},1); render()">Supprimer la ligne</button>
-                    </div>`).join('')}</div>
-                <button onclick="data[currentS].lines.push({id:0, fr:'', en:'', dur:0, box_over:null, emo_over:null}); render()">+ Ajouter une ligne</button>
-            </div>
-        `;
-        document.getElementById('editor_panel').innerHTML = html;
+                <div style="margin-top:5px; line-height:22px;">
+                   <span class="tag-grp">
+                       <button class="tag-btn" onclick="insertTag('[c_red]',${i})">🔴</button>
+                       <button class="tag-btn" onclick="insertTag('[c_blue]',${i})">🔵</button>
+                       <button class="tag-btn" onclick="insertTag('[rainbow]',${i})">🌈</button>
+                   </span>
+                   <span class="tag-grp">
+                       <button class="tag-btn" onclick="insertTag('[font=]',${i}, 'Nom de la font')">🔤</button>
+                       <button class="tag-btn" onclick="insertTag('[s=]',${i}, 'Taille')">📏</button>
+                   </span>
+                   <span class="tag-grp">
+                       <button class="tag-btn" onclick="insertTag('[shake]',${i})">🫨</button>
+                       <button class="tag-btn" onclick="insertTag('[wave]',${i})">🌊</button>
+                   </span>
+                   <button class="tag-btn" style="background:#e74c3c" onclick="insertTag('[/]',${i})">❌</button>
+                </div>
+                <textarea id="txt_${i}" onchange="data[cur].lines[${i}].fr=this.value">${l.fr}</textarea>
+                <div class="flex" style="margin-top:5px">
+                    <button class="preset-btn ${l.box?'orange':''}" onclick="tog('${cur}',${i},'box')">Box Ovrd</button>
+                    <button class="preset-btn ${l.emo?'orange':''}" onclick="tog('${cur}',${i},'emo')">Emo Ovrd</button>
+                    <button onclick="data[cur].lines.splice(${i},1);render()" style="background:#c0392b; flex:1">Supprimer</button>
+                </div>
+                ${l.box?`<div class="flex" style="background:#333"><input type="number" value="${l.box.x}" onchange="data[cur].lines[${i}].box.x=this.value"><input type="number" value="${l.box.y}" onchange="data[cur].lines[${i}].box.y=this.value"><input type="number" value="${l.box.w}" onchange="data[cur].lines[${i}].box.w=this.value"><input type="number" value="${l.box.h}" onchange="data[cur].lines[${i}].box.h=this.value"><input type="text" value="${l.box.spr}" onchange="data[cur].lines[${i}].box.spr=this.value"></div>`:''}
+                ${l.emo?`<div class="flex" style="background:#333"><input type="text" value="${l.emo.idle}" onchange="data[cur].lines[${i}].emo.idle=this.value"><input type="text" value="${l.emo.speak}" onchange="data[cur].lines[${i}].emo.speak=this.value"><input type="text" value="${l.emo.bg}" onchange="data[cur].lines[${i}].emo.bg=this.value"></div>`:''}
+            </div>`).join('')}
+            <button onclick="data[cur].lines.push({id:0,fr:'',dur:0,noskip:false});render()">+ Ligne</button>
+        </div>`;
+        document.getElementById('editor').innerHTML = h;
     }
 
-    function toggleBox(i) {
-        data[currentS].lines[i].box_over = data[currentS].lines[i].box_over ? null : {x:50, y:400, w:700, h:120, spr:"noone"};
-        render();
-    }
-    function toggleEmo(i) {
-        data[currentS].lines[i].emo_over = data[currentS].lines[i].emo_over ? null : {idle:'noone', speak:'noone', bg:'noone'};
-        render();
-    }
+    function tog(s,i,k){ let d=k==='box'?{x:50,y:230,w:540,h:100,spr:'spr_box'}:{idle:'spr',speak:'spr',bg:'spr'}; data[s].lines[i][k]=data[s].lines[i][k]?null:d; render(); }
+    function copyCast(){ data.s2.acts=JSON.parse(JSON.stringify(data.s1.acts)); render(); }
+    function exportJSON(){ document.getElementById('dump').value=JSON.stringify(data); alert("Copié!"); }
+    function importJSON(){ let s=document.getElementById('dump').value; if(s) { data=JSON.parse(s); render(); } else { alert("Rien à charger"); } }
 
-    function exportJSON() {
-        let str = JSON.stringify(data);
-        document.getElementById('json_data').value = str;
-        alert("Projet copié dans la barre d'outils ! Gardez ce code pour recharger votre travail.");
-    }
-
-    function importJSON() {
-        let str = document.getElementById('json_data').value;
-        if(str) {
-            try {
-                data = JSON.parse(str);
-                render();
-                alert("Projet chargé avec succès !");
-            } catch(e) { alert("Erreur : Code JSON invalide."); }
-        }
-    }
-
-    function generateGML() {
-        let mode = document.getElementById('scene_mode').value;
-        let gml = "";
-
-        if (mode === 'pnj') {
-            gml += `event_inherited();\n\ndialogues = [\n`;
-            gml += writeScene(data.s1, "intro", "!_i.parle_au_pnj") + ",\n";
-            gml += writeScene(data.s2, "repeat", "_i.parle_au_pnj") + "\n];";
-        } else {
-            gml += `var _cine_data = ` + writeScene(data.s1, "cine", "true") + `;\n\nobj_dialogue_manager.is_cinematic = true;\nobj_dialogue_manager.demarrer_dialogue(_cine_data, noone);`;
-        }
+    function generate() {
+        let sid = document.getElementById('sid').value;
+        let mode = document.getElementById('mode').value;
+        let gml = `event_inherited();\nsave_id = "${sid}";\n\n`;
+        let wr = (sc,n,c) => {
+            // AJOUT DU PARAMETRE SHOULD_PAUSE
+            let pauseVar = sc.pause ? "true" : "false";
+            
+            let s = `  { id:"${n}", should_pause:${pauseVar}, condition:function(_i){return ${c};},\n    box:{x:${sc.box.x},y:${sc.box.y},w:${sc.box.w},h:${sc.box.h},sprite:${sc.box.spr}},\n    casting:[\n`;
+            s += sc.acts.map(a=>`      {nom:"${a.nom}", idle_spr:${a.idle}, speak_spr:${a.talk}, bg_sprite:${a.bg}, x:${a.x}, y:${a.y}, scale_x:1}`).join(',\n');
+            s += `\n    ],\n    lignes:[\n`;
+            s += sc.lines.map(l=> {
+                let x = l.dur?`,duree:${l.dur*60}`:'';
+                if(l.noskip) x+=`,no_skip:true`;
+                if(l.box) x+=`,box:{x:${l.box.x},y:${l.box.y},w:${l.box.w},h:${l.box.h},sprite:${l.box.spr}}`;
+                if(l.emo) x+=`,idle_spr:${l.emo.idle},speak_spr:${l.emo.speak},bg_sprite:${l.emo.bg}`;
+                return `      {id:${l.id},texte:{fr:"${l.fr.replace(/"/g,'\\"')}",en:""}${x}}`;
+            }).join(',\n');
+            return s + `\n    ]}`;
+        };
+        if(mode==='pnj') gml+=`dialogues=[\n`+wr(data.s1,"intro",`!check_npc_state("${sid}")`)+`,\n`+wr(data.s2,"repeat",`check_npc_state("${sid}")`)+`\n];`;
+        else gml+=`var _d=`+wr(data.s1,"cine","true")+`;\nobj_dialogue_manager.demarrer_dialogue(_d,noone);`;
         document.getElementById('output').innerText = gml;
     }
-
-    function writeScene(sc, idName, cond) {
-        let res = `    {\n        id: "${idName}",\n        condition: function(_i) { return ${cond}; },\n`;
-        res += `        box: { x: ${sc.box.x}, y: ${sc.box.y}, w: ${sc.box.w}, h: ${sc.box.h}, sprite: ${sc.box.spr} },\n`;
-        res += `        casting: [\n` + sc.actors.map(a => `            { nom: "${a.nom}", idle_spr: ${a.idle}, speak_spr: ${a.talk}, bg_sprite: ${a.bg}, x: ${a.x}, y: ${a.y}, scale_x: ${a.sc} }`).join(',\n') + `\n        ],\n`;
-        res += `        lignes: [\n` + sc.lines.map(l => {
-            let b = l.box_over ? `, box: { x: ${l.box_over.x}, y: ${l.box_over.y}, w: ${l.box_over.w}, h: ${l.box_over.h}, sprite: ${l.box_over.spr} }` : "";
-            let e = l.emo_over ? `, idle_spr: ${l.emo_over.idle}, speak_spr: ${l.emo_over.speak}, bg_sprite: ${l.emo_over.bg}` : "";
-            let d = l.dur > 0 ? `, duree: ${l.dur * 60}` : "";
-            return `            { id: ${l.id}, texte: { fr: "${l.fr}", en: "${l.en}" }${b}${e}${d} }`;
-        }).join(',\n') + `\n        ]\n    }`;
-        return res;
-    }
-
     render();
 </script>
 </body>

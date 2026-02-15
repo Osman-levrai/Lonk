@@ -21,13 +21,13 @@ dialogue_affiche = "";
 char_index = 0;
 char_timer = 0;
 portrait_frame = 0;
-box_frame = 0;       // <--- FIX ICI
-actor_bg_frame = 0;  // <--- FIX ICI
+box_frame = 0;       
+actor_bg_frame = 0; 
 line_timer = 0;
 line_duration = -1;
 
 // Sons
-sound_typing = noone;
+sound_typing = snd_speach_text_test;
 audio_last_char = 0;
 
 // Utilitaire de sécurité
@@ -46,20 +46,20 @@ function charger_ligne(_idx) {
     var _txt = _l.texte;
     dialogue_complet = is_struct(_txt) ? get_var(_txt, global.langue, _txt.fr) : _txt;
 
-    // Speaker & Durée
+    // Speaker
     current_speaker_index = real(get_var(_l, "id", 0));
-    line_timer = 0;
-    line_duration = get_var(_l, "duree", -1); 
 
-    // Updates visuels
+    // --- CORRECTION TIMER ---
+    line_timer = 0; // On remet le chrono à 0
+    line_duration = get_var(_l, "duree", -1); // On récupère la durée (en frames)
+    
+    // Updates visuels (Sprites, Box...)
     if (current_speaker_index < array_length(actors_on_screen)) {
         var _act = actors_on_screen[current_speaker_index];
         if (variable_struct_exists(_l, "idle_spr")) _act.idle_spr = _l.idle_spr;
         if (variable_struct_exists(_l, "speak_spr")) _act.speak_spr = _l.speak_spr;
         if (variable_struct_exists(_l, "bg_sprite")) _act.bg_sprite = _l.bg_sprite;
     }
-
-    // Box Update
     var _b = get_var(_l, "box", dialogue_data.box);
     current_box.x = _b.x; current_box.y = _b.y;
     current_box.w = _b.w; current_box.h = _b.h;
@@ -71,9 +71,13 @@ function charger_ligne(_idx) {
 
 function demarrer_dialogue(_diag, _pnj) {
     if (!is_struct(_diag) || array_length(_diag.lignes) == 0) return;
+    
     active = true;
     dialogue_data = _diag;
     pnj_ref = _pnj;
+    
+
+    current_dialogue_pauses = get_var(_diag, "should_pause", true);
     is_cinematic = get_var(_diag, "is_cinematic", false);
     
     // Son

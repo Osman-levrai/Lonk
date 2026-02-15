@@ -6,9 +6,9 @@ sound_pitch_max = 1.1;
 
 /// === VARIABLES ===
 player = player_parent; // Ton objet joueur
-parle_au_pnj = false;
-cooldown = false;
-cooldown_timer = 0;
+save_id = ""; 
+cooldown = 0;
+parle_au_pnj = false; // Sera écrasé par la mémoire globale
 
 // Tableaux vides (à remplir par les enfants)
 sprites_dialogue = [];

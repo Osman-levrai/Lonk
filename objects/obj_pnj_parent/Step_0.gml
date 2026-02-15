@@ -8,11 +8,15 @@ if (cooldown > 0) {
 }
 
 // 3. Détection du joueur et interaction
-if (point_distance(x, y, player.x, player.y) < 60) {
-    if (keyboard_check_pressed(vk_space)) {
+if (point_distance(x, y, player.x, player.y) < 30) {
+	
+	
+    if (InputCheck(INPUT_VERB.ACCEPT)) {
+		InputVerbConsume(INPUT_VERB.ACCEPT)
         var _diag = get_dialogue_valide();
         if (_diag != noone) {
             obj_dialogue_manager.demarrer_dialogue(_diag, id);
         }
+		
     }
 }

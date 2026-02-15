@@ -33,18 +33,12 @@ if (sprite_exists(current_box.sprite)) {
     draw_sprite_stretched(current_box.sprite, box_frame, _bx, _by, _bw, _bh);
 }
 
-// --- DESSIN DU TEXTE (FITTING PARFAIT) ---
-var _padding_x = 40; // Marge à gauche et à droite
-var _padding_y = 30; // Marge en haut et en bas
-var _sep = 28;       // Espace entre les lignes
 
-draw_set_font(fnt_base);
-draw_set_halign(fa_left);
-draw_set_valign(fa_top);
-draw_set_color(c_white);
+// --- DESSIN DU TEXTE RICHE ---
+var _margin = 35; // Marge interne
+var _max_w = _bw - (_margin * 2); // Largeur max calculée
 
-// La largeur max est la largeur de la box MOINS les deux marges
-var _max_w = _bw - (_padding_x * 2);
+// On appelle NOTRE script
+draw_text_rich(_bx + _margin, _by + _margin, dialogue_complet, _max_w, char_index);
 
-// On dessine le texte à l'intérieur de ces limites
-draw_text_ext(_bx + _padding_x, _by + _padding_y, dialogue_affiche, _sep, _max_w);
+

@@ -45,7 +45,6 @@
     {"name":"inst_6B5A907D","path":"rooms/test_tiled/test_tiled.yy",},
     {"name":"inst_17E7E9E","path":"rooms/test_tiled/test_tiled.yy",},
     {"name":"inst_507EC12E","path":"rooms/test_tiled/test_tiled.yy",},
-    {"name":"inst_3BEC3EC5","path":"rooms/test_tiled/test_tiled.yy",},
   ],
   "isDnd":false,
   "layers":[
@@ -110,9 +109,6 @@
         {"$GMRInstance":"v4","%Name":"inst_507EC12E","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_507EC12E","path":"rooms/Debug_choix/Debug_choix.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_507EC12E","objectId":{"name":"obj_pnj_test","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"previewSprite":{"name":"spr_iddle_test_shashin_down_iddle","path":"sprites/spr_iddle_test_shashin_down_iddle/spr_iddle_test_shashin_down_iddle.yy",},"properties":[
             {"$GMOverriddenProperty":"v1","%Name":"","name":"","objectId":{"name":"obj_pnj_test","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"propertyId":{"name":"sprite_index","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"resourceType":"GMOverriddenProperty","resourceVersion":"2.0","value":"spr_iddle_test_shashin_down_iddle",},
           ],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":352.0,"y":394.0,},
-        {"$GMRInstance":"v4","%Name":"inst_3BEC3EC5","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":true,"inheritedItemId":{"name":"inst_507EC12E","path":"rooms/Debug_choix/Debug_choix.yy",},"inheritItemSettings":false,"isDnd":false,"name":"inst_3BEC3EC5","objectId":{"name":"obj_pnj_test","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"previewSprite":{"name":"spr_iddle_test_shashin_down_iddle","path":"sprites/spr_iddle_test_shashin_down_iddle/spr_iddle_test_shashin_down_iddle.yy",},"properties":[
-            {"$GMOverriddenProperty":"v1","%Name":"","name":"","objectId":{"name":"obj_pnj_test","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"propertyId":{"name":"sprite_index","path":"objects/obj_pnj_test/obj_pnj_test.yy",},"resourceType":"GMOverriddenProperty","resourceVersion":"2.0","value":"spr_iddle_test_shashin_down_iddle",},
-          ],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"x":368.0,"y":395.0,},
       ],"layers":[],"name":"Instances_1","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRAssetLayer":"","%Name":"Assets_1","assets":[
         {"$GMRSpriteGraphic":"v1","%Name":"graphic_63AB46EC","animationSpeed":1.0,"colour":4294967295,"frozen":false,"headPosition":0.0,"ignore":false,"inheritedItemId":null,"inheritItemSettings":false,"name":"graphic_63AB46EC","resourceType":"GMRSpriteGraphic","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":1.0,"spriteId":{"name":"spr_tiled_test_floor","path":"sprites/spr_tiled_test_floor/spr_tiled_test_floor.yy",},"x":0.0,"y":0.0,},

@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_text_engine",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_text_engine",
+  "parent":{
+    "name":"Texte",
+    "path":"folders/Scripts/Texte.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
