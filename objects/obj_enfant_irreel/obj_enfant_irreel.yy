@@ -38,8 +38,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"spr_c_adv_iddle_d",
-    "path":"sprites/spr_c_adv_iddle_d/spr_c_adv_iddle_d.yy",
+    "name":"spr_lucien_iddle_d",
+    "path":"sprites/spr_lucien_iddle_d/spr_lucien_iddle_d.yy",
   },
   "spriteMaskId":null,
   "visible":true,
