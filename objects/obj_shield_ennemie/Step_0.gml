@@ -8,8 +8,8 @@ if(visible){
 		desactiver_shield();
 		
 	}else{shield_timer --;shield_lag--}
-	x = ennemie.x;
-	y = ennemie.y;
+	x = ennemie.x + lengthdir_x(margin_x, ennemie.direction);
+	y = ennemie.y + lengthdir_y(margin_y, ennemie.direction);
 }
 // Recover de shield
 if(shield_timer <shield_duration && !visible){

@@ -143,5 +143,6 @@ surprise = spr_efct_proto_surprise
 
 shield = instance_create_layer(0, 0, "Instances_1", obj_shield_ennemie);
 shield.ennemie = self;
+shield.margin_y = 20;
 attrape = noone;
 grab_range = 10;
