@@ -32,8 +32,8 @@
   "nineSlice":null,
   "origin":4,
   "parent":{
-    "name":"Lucien",
-    "path":"folders/Sprites/Personnage/Perso_principale/Lucien.yy",
+    "name":"Walk",
+    "path":"folders/Sprites/Personnage/Perso_principale/Lucien/Walk.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

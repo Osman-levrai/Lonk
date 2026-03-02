@@ -27,8 +27,8 @@
   "nineSlice":null,
   "origin":4,
   "parent":{
-    "name":"Lucien",
-    "path":"folders/Sprites/Personnage/Perso_principale/Lucien.yy",
+    "name":"iddle",
+    "path":"folders/Sprites/Personnage/Perso_principale/Lucien/iddle.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

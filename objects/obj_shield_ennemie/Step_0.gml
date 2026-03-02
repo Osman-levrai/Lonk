@@ -7,7 +7,7 @@ if(visible){
 		
 		desactiver_shield();
 		
-	}else{shield_timer --;shield_lag--}
+	}else if(!infini){shield_timer --;shield_lag--}
 	x = ennemie.x + lengthdir_x(margin_x, ennemie.direction);
 	y = ennemie.y + lengthdir_y(margin_y, ennemie.direction);
 }

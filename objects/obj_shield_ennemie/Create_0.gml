@@ -6,7 +6,7 @@ ennemie = obj_ennemie_TestD1;
 margin_x = 0;
 margin_y = 0
 
-
+infini = false;
 casser = false;
 
 function activer_shield(){

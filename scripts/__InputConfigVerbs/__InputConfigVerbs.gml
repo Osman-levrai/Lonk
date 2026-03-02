@@ -26,6 +26,7 @@ function __InputConfigVerbs()
 		SHIELD,
 		DASH,
 		INSTRUCTION,
+		CHANGEARME,
     }
     
     enum INPUT_CLUSTER
@@ -58,6 +59,7 @@ function __InputConfigVerbs()
 	InputDefineVerb(INPUT_VERB.SHIELD,  "shield",      "R",                gp_shoulderlb);
 	InputDefineVerb(INPUT_VERB.DASH,    "dash",         vk_shift,           gp_shoulderr);
 	InputDefineVerb(INPUT_VERB.INSTRUCTION,"instruction","X",           gp_shoulderl);
+	InputDefineVerb(INPUT_VERB.CHANGEARME,"changeArme",  "G",           gp_padd);
     
     if (INPUT_ON_SWITCH)
     {

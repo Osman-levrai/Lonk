@@ -10,7 +10,7 @@
   "overriddenProperties":[],
   "parent":{
     "name":"mere",
-    "path":"folders/Object/joueur/armes/mere.yy",
+    "path":"folders/Object/joueur/mecanique/armes/mere.yy",
   },
   "parentObjectId":null,
   "persistent":false,

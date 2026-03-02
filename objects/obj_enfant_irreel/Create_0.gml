@@ -16,3 +16,5 @@ sprite_run_ds   = spr_lucien_run_ds;
 sprite_run_s    = spr_lucien_run_ds;
 sprite_run_us   = spr_c_adv_walk_us;
 sprite_run_u    = spr_c_adv_walk_u;
+
+armes_actuel = []

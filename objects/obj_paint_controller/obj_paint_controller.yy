@@ -12,7 +12,7 @@
   "overriddenProperties":[],
   "parent":{
     "name":"paint",
-    "path":"folders/Object/joueur/armes/paint.yy",
+    "path":"folders/Object/joueur/mecanique/armes/paint.yy",
   },
   "parentObjectId":null,
   "persistent":false,

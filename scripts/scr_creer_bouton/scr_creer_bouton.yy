@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_creer_bouton",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_creer_bouton",
+  "parent":{
+    "name":"Bouton",
+    "path":"folders/Scripts/Bouton.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
