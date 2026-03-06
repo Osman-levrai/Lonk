@@ -137,7 +137,7 @@ mon_viseur.parent = id;
 mon_viseur.distance_max = 600;
 viseur_activer = false;
 entrain_viser = false;
-obj_shoot = instance_create_layer(0, 0, "Instances", obj_balle)
+obj_shoot = instance_create_layer(0, 0, "Instances", obj_shoot_lumiere)
 mon_viseur.shoot_arme = obj_shoot
 //------------------------------------------------
 // Coop / IA

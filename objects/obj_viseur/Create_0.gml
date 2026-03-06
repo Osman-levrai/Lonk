@@ -61,27 +61,26 @@ function deplacement_viseur()
         }
     }
 	parent.entrain_viser = true;
-	var _angle_regard = point_direction(0, 0, rel_x, rel_y);
+	var _angle_regard = point_direction(0, 0, rel_x, rel_y) ;
+	show_debug_message(_angle_regard)
 	if(shoot_arme){
 		shoot_arme.parent = id
 		if (InputCheck(INPUT_VERB.ATTACK)){
-			if (!shoot_arme.en_mouvement) {
                 
                 // Positionnement
                 if (shoot_arme.tir_de_parent) {
                     shoot_arme.x = parent.x;
                     shoot_arme.y = parent.y;
+					
                 } else {
                     shoot_arme.x = x; 
                     shoot_arme.y = y;
+					shoot_arme.visible = true
                 }
-                
-                // On donne la direction dans TOUS les cas (très important !)
-                shoot_arme.direction_tir = _angle_regard; 
+                shoot_arme.direction_tir = _angle_regard;
                 
                 // On déclenche le tir
                 shoot_arme.shoot();
-            }
             
         } else if (shoot_arme.ephemere) {
             // Si on lâche le bouton et que c'est un rayon/épée (pas éphémère), on cache

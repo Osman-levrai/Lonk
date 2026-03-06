@@ -152,7 +152,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.2.213",
+    "IDEVersion":"2024.14.0.207",
   },
   "name":"test",
   "resources":[
@@ -217,6 +217,7 @@
     {"id":{"name":"obj_segment","path":"objects/obj_segment/obj_segment.yy",},},
     {"id":{"name":"obj_shield_ennemie","path":"objects/obj_shield_ennemie/obj_shield_ennemie.yy",},},
     {"id":{"name":"obj_shield","path":"objects/obj_shield/obj_shield.yy",},},
+    {"id":{"name":"obj_shoot_balle","path":"objects/obj_shoot_balle/obj_shoot_balle.yy",},},
     {"id":{"name":"obj_shoot_lumiere","path":"objects/obj_shoot_lumiere/obj_shoot_lumiere.yy",},},
     {"id":{"name":"obj_test_pnj","path":"objects/obj_test_pnj/obj_test_pnj.yy",},},
     {"id":{"name":"obj_touchable","path":"objects/obj_touchable/obj_touchable.yy",},},
@@ -585,6 +586,7 @@
     {"id":{"name":"spr_1632_model_run_u","path":"sprites/spr_1632_model_run_u/spr_1632_model_run_u.yy",},},
     {"id":{"name":"spr_1632_model_run_us","path":"sprites/spr_1632_model_run_us/spr_1632_model_run_us.yy",},},
     {"id":{"name":"spr_1632_model_run","path":"sprites/spr_1632_model_run/spr_1632_model_run.yy",},},
+    {"id":{"name":"spr_balle_test","path":"sprites/spr_balle_test/spr_balle_test.yy",},},
     {"id":{"name":"spr_box","path":"sprites/spr_box/spr_box.yy",},},
     {"id":{"name":"spr_c_adv_attack1_d","path":"sprites/spr_c_adv_attack1_d/spr_c_adv_attack1_d.yy",},},
     {"id":{"name":"spr_c_adv_attack2_d","path":"sprites/spr_c_adv_attack2_d/spr_c_adv_attack2_d.yy",},},
@@ -676,7 +678,6 @@
     {"id":{"name":"spr_tree1","path":"sprites/spr_tree1/spr_tree1.yy",},},
     {"id":{"name":"spr_ts_tree","path":"sprites/spr_ts_tree/spr_ts_tree.yy",},},
     {"id":{"name":"spr_viseur","path":"sprites/spr_viseur/spr_viseur.yy",},},
-    {"id":{"name":"Sprite111","path":"sprites/Sprite111/Sprite111.yy",},},
     {"id":{"name":"Sprite2","path":"sprites/Sprite2/Sprite2.yy",},},
     {"id":{"name":"Sprite4","path":"sprites/Sprite4/Sprite4.yy",},},
     {"id":{"name":"spritef","path":"sprites/spritef/spritef.yy",},},

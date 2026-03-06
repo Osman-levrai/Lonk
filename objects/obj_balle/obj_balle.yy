@@ -30,10 +30,7 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":{
-    "name":"Sprite111",
-    "path":"sprites/Sprite111/Sprite111.yy",
-  },
+  "spriteId":null,
   "spriteMaskId":null,
   "visible":false,
 }

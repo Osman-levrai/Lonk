@@ -16,6 +16,6 @@ hit_timer = 20;
 knockback_onshield = 0;
 hitstun_onshield = 0;
 
-
+projectile = false;
 
 obj_hittable = [obj_ennemie_parent, player_parent];

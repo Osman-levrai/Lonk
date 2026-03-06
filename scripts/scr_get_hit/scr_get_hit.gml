@@ -36,7 +36,7 @@ function scr_get_hit(){
 	obj_creator.in_knockback = true;
 	obj_creator.kb_axis_lock_x = false;
 	obj_creator.kb_axis_lock_y = false;
-	if(other.hitstun_onshield <= 0){
+	if(other.projectile){
 		obj_creator.kb_force    =0
 		obj_creator.kb_timer =0
 	}
