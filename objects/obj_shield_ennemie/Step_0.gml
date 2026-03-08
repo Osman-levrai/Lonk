@@ -1,5 +1,5 @@
 
-if(visible){
+if(visible && ennemie.state != "HIT"){
 	ennemie.state ="DEFENSE-ACTIVE";
 	if(shield_timer <0 && shield_lag <=0){
 		if(shield_timer<=0){casser = true;} 
@@ -7,7 +7,8 @@ if(visible){
 		
 		desactiver_shield();
 		
-	}else if(!infini){shield_timer --;shield_lag--}
+	}else if(!infini){shield_timer --;}
+	shield_lag--
 	x = ennemie.x + lengthdir_x(margin_x, ennemie.direction);
 	y = ennemie.y + lengthdir_y(margin_y, ennemie.direction);
 }

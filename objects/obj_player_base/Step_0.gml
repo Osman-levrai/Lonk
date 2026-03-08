@@ -398,7 +398,10 @@ else if (play && !actuel ) {
         play_step_counter = 0;
     }
 } 
-else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_peut_bouger && !play && !record && mode_ia && !combo_mode) {
+if(enclumed){
+	poid = 10000;
+}
+else if (!actuel && state != "ATTACK" && hit_timer<=0 && objCombat_tactical.mob_peut_bouger && !play && !record && mode_ia && !combo_mode && !enclumed) {
     
     // 1. DÉFINITION DES CIBLES
     coop_ally = mere;

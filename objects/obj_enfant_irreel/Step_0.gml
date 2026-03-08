@@ -4,7 +4,9 @@ if (global.game_paused) exit;
 if(state ==  "SPECIAL"){
 
 	if(arme == "pinceau"){
-		pinceau.peindre()
+		enclumed = true;
+		actuel = false
+		mere.actuel = true
 	}
 }else if(state ==  "ATTACK"){
 

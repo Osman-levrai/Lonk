@@ -84,8 +84,8 @@ if (peut_jouer) {
     /// ---------------------------
     /// 2 — MACHINE A ETATS
     /// ---------------------------
-    // LA MAGIE EST ICI : Le switch lit toujours "state", donc si on le grab, il lancera ATTRAPER !
-    // Mais on appelle les fonctions définies dans le Create pour que les enfants puissent les changer.
+    show_debug_message(state)
+	show_debug_message(shield.visible)
     switch (state) {
         case "IDLE": state_idle(); break;
         case "CHASE": state_chase(); break;

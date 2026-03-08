@@ -249,8 +249,8 @@ if (instance_exists(mere) && instance_exists(fils)) {
         var p_fils = 0.5;
         var p_mere = 0.5;
 
-        if (fils.actuel) { p_fils = 0.1; p_mere = 0.9; } 
-        else if (mere.actuel) { p_fils = 0.9; p_mere = 0.1; }
+        if (fils.actuel) {if(mere.enclumed){p_fils = 0.9; p_mere = 0.1; } else{ p_fils = 0.1; p_mere = 0.9;}} 
+        else if (mere.actuel) {if(fils.enclumed){p_fils = 0.1; p_mere = 0.9; }else{ p_fils = 0.9; p_mere = 0.1;}}
 
         if (fils.state == "DODGE" || fils.in_knockback) p_fils = 1.0;
         if (mere.state == "DODGE" || mere.in_knockback) p_mere = 1.0;

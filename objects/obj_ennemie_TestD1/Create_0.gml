@@ -331,6 +331,7 @@ state_flee = function() {
 }
 state_hit = function() {
     shield.desactiver_shield();
+	show_debug_message("Zeub")
 }
 state_defense = function() {
     shield.activer_shield();
@@ -338,6 +339,8 @@ state_defense = function() {
 }
 
 state_defense_active = function() {
+	direction = point_direction(x, y, target.x, target.y)
+	show_debug_message("Zeub1")
 	var dist = point_distance(x, y, target.x, target.y);
     if (dist > spacing+20) {
 		state="CHASE"
