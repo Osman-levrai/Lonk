@@ -54,3 +54,5 @@ fusee_direction = 1;   // 1 = fils→mère | -1 = mère→fils
 ralentit_skip = false;
 
 speed_factor = 1
+
+longueur_corde_actuelle = 0;

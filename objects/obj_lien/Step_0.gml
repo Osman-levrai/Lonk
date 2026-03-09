@@ -219,7 +219,7 @@ if (instance_exists(mere) && instance_exists(fils)) {
 
     // 1. Calcul de la longueur RÉELLE de la corde (somme des segments)
     // On ne regarde plus la distance à vol d'oiseau, mais la longueur du chemin de la corde.
-    var longueur_corde_actuelle = 0;
+	longueur_corde_actuelle = 0;
     for (var k = 0; k < nb_segments; k++) {
         longueur_corde_actuelle += point_distance(segments_x[k], segments_y[k], segments_x[k+1], segments_y[k+1]);
     }

@@ -224,6 +224,13 @@ y_attack = 0;
 
 
 //------------------------------------------------
+// Corde
+//------------------------------------------------
+charge_elastique = 0;
+charge_elastique_max = 60; // 1 seconde de charge à 60 FPS
+slingshot_force_max = 50;  // Vitesse max quand on se fait propulser
+
+//------------------------------------------------
 // Pinceau
 //------------------------------------------------
 pinceau = instance_create_layer(x, y, "Instances", obj_pinceau);

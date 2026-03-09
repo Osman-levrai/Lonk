@@ -84,8 +84,6 @@ if (peut_jouer) {
     /// ---------------------------
     /// 2 — MACHINE A ETATS
     /// ---------------------------
-    show_debug_message(state)
-	show_debug_message(shield.visible)
     switch (state) {
         case "IDLE": state_idle(); break;
         case "CHASE": state_chase(); break;

@@ -38,7 +38,24 @@ if(state ==  "GRAB"){
 	}
 
 	if(attack_timer>0){attack_timer --;}
+if (state == "SLINGSHOT") {
+    // On applique le mouvement avec collisions
+    move_with_collision(vx, vy);
+    
+    // Frottement (friction) très fort pour simuler l'élasticité qui se relâche
+    vx *= 0.85; 
+    vy *= 0.85;
+    
 
+    
+    // Fin du Slingshot quand on est presque arrêté
+    if (abs(vx) < 1 && abs(vy) < 1) {
+        vx = 0;
+        vy = 0;
+        image_angle = 0;
+        state = "IDLE";
+    }
+}
 // ============================================================
 // 1. JOUEUR ACTUEL
 // ============================================================
@@ -52,6 +69,61 @@ if(actuel){
 		attrape.y = y;
 		vitesse = 0;
 	}
+	// Elastique tirage
+	if (state == "IDLE" || state == "WALK") { 
+        
+        // On récupère les inputs de mouvement
+        var _h_input = InputCheck(INPUT_VERB.RIGHT) - InputCheck(INPUT_VERB.LEFT);
+        var _v_input = InputCheck(INPUT_VERB.DOWN) - InputCheck(INPUT_VERB.UP);
+        var _is_moving = (_h_input != 0 || _v_input != 0);
+        
+        // On vérifie si la corde est tendue à + de 95% de sa capacité physique
+        if (instance_exists(obj_lien)) {
+            var _seuil_tension = obj_lien.longueur_max_lien * 0.95;
+            
+            // Si la corde est tendue ET qu'on essaie encore d'avancer
+            if (obj_lien.longueur_corde_actuelle >= _seuil_tension && _is_moving) {
+                charge_elastique++;
+                
+                // --- Effet visuel optionnel (Tremblement) ---
+                if (charge_elastique > 15) {
+                    x += random_range(-1, 1);
+                    y += random_range(-1, 1);
+                    // Tu pourrais aussi changer la couleur du sprite pour montrer la tension !
+                }
+            } 
+            // Si on lâche la direction alors qu'on a bien chargé l'élastique !
+            else if (!_is_moving && charge_elastique > 20) {
+                
+                // DÉCLENCHEMENT DU SLINGSHOT
+                state = "SLINGSHOT";
+                array_push(historique_option, "SLINGSHOT"); // Optionnel pour ton record
+                
+                // Calcul de la puissance selon la charge
+                var _puissance = (min(charge_elastique, charge_elastique_max) / charge_elastique_max) * slingshot_force_max;
+                
+                // On vise le premier segment de la corde pour contourner les murs proprement !
+                var _cible_x, _cible_y;
+                if (id == obj_lien.fils) {
+                    _cible_x = obj_lien.segments_x[1];
+                    _cible_y = obj_lien.segments_y[1];
+                } else {
+                    _cible_x = obj_lien.segments_x[obj_lien.nb_segments - 1];
+                    _cible_y = obj_lien.segments_y[obj_lien.nb_segments - 1];
+                }
+                
+                var _dir = point_direction(x, y, _cible_x, _cible_y);
+                vx = lengthdir_x(_puissance, _dir);
+                vy = lengthdir_y(_puissance, _dir);
+                
+                charge_elastique = 0; // On reset
+            } 
+            // Si on ne tire plus mais qu'on n'a pas lâché au max, on décharge doucement
+            else {
+                if (charge_elastique > 0) charge_elastique -= 2; 
+            }
+        }
+    }
 	//Instruction
 	if(InputCheck(INPUT_VERB.INSTRUCTION)){
 		path_end();

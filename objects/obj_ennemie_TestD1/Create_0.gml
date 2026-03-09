@@ -210,7 +210,6 @@ state_chase = function() {
             var distance_target_move = point_distance(target.x, target.y, target_last_x, target_last_y);
             if (mp_grid_path(grid, path, x, bbox_bottom - 1,target.x, target.y, true)) {
                 path_start(path, speed_base, path_action_stop, false);
-                show_debug_message(state)
                 following_path = false;
             }
             if (distance_target_move > 0) {
@@ -221,7 +220,6 @@ state_chase = function() {
             path_end();
             following_path = false;
             state = logic_tactique()
-            show_debug_message(state);
             return; // Remplace le break original
         }
     } else {
@@ -331,7 +329,6 @@ state_flee = function() {
 }
 state_hit = function() {
     shield.desactiver_shield();
-	show_debug_message("Zeub")
 }
 state_defense = function() {
     shield.activer_shield();
@@ -340,7 +337,6 @@ state_defense = function() {
 
 state_defense_active = function() {
 	direction = point_direction(x, y, target.x, target.y)
-	show_debug_message("Zeub1")
 	var dist = point_distance(x, y, target.x, target.y);
     if (dist > spacing+20) {
 		state="CHASE"
