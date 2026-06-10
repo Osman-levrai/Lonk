@@ -13,8 +13,11 @@ if (etat_combat == "FIN") {
     draw_set_font(fnt_base);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_set_color((combat_resultat == "victoire") ? c_yellow : c_red);
-    var _titre = (combat_resultat == "victoire") ? "VICTOIRE !" : "DÉFAITE...";
+    var _titre = "DÉFAITE...";
+    var _col = c_red;
+    if (combat_resultat == "victoire")     { _titre = "VICTOIRE !";  _col = c_yellow; }
+    else if (combat_resultat == "capture") { _titre = "CAPTURÉ !";   _col = c_aqua; }
+    draw_set_color(_col);
     draw_text(_gw / 2, _gh * 0.42, _titre);
 
     draw_set_color(c_white);

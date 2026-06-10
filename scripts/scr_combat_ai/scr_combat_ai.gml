@@ -95,6 +95,81 @@ function ai_jouer_tour_ennemi(_combat) {
     obj_turnBasedController.tours_fini = true;
 }
 
+/// @description Construit un combat complet depuis sa définition dans combats.json.
+///              Type "dresseur" : équipe + dresseur ennemis.
+///              Type "sauvage"  : la créature sauvage occupe le slot central ennemi
+///              (slot dresseur) et peut être capturée.
+/// @param {string} _combat_id Id du combat (ex: "test_dresseur")
+/// @param {string} _layer Layer de création (défaut "Instances")
+/// @returns {struct|undefined} { type, equipe_joueur, equipe_ennemi, dresseur_joueur, dresseur_ennemie }
+function combat_construire(_combat_id, _layer = "Instances") {
+    data_init();
+    if (!is_struct(global.data_combats) || !variable_struct_exists(global.data_combats, _combat_id)) {
+        show_debug_message("[DATA] Combat inconnu : " + string(_combat_id) + " — repli sur le premier combat");
+        var _ids = variable_struct_get_names(global.data_combats);
+        if (array_length(_ids) == 0) return undefined;
+        _combat_id = _ids[0];
+    }
+    var _def = global.data_combats[$ _combat_id];
+
+    // Camp joueur
+    var _eq_j = instance_create_layer(0, 0, _layer, obj_equipe);
+    var _ids_j = _def.joueur.equipe;
+    for (var i = 0; i < array_length(_ids_j); i++) {
+        _eq_j.ajout(creature_create(_ids_j[i], 0, 0, _layer));
+    }
+    var _dr_j = dresseur_create(_def.joueur.dresseur, 200, 0, _layer);
+
+    // Camp ennemi
+    var _eq_e = instance_create_layer(0, 0, _layer, obj_equipe);
+    var _dr_e = noone;
+    if (_def.type == "dresseur") {
+        var _ids_e = _def.ennemi.equipe;
+        for (var j = 0; j < array_length(_ids_e); j++) {
+            _eq_e.ajout(creature_create(_ids_e[j], 0, 0, _layer));
+        }
+        _dr_e = dresseur_create(_def.ennemi.dresseur, 600, 0, _layer);
+    } else {
+        // Combat sauvage : la créature seule au centre du camp ennemi
+        _dr_e = creature_create(_def.ennemi.creature, 600, 0, _layer);
+    }
+
+    return {
+        type             : _def.type,
+        equipe_joueur    : _eq_j,
+        equipe_ennemi    : _eq_e,
+        dresseur_joueur  : _dr_j,
+        dresseur_ennemie : _dr_e
+    };
+}
+
+/// @description Tente de capturer la créature sauvage (combat type "sauvage" uniquement).
+///              Chance = taux_capture de la créature + bonus selon ses PV manquants.
+///              Succès : fin de combat ("capture"), la créature rejoint le PC.
+/// @param {Id.Instance} _acteur L'acteur qui lance la capture
+/// @returns {undefined}
+function combat_tenter_capture(_acteur) {
+    var _ctrl = obj_turnBasedController;
+    var _cible = obj_combat.dresseur_ennemie; // créature sauvage (slot central)
+
+    if (obj_combat.type_combat != "sauvage" || !instance_exists(_cible) || _cible.hp <= 0) return;
+
+    var _taux = variable_instance_exists(_cible, "taux_capture") ? _cible.taux_capture : 0.3;
+    var _chance = clamp(_taux + (1 - _cible.hp / _cible.hp_max) * (1 - _taux), 0.05, 0.95);
+    show_debug_message("[CAPTURE] Chance : " + string(_chance));
+
+    if (random(1) < _chance) {
+        // Succès : la créature rejoint la collection persistante (PC)
+        if (instance_exists(obj_pc) && variable_instance_exists(_cible, "data_id")) {
+            array_push(obj_pc.creatures, _cible.data_id);
+        }
+        _ctrl.combat_resultat = "capture";
+        _ctrl.actions_queue = []; // le combat s'arrête immédiatement
+    } else {
+        queue_talent_action(_acteur, _cible, spr_test_debuff, "La capture a échoué !", 45);
+    }
+}
+
 /// @description Vérifie la condition de fin de combat (KO d'un dresseur).
 /// @returns {string} "victoire" (dresseur ennemi KO), "defaite" (dresseur joueur KO), ou "" (combat en cours)
 function combat_check_fin() {

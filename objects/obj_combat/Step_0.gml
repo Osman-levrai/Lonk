@@ -22,5 +22,9 @@ if (actif && timer_reset <= 0) {
             menu_creatures.refresh_boutons();
             menu_creatures.activer();
         }
+        else if (index == 3 && type_combat == "sauvage") {
+            // Capturer — tente d'attraper la créature sauvage
+            confirmer_action("capture", {});
+        }
     }
 }

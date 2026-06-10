@@ -53,7 +53,8 @@ switch (etat_combat) {
             current_text = "";
 
             // --- Condition de victoire / défaite (KO d'un dresseur) ---
-            combat_resultat = combat_check_fin();
+            // (on préserve un résultat déjà posé, ex: "capture")
+            if (combat_resultat == "") combat_resultat = combat_check_fin();
             if (combat_resultat != "") {
                 etat_combat = "FIN";
                 break;
@@ -101,6 +102,11 @@ switch (etat_combat) {
             current_text = _nom + " se retire ! " + _in_name + " entre !";
             etat_combat = "ANIM_MOVE_SIMPLE"; 
             timer_resolution = 60 / global.animation_speed; // Un peu plus long pour laisser lire
+            target_x_offset = 0; target_y_offset = 0;
+        } else if (current_action.type_action == "capture") {
+            current_text = _nom + " tente une capture !";
+            etat_combat = "ANIM_MOVE_SIMPLE"; // pas de déplacement, juste la bannière + pause
+            timer_resolution = 60 / global.animation_speed;
             target_x_offset = 0; target_y_offset = 0;
         }
         break;

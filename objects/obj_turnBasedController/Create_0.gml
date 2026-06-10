@@ -1,20 +1,18 @@
-// Charge les bases de données (creatures.json / moves.json / dresseurs.json)
+// Charge les bases de données (creatures / moves / dresseurs / talents / combats)
 data_init();
 
-// --- Équipe Joueur ---
-    equipe_joueur = instance_create_layer(0, 0, "Instances", obj_equipe);
-    equipe_joueur.ajout(creature_create("zouglou"));
-    equipe_joueur.ajout(creature_create("basilic"));
-    equipe_joueur.ajout(creature_create("cerbere")); // 3ème pour switch
+// Configuration choisie depuis le menu Home (avec valeurs par défaut)
+if (!variable_global_exists("combat_id"))  global.combat_id  = "test_dresseur";
+if (!variable_global_exists("combat_pvp")) global.combat_pvp = false;
 
-    // --- Équipe Ennemi ---
-    equipe_ennemi = instance_create_layer(0, 0, "Instances", obj_equipe);
-    equipe_ennemi.ajout(creature_create("octolus"));
-    equipe_ennemi.ajout(creature_create("pegase"));
-    equipe_ennemi.ajout(creature_create("lockpin")); // 3ème pour switch
-
-dresseur_joueur = dresseur_create("dresseur_test", 200, 0)
-dresseur_ennemie = dresseur_create("dresseur_test", 600, 0)
+// --- Construction du combat depuis combats.json ---
+var _setup = combat_construire(global.combat_id);
+equipe_joueur    = _setup.equipe_joueur;
+equipe_ennemi    = _setup.equipe_ennemi;
+dresseur_joueur  = _setup.dresseur_joueur;
+dresseur_ennemie = _setup.dresseur_ennemie;
+type_combat      = _setup.type; // "dresseur" ou "sauvage"
+global.combat_type = type_combat; // lu par obj_combat à sa création
 
 combat = instance_create_layer(0, 0, "Instances", obj_combat);
 combat.equipe_joueur = equipe_joueur;

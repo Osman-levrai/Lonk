@@ -1,0 +1,20 @@
+{
+  "test_dresseur": {
+    "type": "dresseur",
+    "nom": { "fr": "Combat de dresseur", "eng": "Trainer battle", "jap": "" },
+    "joueur": { "dresseur": "dresseur_test", "equipe": ["zouglou", "basilic", "cerbere"] },
+    "ennemi": { "dresseur": "hades", "equipe": ["octolus", "pegase", "lockpin"] }
+  },
+  "duel_poseidon": {
+    "type": "dresseur",
+    "nom": { "fr": "Duel contre Poséidon", "eng": "Duel against Poseidon", "jap": "" },
+    "joueur": { "dresseur": "dresseur_test", "equipe": ["zouglou", "basilic", "cerbere"] },
+    "ennemi": { "dresseur": "posseidon", "equipe": ["pegase", "octolus", "caron"] }
+  },
+  "test_sauvage": {
+    "type": "sauvage",
+    "nom": { "fr": "Rencontre sauvage", "eng": "Wild encounter", "jap": "" },
+    "joueur": { "dresseur": "dresseur_test", "equipe": ["zouglou", "basilic", "cerbere"] },
+    "ennemi": { "creature": "pegase" }
+  }
+}

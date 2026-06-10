@@ -8,6 +8,9 @@ dresseur_ennemie = noone;
 // Nombre de créatures actives par équipe (configurable)
 nb_actives = 2;
 
+// Type de combat : "dresseur" (classique) ou "sauvage" (capture possible)
+type_combat = variable_global_exists("combat_type") ? global.combat_type : "dresseur";
+
 // Tour : "joueur" ou "ennemi"
 tour_actuel = "joueur";
 
@@ -89,10 +92,17 @@ function confirmer_action(_type, _data) {
         sequence_index = 0;
 
         if (tour_actuel == "joueur") {
-            // Le camp ennemi est piloté par l'IA (plus de hot-seat) :
-            // elle remplit actions_ennemi et déclenche la résolution.
-            desactiver_boutons();
-            ai_jouer_tour_ennemi(id);
+            if (global.combat_pvp) {
+                // P1 vs P2 (hot-seat) : la main passe au joueur 2
+                tour_actuel = "ennemi";
+                init_sequence();
+                activer();
+            } else {
+                // Le camp ennemi est piloté par l'IA :
+                // elle remplit actions_ennemi et déclenche la résolution.
+                desactiver_boutons();
+                ai_jouer_tour_ennemi(id);
+            }
         } else {
             obj_turnBasedController.tours_fini = true
         }
@@ -134,6 +144,19 @@ b_changer.y_offset = 0;
 array_push(boutons, b_capacites);   // index 0
 array_push(boutons, b_deplacement); // index 1
 array_push(boutons, b_changer);     // index 2
+
+// Bouton Capturer — uniquement en combat sauvage
+if (type_combat == "sauvage") {
+    var b_capturer = instance_create_layer(0, 0, "Instances", bouton_parent);
+    b_capturer.sprite_index    = spr_rpg_proto_menu;
+    b_capturer.sprite_initial  = spr_rpg_proto_menu;
+    b_capturer.sprite_hover    = spr_rpg_proto_menu_hover;
+    b_capturer.sprite_selected = spr_rpg_proto_menu_clicked;
+    b_capturer.texte    = { fr: "Capturer", eng: "Catch", jap: "つかまえる" };
+    b_capturer.x_offset = 480;
+    b_capturer.y_offset = 0;
+    array_push(boutons, b_capturer); // index 3
+}
 
 // Sous-menus
 menu_capacites   = instance_create_layer(0, 0, "Instances", obj_menu_capacites);

@@ -39,6 +39,8 @@ function data_init() {
     global.data_moves     = data_load_json("data/moves.json");
     global.data_creatures = data_load_json("data/creatures.json");
     global.data_dresseurs = data_load_json("data/dresseurs.json");
+    global.data_talents   = data_load_json("data/talents.json");
+    global.data_combats   = data_load_json("data/combats.json");
 }
 
 /// @description Convertit un nom de type JSON (ex: "OCEAN") vers l'enum TYPE.
@@ -151,6 +153,8 @@ function __data_appliquer_acteur(_inst, _data, _id, _layer) {
         if (_move != noone) array_push(_inst.move_pool_act, _move);
     }
 
+    if (variable_struct_exists(_data, "taux_capture")) _inst.taux_capture = _data.taux_capture;
+
     _inst.talent = talent_create(_data.talent, _inst, _layer);
 }
 
@@ -190,17 +194,4 @@ function dresseur_create(_dresseur_id, _x = 0, _y = 0, _layer = "Instances") {
     return _dresseur;
 }
 
-/// @description Crée l'instance de talent associée à un id de talent.
-///              (Registre minimal pour l'instant — sera étendu au chantier "talents".)
-/// @param {string} _talent_id Id du talent ("none" = aucun)
-/// @param {Id.Instance} _owner Porteur du talent
-/// @param {string} _layer Layer de création (défaut "Instances")
-/// @returns {Id.Instance} L'instance de talent, ou noone
-function talent_create(_talent_id, _owner, _layer = "Instances") {
-    if (_talent_id == "none" || _talent_id == "" || is_undefined(_talent_id)) return noone;
-
-    var _talent = instance_create_layer(0, 0, _layer, obj_talent);
-    _talent.talent_id = _talent_id;
-    _talent.owner = _owner;
-    return _talent;
-}
+// NOTE : talent_create() vit désormais dans scr_talents (moteur de talents data-driven).

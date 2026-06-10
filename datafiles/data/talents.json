@@ -1,0 +1,38 @@
+{
+  "base_talent": {
+    "nom": { "fr": "Esprit vif", "eng": "Quick Wit", "jap": "" },
+    "description": { "fr": "Gagne +1 vitesse à chaque tour et réduit les dégâts subis de 10%.", "eng": "Gains +1 speed each turn and takes 10% less damage.", "jap": "" },
+    "effets": [
+      { "hook": "ON_TURN_START", "action": "boost_stat", "stat": "vitesse", "valeur": 1 },
+      { "hook": "ON_DAMAGE_TAKEN", "action": "reduction_degats", "valeur": 0.9 }
+    ]
+  },
+  "carapace": {
+    "nom": { "fr": "Carapace", "eng": "Shell Armor", "jap": "" },
+    "description": { "fr": "Réduit les dégâts subis de 20%.", "eng": "Takes 20% less damage.", "jap": "" },
+    "effets": [
+      { "hook": "ON_DAMAGE_TAKEN", "action": "reduction_degats", "valeur": 0.8 }
+    ]
+  },
+  "rage": {
+    "nom": { "fr": "Rage", "eng": "Rage", "jap": "" },
+    "description": { "fr": "Quand un allié tombe KO, gagne +2 en attaque.", "eng": "When an ally faints, gains +2 attack.", "jap": "" },
+    "effets": [
+      { "hook": "ON_DEATH_FRIEND_AND_PRESENT", "action": "boost_stat", "stat": "attaque", "valeur": 2 }
+    ]
+  },
+  "torrent": {
+    "nom": { "fr": "Torrent", "eng": "Torrent", "jap": "" },
+    "description": { "fr": "Gagne +1 en attaque spéciale en entrant sur le terrain.", "eng": "Gains +1 special attack when switching in.", "jap": "" },
+    "effets": [
+      { "hook": "ON_SWITCH", "action": "boost_stat", "stat": "attaque_spe", "valeur": 1 }
+    ]
+  },
+  "colosse": {
+    "nom": { "fr": "Colosse", "eng": "Colossus", "jap": "" },
+    "description": { "fr": "La défense est augmentée de 30% en permanence.", "eng": "Defense is permanently increased by 30%.", "jap": "" },
+    "effets": [
+      { "hook": "ON_STAT_QUERY", "action": "multiplicateur_stat", "stat": "defense", "valeur": 1.3 }
+    ]
+  }
+}

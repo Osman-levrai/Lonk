@@ -293,7 +293,9 @@ function resolve_turn() {
         emit_combat_hook(COMBAT_HOOK.ON_TURN_START, act.acteur, _ctx_turn_start);
 
         var base_priority = 0;
-        if (act.type_action == "switch") {
+        if (act.type_action == "capture") {
+            base_priority = 4; // La capture se joue avant tout le reste
+        } else if (act.type_action == "switch") {
             base_priority = 3;
         } else if (act.type_action == "deplacement") {
             base_priority = 2;
@@ -452,6 +454,8 @@ function apply_action_logic(_action) {
         execute_displacement_logic(_action);
     } else if (_action.type_action == "switch") {
         execute_switch_logic(_action);
+    } else if (_action.type_action == "capture") {
+        combat_tenter_capture(_action.acteur);
     }
 }
 
