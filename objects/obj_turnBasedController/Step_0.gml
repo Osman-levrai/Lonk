@@ -3,7 +3,23 @@
 // --- Combat terminé : on attend la validation du joueur pour quitter ---
 if (etat_combat == "FIN") {
     if (InputPressed(INPUT_VERB.ACCEPT)) {
-        room_goto(Home);
+        global.combat_dernier_resultat = combat_resultat;
+
+        // Marque le dresseur overworld comme vaincu (mémoire persistante)
+        if (combat_resultat == "victoire"
+        && variable_global_exists("combat_source_dresseur") && global.combat_source_dresseur != "") {
+            if (!variable_global_exists("dresseurs_vaincus")) global.dresseurs_vaincus = {};
+            global.dresseurs_vaincus[$ global.combat_source_dresseur] = true;
+        }
+        if (variable_global_exists("combat_source_dresseur")) global.combat_source_dresseur = "";
+
+        // Retour : room d'origine (overworld) si définie, sinon menu Home
+        var _retour = Home;
+        if (variable_global_exists("combat_retour_room") && global.combat_retour_room != -1) {
+            _retour = global.combat_retour_room;
+            global.combat_retour_room = -1;
+        }
+        room_goto(_retour);
     }
     exit;
 }

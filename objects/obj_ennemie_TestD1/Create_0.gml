@@ -12,6 +12,13 @@ peut_jouer = true;
 //stats
 hp = 50;
 max_hp = hp;
+
+// --- Identité data-driven (zones.json / creatures.json) ---
+// Renseigné via mob_creature_attach() quand le mob est une créature sauvage capturable
+creature_id  = "";
+creature_nom = { fr: "", eng: "", jap: "" };
+taux_capture = 0.3;
+capture_cooldown = 0;
 attack = 5;
 defense = 5;
 vitesse = 2;

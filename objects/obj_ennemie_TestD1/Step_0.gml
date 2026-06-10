@@ -4,6 +4,16 @@ if (global.game_paused){
     exit
 }
 
+// --- Capture en temps réel (créature sauvage data-driven, mêmes taux que le combat TB) ---
+if (capture_cooldown > 0) capture_cooldown -= 1;
+if (creature_id != "" && hp > 0 && capture_cooldown <= 0 && instance_exists(player_parent)) {
+    var _joueur = instance_nearest(x, y, player_parent);
+    if (_joueur != noone && point_distance(x, y, _joueur.x, _joueur.y) <= 90 && InputPressed(INPUT_VERB.GRAB)) {
+        capture_cooldown = 90; // anti-spam : une tentative par 1.5s
+        if (overworld_tenter_capture(id)) exit;
+    }
+}
+
 var _mere = instance_find(obj_maman_irreel, 0);
 var _enfant = instance_find(obj_enfant_irreel, 0);
 var _cible_proche = noone;
@@ -21,7 +31,8 @@ if (peut_jouer) {
     var gx = x div tile_size;
     var gy = y div tile_size;
 
-    if (obj_paint_controller.grid[# gx, gy] != -1)
+    // La room peut ne pas avoir de peinture (mobs spawnes par obj_zone)
+    if (instance_exists(obj_paint_controller) && obj_paint_controller.grid[# gx, gy] != -1)
     {
         speed_base = vitesse/4
     }

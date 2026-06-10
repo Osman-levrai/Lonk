@@ -41,6 +41,9 @@ function data_init() {
     global.data_dresseurs = data_load_json("data/dresseurs.json");
     global.data_talents   = data_load_json("data/talents.json");
     global.data_combats   = data_load_json("data/combats.json");
+    global.data_zones        = data_load_json("data/zones.json");
+    global.data_dialogues    = data_load_json("data/dialogues.json");
+    global.data_cinematiques = data_load_json("data/cinematiques.json");
 }
 
 /// @description Convertit un nom de type JSON (ex: "OCEAN") vers l'enum TYPE.

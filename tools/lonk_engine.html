@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Lonk Engine — Éditeur de contenu</title>
+<style>
+  :root { --bg:#12141d; --panel:#1b1e2e; --panel2:#232742; --accent:#5b8cff; --ok:#3ecf8e; --err:#ff5b6b; --txt:#e8eaf2; --mut:#8b90a8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--txt); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  header { padding:10px 20px; background:var(--panel); display:flex; align-items:center; gap:14px; border-bottom:1px solid #2c3050; }
+  header h1 { font-size:16px; margin:0; }
+  header h1 span { color:var(--accent); }
+  #statut { margin-left:auto; font-size:12px; color:var(--mut); }
+  #statut.ok { color:var(--ok); }
+  button, select, input, textarea { font:inherit; }
+  button { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:7px 13px; cursor:pointer; font-size:13px; }
+  button.sec { background:#33374f; } button.danger { background:var(--err); } button.mini { padding:2px 8px; font-size:11px; }
+  #app { display:flex; flex:1; min-height:0; }
+  /* Sidebar sections */
+  #sections { width:170px; background:var(--panel); padding:10px 6px; display:flex; flex-direction:column; gap:4px; border-right:1px solid #2c3050; }
+  .section { padding:9px 12px; border-radius:8px; cursor:pointer; font-size:13.5px; display:flex; justify-content:space-between; }
+  .section:hover { background:var(--panel2); }
+  .section.active { background:var(--accent); color:#fff; font-weight:600; }
+  .section small { opacity:.6; }
+  /* Liste d'entrées */
+  #liste { width:230px; background:#171a28; padding:10px; display:flex; flex-direction:column; gap:6px; border-right:1px solid #2c3050; overflow-y:auto; }
+  #recherche { background:var(--panel2); border:1px solid #34395c; color:var(--txt); border-radius:6px; padding:6px 10px; width:100%; }
+  .item { padding:8px 12px; border-radius:7px; cursor:pointer; font-size:13.5px; }
+  .item:hover { background:var(--panel2); }
+  .item.active { background:var(--panel2); border-left:3px solid var(--accent); font-weight:600; }
+  /* Form */
+  #form { flex:1; overflow-y:auto; padding:18px 24px; }
+  .ligne-titre { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .ligne-titre h2 { margin:0; font-size:19px; }
+  .champ { margin-bottom:13px; }
+  .champ > label { display:block; font-size:12px; color:var(--mut); margin-bottom:4px; text-transform:uppercase; letter-spacing:.4px; }
+  .champ .aide { font-size:11px; color:var(--mut); margin-top:3px; font-style:italic; }
+  input[type=text], input[type=number], select, textarea {
+    background:var(--panel2); border:1px solid #34395c; color:var(--txt); border-radius:6px; padding:7px 10px; width:100%; max-width:480px;
+  }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); }
+  .rang { display:flex; gap:8px; flex-wrap:wrap; }
+  .rang input { max-width:150px; }
+  .lang-grille { display:grid; grid-template-columns:30px 1fr; gap:5px 8px; max-width:520px; align-items:center; }
+  .lang-grille em { font-size:11px; color:var(--mut); font-style:normal; }
+  .stats-grille { display:grid; grid-template-columns:repeat(3, 160px); gap:8px; }
+  .stats-grille label { font-size:11px; color:var(--mut); display:block; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; align-items:center; max-width:560px; }
+  .chip { background:var(--panel2); border:1px solid #34395c; border-radius:14px; padding:3px 10px; font-size:12.5px; display:flex; gap:6px; align-items:center; }
+  .chip b { cursor:pointer; color:var(--err); }
+  .sous-bloc { background:var(--panel); border:1px solid #2c3050; border-radius:10px; padding:12px 14px; margin-bottom:8px; position:relative; max-width:640px; }
+  .sous-bloc .suppr { position:absolute; top:8px; right:8px; }
+  textarea.brut { max-width:none; width:100%; min-height:320px; font-family:ui-monospace,monospace; font-size:13px; background:#0e1019; color:#cfe3ff; }
+  #accueil { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:30px; }
+  #accueil p { color:var(--mut); max-width:520px; line-height:1.5; }
+  .vide { color:var(--mut); font-size:13px; padding:10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lonk <span>Engine</span></h1>
+  <button id="btn-ouvrir">Ouvrir le dossier datafiles/data…</button>
+  <span id="statut">Aucun dossier ouvert</span>
+</header>
+
+<div id="accueil">
+  <h2>Moteur de contenu du jeu</h2>
+  <p>Ouvre le dossier <code>datafiles/data</code> de ton projet GameMaker.
+  Toutes les modifications sont <b>enregistrées directement dans les fichiers JSON</b> du projet
+  (créatures, attaques, dresseurs, talents, combats, zones, dialogues, cinématiques).
+  Relance simplement le jeu dans GameMaker pour voir les changements.</p>
+  <p id="compat" class="err"></p>
+</div>
+
+<div id="app" style="display:none">
+  <nav id="sections"></nav>
+  <div id="liste"></div>
+  <div id="form"></div>
+</div>
+
+<script>
+"use strict";
+// ============================================================
+// Lonk Engine — éditeur de contenu connecté aux JSON du jeu.
+// Écrit directement dans datafiles/data via l'API File System Access.
+// ============================================================
+
+const TYPES = ["ENFER","ZODIAQUE","CELESTE","TENEBRES","HEROIQUE","CHAOS","OCEAN","MAUDIT","ARCANE","SYLVESTRE","TELLURIQUE","BRASIER"];
+const STATS = ["attaque","defense","attaque_spe","defense_spe","vitesse"];
+const HOOKS = ["ON_TURN_START","BEFORE_ATTACK","ON_DAMAGE_TAKEN","ON_SWITCH","ON_DEATH","ON_DEATH_FRIEND","ON_DEATH_FRIEND_AND_PRESENT","ON_STAT_QUERY"];
+const LANG = () => ({ fr:"", eng:"", jap:"" });
+
+const SCHEMAS = {
+  "creatures.json": {
+    titre: "Créatures",
+    gabarit: () => ({ nom:LANG(), description:LANG(), type:"OCEAN", sprite:"spr_sandbag_idle_sd", scale:2,
+      stats:{hp:100,attaque:50,defense:50,attaque_spe:10,defense_spe:10,vitesse:50}, moves:[], talent:"none", taux_capture:0.4 }),
+    champs: [
+      { k:"nom", t:"lang", label:"Nom" },
+      { k:"description", t:"lang", label:"Description" },
+      { k:"type", t:"select", label:"Type", options:TYPES },
+      { k:"sprite", t:"text", label:"Sprite (nom de l'asset GameMaker)" },
+      { k:"scale", t:"num", label:"Échelle" },
+      { k:"stats", t:"stats", label:"Statistiques" },
+      { k:"moves", t:"reflist", label:"Attaques", ref:"moves.json" },
+      { k:"talent", t:"ref", label:"Talent", ref:"talents.json", none:true },
+      { k:"taux_capture", t:"num", label:"Taux de capture (0 à 1)", step:0.05, aide:"Même taux en combat tour par tour et en temps réel" },
+    ]
+  },
+  "moves.json": {
+    titre: "Attaques",
+    gabarit: () => ({ nom:LANG(), description:LANG(), type:"OCEAN", categorie:"PHYSIQUE", attaque:40, pp_max:3, priorite:0, range:"solo" }),
+    champs: [
+      { k:"nom", t:"lang", label:"Nom" },
+      { k:"description", t:"lang", label:"Description" },
+      { k:"type", t:"select", label:"Type", options:TYPES },
+      { k:"categorie", t:"select", label:"Catégorie", options:["PHYSIQUE","SPECIAL","STATS"] },
+      { k:"attaque", t:"num", label:"Puissance" },
+      { k:"pp_max", t:"num", label:"PP max" },
+      { k:"priorite", t:"num", label:"Priorité" },
+      { k:"range", t:"select", label:"Portée", options:["solo","double","zone","double_colle","ennemies","all"] },
+      { k:"radius", t:"num", label:"Rayon (optionnel)", optionnel:true },
+      { k:"effect_id", t:"text", label:"Effet spécial (optionnel)", optionnel:true, aide:"Id géré dans scr_move_effects" },
+    ]
+  },
+  "dresseurs.json": {
+    titre: "Dresseurs",
+    gabarit: () => ({ nom:LANG(), description:LANG(), type:"OCEAN", sprite:"spr_lucien_iddle_d", scale:2,
+      stats:{hp:100,attaque:50,defense:50,attaque_spe:10,defense_spe:10,vitesse:50}, moves:[], talent:"none" }),
+    champs: [
+      { k:"nom", t:"lang", label:"Nom" },
+      { k:"description", t:"lang", label:"Description" },
+      { k:"type", t:"select", label:"Type", options:TYPES },
+      { k:"sprite", t:"text", label:"Sprite (nom de l'asset GameMaker)" },
+      { k:"scale", t:"num", label:"Échelle" },
+      { k:"stats", t:"stats", label:"Statistiques" },
+      { k:"moves", t:"reflist", label:"Attaques", ref:"moves.json" },
+      { k:"talent", t:"ref", label:"Talent", ref:"talents.json", none:true },
+    ]
+  },
+  "talents.json": {
+    titre: "Talents",
+    gabarit: () => ({ nom:LANG(), description:LANG(), effets:[] }),
+    champs: [
+      { k:"nom", t:"lang", label:"Nom" },
+      { k:"description", t:"lang", label:"Description" },
+      { k:"effets", t:"array", label:"Effets", gabarit: () => ({ hook:"ON_TURN_START", action:"boost_stat", stat:"vitesse", valeur:1 }), sous:[
+        { k:"hook", t:"select", label:"Déclencheur", options:HOOKS },
+        { k:"action", t:"select", label:"Action", options:["boost_stat","reduction_degats","multiplicateur_stat"] },
+        { k:"stat", t:"select", label:"Stat (pour boost/multiplicateur)", options:STATS },
+        { k:"valeur", t:"num", label:"Valeur", step:0.1, aide:"boost_stat: paliers (+1, +2…) · reduction/multiplicateur: facteur (0.8, 1.3…)" },
+      ]},
+    ]
+  },
+  "combats.json": {
+    titre: "Combats",
+    gabarit: () => ({ type:"dresseur", nom:LANG(), joueur:{dresseur:"dresseur_test",equipe:[]}, ennemi:{dresseur:"",equipe:[],creature:""} }),
+    champs: [
+      { k:"type", t:"select", label:"Type de combat", options:["dresseur","sauvage"], aide:"sauvage = créature seule, capturable" },
+      { k:"nom", t:"lang", label:"Nom" },
+      { k:"joueur", t:"struct", label:"Camp joueur", sous:[
+        { k:"dresseur", t:"ref", label:"Dresseur", ref:"dresseurs.json" },
+        { k:"equipe", t:"reflist", label:"Équipe", ref:"creatures.json" },
+      ]},
+      { k:"ennemi", t:"struct", label:"Camp ennemi", sous:[
+        { k:"dresseur", t:"ref", label:"Dresseur (type dresseur)", ref:"dresseurs.json", none:true },
+        { k:"equipe", t:"reflist", label:"Équipe (type dresseur)", ref:"creatures.json" },
+        { k:"creature", t:"ref", label:"Créature sauvage (type sauvage)", ref:"creatures.json", none:true },
+      ]},
+    ]
+  },
+  "zones.json": {
+    titre: "Zones",
+    aideCle: "La clé doit être exactement le NOM DE LA ROOM GameMaker (ex: Debug_choix)",
+    gabarit: () => ({ nom:LANG(), ost:"", mobs:[], dresseurs:[] }),
+    champs: [
+      { k:"nom", t:"lang", label:"Nom de la zone" },
+      { k:"ost", t:"text", label:"OST (nom de l'asset son, vide = aucune)" },
+      { k:"mobs", t:"array", label:"Créatures sauvages (capturables, touche E)", gabarit: () => ({ creature:"", x:400, y:300 }), sous:[
+        { k:"creature", t:"ref", label:"Créature", ref:"creatures.json" },
+        { k:"x", t:"num", label:"X" }, { k:"y", t:"num", label:"Y" },
+      ]},
+      { k:"dresseurs", t:"array", label:"Dresseurs ennemis", gabarit: () => ({ id:"", dresseur:"", combat:"", cinematique:"", x:400, y:300 }), sous:[
+        { k:"id", t:"text", label:"Id unique (mémoire de victoire)" },
+        { k:"dresseur", t:"ref", label:"Dresseur", ref:"dresseurs.json" },
+        { k:"combat", t:"ref", label:"Combat lancé", ref:"combats.json", none:true },
+        { k:"cinematique", t:"ref", label:"Cinématique (prioritaire)", ref:"cinematiques.json", none:true },
+        { k:"x", t:"num", label:"X" }, { k:"y", t:"num", label:"Y" },
+      ]},
+    ]
+  },
+  "dialogues.json": {
+    titre: "Dialogues",
+    gabarit: () => ({ should_pause:true, is_cinematic:false, box:{x:50,y:400,w:700,h:120}, casting:[], lignes:[] }),
+    champs: [
+      { k:"should_pause", t:"bool", label:"Met le jeu en pause" },
+      { k:"is_cinematic", t:"bool", label:"Mode cinématique" },
+      { k:"box", t:"struct", label:"Boîte de dialogue", sous:[
+        { k:"x", t:"num", label:"X" }, { k:"y", t:"num", label:"Y" },
+        { k:"w", t:"num", label:"Largeur" }, { k:"h", t:"num", label:"Hauteur" },
+      ]},
+      { k:"casting", t:"array", label:"Personnages à l'écran", gabarit: () => ({ nom:"", x:600, y:250, idle_spr:"", speak_spr:"", scale_x:1 }), sous:[
+        { k:"nom", t:"text", label:"Nom affiché" },
+        { k:"x", t:"num", label:"X" }, { k:"y", t:"num", label:"Y" },
+        { k:"idle_spr", t:"text", label:"Sprite repos" },
+        { k:"speak_spr", t:"text", label:"Sprite parole" },
+        { k:"scale_x", t:"num", label:"Échelle X" },
+      ]},
+      { k:"lignes", t:"array", label:"Répliques", gabarit: () => ({ id:0, texte:LANG() }), sous:[
+        { k:"id", t:"num", label:"Index du personnage (casting)" },
+        { k:"texte", t:"lang", label:"Texte" },
+        { k:"duree", t:"num", label:"Durée auto en frames (optionnel)", optionnel:true },
+      ]},
+    ]
+  },
+  "cinematiques.json": {
+    titre: "Cinématiques",
+    gabarit: () => ({ nom:LANG(), etapes:[] }),
+    champs: [
+      { k:"nom", t:"lang", label:"Nom" },
+      { k:"etapes", t:"array", label:"Étapes (jouées dans l'ordre)", gabarit: () => ({ action:"dialogue", id:"" }), sous:[
+        { k:"action", t:"select", label:"Action", options:["dialogue","combat","message","attendre","ost"] },
+        { k:"id", t:"text", label:"Id", aide:"dialogue → id de dialogues.json · combat → id de combats.json" },
+        { k:"texte", t:"lang", label:"Texte (action message)" },
+        { k:"duree", t:"num", label:"Durée en frames (message / attendre)" },
+        { k:"son", t:"text", label:"Son (action ost)" },
+        { k:"boucle", t:"bool", label:"Boucler le son" },
+      ]},
+    ]
+  },
+};
+
+// ---------- État ----------
+let dossier = null;
+const fichiers = {};   // nom -> { data, sale }
+let sectionActive = null, entreeActive = null, modeBrut = false, recherche = "";
+const timersSauvegarde = {};
+
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...enfants) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e[k] = v;
+  }
+  enfants.flat().forEach(c => e.append(c));
+  return e;
+};
+
+// ---------- Ouverture / sauvegarde directe ----------
+if (!window.showDirectoryPicker) {
+  $("#compat").textContent = "⚠ Ce navigateur ne permet pas l'écriture directe de fichiers. Utilise Chrome, Edge ou Opera.";
+}
+
+$("#btn-ouvrir").addEventListener("click", async () => {
+  try {
+    dossier = await window.showDirectoryPicker({ mode: "readwrite" });
+  } catch { return; }
+  for (const nom of Object.keys(SCHEMAS)) {
+    let data = {};
+    try {
+      const fh = await dossier.getFileHandle(nom);
+      const texte = await (await fh.getFile()).text();
+      data = JSON.parse(texte);
+    } catch (e) { /* fichier absent ou invalide : on part de zéro */ }
+    fichiers[nom] = { data, sale: false };
+  }
+  sectionActive = "creatures.json";
+  entreeActive = Object.keys(fichiers[sectionActive].data)[0] ?? null;
+  $("#accueil").style.display = "none";
+  $("#app").style.display = "flex";
+  majStatut("Dossier ouvert — sauvegarde automatique activée");
+  rendre();
+});
+
+function majStatut(txt, ok = false) {
+  const s = $("#statut");
+  s.textContent = txt;
+  s.className = ok ? "ok" : "";
+}
+
+function marquerSale(nomFichier) {
+  fichiers[nomFichier].sale = true;
+  majStatut("Modifications en attente…");
+  clearTimeout(timersSauvegarde[nomFichier]);
+  timersSauvegarde[nomFichier] = setTimeout(() => ecrire(nomFichier), 700);
+}
+
+async function ecrire(nomFichier) {
+  if (!dossier) return;
+  try {
+    const fh = await dossier.getFileHandle(nomFichier, { create: true });
+    const w = await fh.createWritable();
+    await w.write(JSON.stringify(fichiers[nomFichier].data, null, 2) + "\n");
+    await w.close();
+    fichiers[nomFichier].sale = false;
+    majStatut("✓ Enregistré dans " + nomFichier + " (" + new Date().toLocaleTimeString() + ")", true);
+  } catch (e) {
+    majStatut("✗ Erreur d'écriture : " + e.message);
+  }
+}
+
+// ---------- Rendu ----------
+function rendre() { rendreSections(); rendreListe(); rendreForm(); }
+
+function rendreSections() {
+  const nav = $("#sections");
+  nav.innerHTML = "";
+  for (const [nom, sch] of Object.entries(SCHEMAS)) {
+    const n = Object.keys(fichiers[nom]?.data ?? {}).length;
+    nav.append(el("div", {
+      class: "section" + (nom === sectionActive ? " active" : ""),
+      onclick: () => { sectionActive = nom; entreeActive = Object.keys(fichiers[nom].data)[0] ?? null; modeBrut = false; recherche = ""; rendre(); }
+    }, sch.titre, el("small", {}, String(n))));
+  }
+}
+
+function rendreListe() {
+  const cont = $("#liste");
+  cont.innerHTML = "";
+  const data = fichiers[sectionActive].data;
+
+  cont.append(el("input", { id: "recherche", placeholder: "Rechercher…", value: recherche,
+    oninput: e => { recherche = e.target.value; rendreListe(); } }));
+  cont.append(el("button", { onclick: nouvelleEntree }, "+ Nouveau"));
+
+  const cles = Object.keys(data).filter(c => c.toLowerCase().includes(recherche.toLowerCase()));
+  if (cles.length === 0) cont.append(el("div", { class: "vide" }, "Aucune entrée"));
+  for (const cle of cles) {
+    cont.append(el("div", { class: "item" + (cle === entreeActive ? " active" : ""),
+      onclick: () => { entreeActive = cle; modeBrut = false; rendreListe(); rendreForm(); } }, cle));
+  }
+}
+
+function nouvelleEntree() {
+  const sch = SCHEMAS[sectionActive];
+  let invite = "Id de la nouvelle entrée :";
+  if (sch.aideCle) invite += "\n(" + sch.aideCle + ")";
+  const cle = prompt(invite);
+  if (!cle) return;
+  const data = fichiers[sectionActive].data;
+  if (data[cle]) { alert("Cet id existe déjà."); return; }
+  data[cle] = sch.gabarit();
+  entreeActive = cle;
+  marquerSale(sectionActive);
+  rendre();
+}
+
+function rendreForm() {
+  const cont = $("#form");
+  cont.innerHTML = "";
+  const data = fichiers[sectionActive].data;
+  if (!entreeActive || !data[entreeActive]) {
+    cont.append(el("div", { class: "vide" }, "Sélectionne ou crée une entrée à gauche."));
+    return;
+  }
+  const entree = data[entreeActive];
+  const sch = SCHEMAS[sectionActive];
+
+  // Barre titre + actions
+  cont.append(el("div", { class: "ligne-titre" },
+    el("h2", {}, entreeActive),
+    el("button", { class: "sec mini", onclick: renommer }, "Renommer"),
+    el("button", { class: "sec mini", onclick: dupliquer }, "Dupliquer"),
+    el("button", { class: "danger mini", onclick: supprimer }, "Supprimer"),
+    el("button", { class: "sec mini", onclick: () => { modeBrut = !modeBrut; rendreForm(); } }, modeBrut ? "Formulaire" : "JSON brut"),
+  ));
+  if (sch.aideCle) cont.append(el("div", { class: "aide champ" }, sch.aideCle));
+
+  if (modeBrut) {
+    const ta = el("textarea", { class: "brut", value: JSON.stringify(entree, null, 2) });
+    const etat = el("div", { class: "aide" }, "JSON valide — enregistré automatiquement");
+    ta.addEventListener("input", () => {
+      try {
+        data[entreeActive] = JSON.parse(ta.value);
+        etat.textContent = "JSON valide — enregistré automatiquement"; etat.style.color = "";
+        marquerSale(sectionActive);
+      } catch { etat.textContent = "JSON invalide (non enregistré)"; etat.style.color = "var(--err)"; }
+    });
+    cont.append(ta, etat);
+    return;
+  }
+
+  for (const champ of sch.champs) {
+    cont.append(rendreChamp(champ, entree, () => marquerSale(sectionActive)));
+  }
+}
+
+function renommer() {
+  const data = fichiers[sectionActive].data;
+  const cle = prompt("Nouvel id :", entreeActive);
+  if (!cle || cle === entreeActive) return;
+  if (data[cle]) { alert("Cet id existe déjà."); return; }
+  data[cle] = data[entreeActive];
+  delete data[entreeActive];
+  entreeActive = cle;
+  marquerSale(sectionActive);
+  rendre();
+}
+function dupliquer() {
+  const data = fichiers[sectionActive].data;
+  const cle = prompt("Id de la copie :", entreeActive + "_copie");
+  if (!cle || data[cle]) return;
+  data[cle] = JSON.parse(JSON.stringify(data[entreeActive]));
+  entreeActive = cle;
+  marquerSale(sectionActive);
+  rendre();
+}
+function supprimer() {
+  if (!confirm("Supprimer « " + entreeActive + " » ?")) return;
+  delete fichiers[sectionActive].data[entreeActive];
+  entreeActive = Object.keys(fichiers[sectionActive].data)[0] ?? null;
+  marquerSale(sectionActive);
+  rendre();
+}
+
+// ---------- Rendu d'un champ selon son type ----------
+function rendreChamp(champ, parent, onChange) {
+  // Valeur par défaut si absente
+  if (parent[champ.k] === undefined && !champ.optionnel) {
+    parent[champ.k] = defaut(champ);
+  }
+  const bloc = el("div", { class: "champ" }, el("label", {}, champ.label));
+  const v = parent[champ.k];
+
+  switch (champ.t) {
+    case "text":
+      bloc.append(el("input", { type: "text", value: v ?? "",
+        oninput: e => { parent[champ.k] = e.target.value; onChange(); } }));
+      break;
+
+    case "num":
+      bloc.append(el("input", { type: "number", step: champ.step ?? 1, value: v ?? 0,
+        oninput: e => { parent[champ.k] = Number(e.target.value); onChange(); } }));
+      break;
+
+    case "bool": {
+      const cb = el("input", { type: "checkbox" });
+      cb.checked = !!v;
+      cb.style.width = "auto";
+      cb.addEventListener("change", () => { parent[champ.k] = cb.checked; onChange(); });
+      bloc.append(cb);
+      break;
+    }
+
+    case "select": {
+      const sel = el("select", { onchange: e => { parent[champ.k] = e.target.value; onChange(); } });
+      for (const o of champ.options) sel.append(el("option", { value: o, selected: o === v }, o));
+      bloc.append(sel);
+      break;
+    }
+
+    case "lang": {
+      if (!parent[champ.k] || typeof parent[champ.k] !== "object") parent[champ.k] = LANG();
+      const grille = el("div", { class: "lang-grille" });
+      for (const l of ["fr", "eng", "jap"]) {
+        grille.append(el("em", {}, l),
+          el("input", { type: "text", value: parent[champ.k][l] ?? "",
+            oninput: e => { parent[champ.k][l] = e.target.value; onChange(); } }));
+      }
+      bloc.append(grille);
+      break;
+    }
+
+    case "stats": {
+      if (!parent[champ.k]) parent[champ.k] = { hp:100, attaque:50, defense:50, attaque_spe:10, defense_spe:10, vitesse:50 };
+      const grille = el("div", { class: "stats-grille" });
+      for (const s of ["hp", ...STATS]) {
+        const cell = el("div", {}, el("label", {}, s));
+        cell.append(el("input", { type: "number", value: parent[champ.k][s] ?? 0,
+          oninput: e => { parent[champ.k][s] = Number(e.target.value); onChange(); } }));
+        grille.append(cell);
+      }
+      bloc.append(grille);
+      break;
+    }
+
+    case "ref": {
+      const options = Object.keys(fichiers[champ.ref]?.data ?? {});
+      const sel = el("select", { onchange: e => { parent[champ.k] = e.target.value; onChange(); } });
+      if (champ.none) sel.append(el("option", { value: champ.k === "talent" ? "none" : "", selected: (v === "none" || v === "" || v === undefined) }, "(aucun)"));
+      for (const o of options) sel.append(el("option", { value: o, selected: o === v }, o));
+      bloc.append(sel);
+      break;
+    }
+
+    case "reflist": {
+      if (!Array.isArray(parent[champ.k])) parent[champ.k] = [];
+      const chips = el("div", { class: "chips" });
+      const rafraichir = () => {
+        chips.innerHTML = "";
+        parent[champ.k].forEach((id, i) => {
+          chips.append(el("span", { class: "chip" }, id,
+            el("b", { onclick: () => { parent[champ.k].splice(i, 1); onChange(); rafraichir(); } }, "×")));
+        });
+        const sel = el("select", { onchange: e => {
+          if (!e.target.value) return;
+          parent[champ.k].push(e.target.value); onChange(); rafraichir();
+        }});
+        sel.append(el("option", { value: "" }, "+ ajouter…"));
+        for (const o of Object.keys(fichiers[champ.ref]?.data ?? {})) sel.append(el("option", { value: o }, o));
+        sel.style.maxWidth = "160px";
+        chips.append(sel);
+      };
+      rafraichir();
+      bloc.append(chips);
+      break;
+    }
+
+    case "struct": {
+      if (!parent[champ.k] || typeof parent[champ.k] !== "object") parent[champ.k] = {};
+      const sous = el("div", { class: "sous-bloc" });
+      for (const c of champ.sous) sous.append(rendreChamp(c, parent[champ.k], onChange));
+      bloc.append(sous);
+      break;
+    }
+
+    case "array": {
+      if (!Array.isArray(parent[champ.k])) parent[champ.k] = [];
+      const zone = el("div", {});
+      const rafraichir = () => {
+        zone.innerHTML = "";
+        parent[champ.k].forEach((item, i) => {
+          const blocItem = el("div", { class: "sous-bloc" },
+            el("button", { class: "danger mini suppr", onclick: () => { parent[champ.k].splice(i, 1); onChange(); rafraichir(); } }, "×"));
+          for (const c of champ.sous) blocItem.append(rendreChamp(c, item, onChange));
+          zone.append(blocItem);
+        });
+        zone.append(el("button", { class: "sec mini", onclick: () => {
+          parent[champ.k].push(champ.gabarit()); onChange(); rafraichir();
+        }}, "+ Ajouter"));
+      };
+      rafraichir();
+      bloc.append(zone);
+      break;
+    }
+  }
+
+  if (champ.aide) bloc.append(el("div", { class: "aide" }, champ.aide));
+  return bloc;
+}
+
+function defaut(champ) {
+  switch (champ.t) {
+    case "text": return "";
+    case "num": return 0;
+    case "bool": return false;
+    case "select": return champ.options[0];
+    case "lang": return LANG();
+    case "ref": return champ.none ? (champ.k === "talent" ? "none" : "") : "";
+    case "reflist": case "array": return [];
+    case "struct": return {};
+    case "stats": return { hp:100, attaque:50, defense:50, attaque_spe:10, defense_spe:10, vitesse:50 };
+  }
+  return null;
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,9 @@
 // Inherit the parent event
 event_inherited();
 
+// Contrôleur de zones persistant (OST + spawns data-driven, zones.json)
+if (!instance_exists(obj_zone)) instance_create_depth(0, 0, -10000, obj_zone);
+
 // Titre (décoratif, non navigable)
 var b_titre = scr_creer_bouton(400, room_height/9, spr_prot_test_rpg, spr_prot_test_rpg_hover, spr_prot_test_rpg_selected);
 

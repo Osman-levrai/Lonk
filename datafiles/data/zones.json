@@ -1,0 +1,13 @@
+{
+  "Debug_choix": {
+    "nom": { "fr": "Zone de test", "eng": "Test zone", "jap": "" },
+    "ost": "",
+    "mobs": [
+      { "creature": "pegase", "x": 900, "y": 400 },
+      { "creature": "zouglou", "x": 1100, "y": 600 }
+    ],
+    "dresseurs": [
+      { "id": "hades_debut", "dresseur": "hades", "combat": "test_dresseur", "cinematique": "rencontre_hades", "x": 1150, "y": 200 }
+    ]
+  }
+}

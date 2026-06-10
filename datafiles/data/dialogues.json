@@ -1,0 +1,25 @@
+{
+  "intro_hades": {
+    "should_pause": true,
+    "is_cinematic": false,
+    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "casting": [
+      { "nom": "Hadès", "x": 600, "y": 250, "idle_spr": "spr_lucien_iddle_d", "speak_spr": "spr_lucien_iddle_d", "scale_x": 1 }
+    ],
+    "lignes": [
+      { "id": 0, "texte": { "fr": "Mortel... Tu oses pénétrer mon domaine ?", "eng": "Mortal... You dare enter my domain?", "jap": "" } },
+      { "id": 0, "texte": { "fr": "Voyons si tes créatures valent mieux que ton courage.", "eng": "Let's see if your creatures are worth more than your courage.", "jap": "" } }
+    ]
+  },
+  "victoire_hades": {
+    "should_pause": true,
+    "is_cinematic": false,
+    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "casting": [
+      { "nom": "Hadès", "x": 600, "y": 250, "idle_spr": "spr_lucien_iddle_d", "speak_spr": "spr_lucien_iddle_d", "scale_x": 1 }
+    ],
+    "lignes": [
+      { "id": 0, "texte": { "fr": "Impossible... Vaincu par un mortel...", "eng": "Impossible... Defeated by a mortal...", "jap": "" } }
+    ]
+  }
+}

@@ -155,7 +155,7 @@ function combat_tenter_capture(_acteur) {
     if (obj_combat.type_combat != "sauvage" || !instance_exists(_cible) || _cible.hp <= 0) return;
 
     var _taux = variable_instance_exists(_cible, "taux_capture") ? _cible.taux_capture : 0.3;
-    var _chance = clamp(_taux + (1 - _cible.hp / _cible.hp_max) * (1 - _taux), 0.05, 0.95);
+    var _chance = capture_chance(_taux, _cible.hp, _cible.hp_max); // même formule qu'en overworld
     show_debug_message("[CAPTURE] Chance : " + string(_chance));
 
     if (random(1) < _chance) {
