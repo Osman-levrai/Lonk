@@ -24,5 +24,6 @@ configurer = function() {
             image_yscale = _d.scale;
         }
     }
-    vaincu = variable_struct_exists(global.dresseurs_vaincus, ow_id);
+    vaincu = ow_est_vaincu(ow_id);
+    if (vaincu) { image_alpha = 0.5; image_blend = c_gray; }
 };

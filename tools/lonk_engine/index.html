@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lonk Engine</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Lonk <em>Engine</em></h1>
+  <button id="btn-open">Ouvrir le projet GameMaker…</button>
+  <span id="statut">Ouvre la racine du projet (dossier contenant test.yyp)</span>
+</header>
+
+<div id="welcome">
+  <div class="welcome-box">
+    <h2>Engine of all time</h2>
+    <p>Ouvre la <strong>racine du projet</strong> Lonk. L'engine lit les sprites PNG, les rooms GameMaker et écrit directement dans <code>datafiles/data/</code>.</p>
+    <button id="btn-open2" onclick="document.getElementById('btn-open').click()">Ouvrir le projet</button>
+    <div class="features">
+      <div class="feat"><b>🗺 Éditeur de niveaux</b>Canvas avec fond de room, placement drag & drop des mobs, dresseurs et PNJ ennemis. Zones d'approche visibles.</div>
+      <div class="feat"><b>🎨 Assets live</b>Preview des sprites du projet, autocomplétion sur tous les champs sprite/son.</div>
+      <div class="feat"><b>⚔ PNJ ennemis</b>Mode <em>demander</em> (ESPACE) ou <em>forcer</em> (combat auto). TB ou temps réel.</div>
+      <div class="feat"><b>💾 Auto-save</b>Chaque modification est écrite dans les JSON du projet. Relance GameMaker pour tester.</div>
+    </div>
+  </div>
+</div>
+
+<div id="shell" class="hidden">
+  <nav id="nav"></nav>
+  <div id="main">
+    <!-- ROOM EDITOR -->
+    <div id="view-rooms" class="room-layout hidden">
+      <div id="room-sidebar">
+        <div style="padding:10px;font-size:12px;color:var(--mut)">ROOMS</div>
+        <div id="room-list"></div>
+        <div id="room-tools">
+          <button class="sec mini" id="btn-new-room">+ Zone room</button>
+          <div class="tool-row">
+            <button class="tool-btn on" data-tool="select">✥ Select</button>
+            <button class="tool-btn" data-tool="spawn">◎ Spawn</button>
+          </div>
+          <div class="tool-row">
+            <button class="tool-btn" data-tool="mob" style="border-color:var(--mob)">Mob</button>
+            <button class="tool-btn" data-tool="dresseur" style="border-color:var(--dresseur)">Dresseur</button>
+          </div>
+          <div class="tool-row">
+            <button class="tool-btn" data-tool="pnj_dem" style="border-color:var(--pnj-dem)">PNJ ?</button>
+            <button class="tool-btn" data-tool="pnj_for" style="border-color:var(--pnj-for)">PNJ !!</button>
+          </div>
+        </div>
+      </div>
+      <div id="canvas-wrap">
+        <div id="canvas-bar">
+          <span id="room-title">—</span>
+          <label><input type="checkbox" id="sim-toggle"> Simulation zones</label>
+          <span style="margin-left:auto">Molette = zoom · Glisser = déplacer entité</span>
+        </div>
+        <div id="canvas-scroll"><canvas id="room-canvas"></canvas></div>
+      </div>
+      <div id="props-panel"></div>
+      <div id="asset-browser">
+        <h4>Sprites</h4>
+        <input id="asset-search" placeholder="Filtrer sprites…">
+        <div id="asset-grid"></div>
+      </div>
+    </div>
+    <!-- DATA FORMS -->
+    <div id="view-data" class="data-layout hidden">
+      <div id="entry-list"></div>
+      <div id="form-panel"></div>
+    </div>
+  </div>
+</div>
+
+<script src="assets.js"></script>
+<script src="room-editor.js"></script>
+<script src="core.js"></script>
+</body>
+</html>

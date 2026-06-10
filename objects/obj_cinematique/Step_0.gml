@@ -40,12 +40,10 @@ switch (_e.action) {
         break;
 
     case "combat":
-        global.combat_id  = _e.id;
         global.combat_pvp = false;
-        global.combat_retour_room = room;
         attendre_combat = true;
-        etape_index += 1; // on reprendra à l'étape suivante au retour
-        room_goto(rm_test_tbRPG);
+        etape_index += 1;
+        overworld_lancer_combat_tb(_e.id);
         break;
 
     case "message":

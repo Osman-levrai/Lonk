@@ -10,6 +10,7 @@ if (etat_combat == "FIN") {
         && variable_global_exists("combat_source_dresseur") && global.combat_source_dresseur != "") {
             if (!variable_global_exists("dresseurs_vaincus")) global.dresseurs_vaincus = {};
             global.dresseurs_vaincus[$ global.combat_source_dresseur] = true;
+            ow_marquer_vaincu(global.combat_source_dresseur);
         }
         if (variable_global_exists("combat_source_dresseur")) global.combat_source_dresseur = "";
 

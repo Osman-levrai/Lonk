@@ -7,5 +7,6 @@ zone_actuelle = undefined;
 ost_actuel   = -1;    // asset de musique en cours
 ost_instance = -1;    // instance audio en cours
 
-// Mémoire des dresseurs vaincus (persiste entre les rooms)
+// Mémoire des dresseurs / PNJ vaincus (persiste entre les rooms)
 if (!variable_global_exists("dresseurs_vaincus")) global.dresseurs_vaincus = {};
+if (!variable_global_exists("pnj_vaincus")) global.pnj_vaincus = {};

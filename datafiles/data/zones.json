@@ -2,12 +2,73 @@
   "Debug_choix": {
     "nom": { "fr": "Zone de test", "eng": "Test zone", "jap": "" },
     "ost": "",
+    "fond": "spr_room_2_test",
+    "largeur": 1366,
+    "hauteur": 768,
+    "spawn_joueur": { "x": 336, "y": 279 },
     "mobs": [
-      { "creature": "pegase", "x": 900, "y": 400 },
-      { "creature": "zouglou", "x": 1100, "y": 600 }
+      { "id": "mob_pegase", "creature": "pegase", "x": 900, "y": 400 },
+      { "id": "mob_zouglou", "creature": "zouglou", "x": 1100, "y": 600 }
     ],
     "dresseurs": [
-      { "id": "hades_debut", "dresseur": "hades", "combat": "test_dresseur", "cinematique": "rencontre_hades", "x": 1150, "y": 200 }
+      {
+        "id": "hades_debut",
+        "dresseur": "hades",
+        "combat": "test_dresseur",
+        "cinematique": "rencontre_hades",
+        "portee": 80,
+        "x": 1150,
+        "y": 200
+      }
+    ],
+    "pnj_ennemis": [
+      {
+        "id": "voyou_demander",
+        "nom": { "fr": "Voyou", "eng": "Thug", "jap": "" },
+        "sprite": "spr_ennemie_testD1",
+        "comportement": "demander",
+        "combat_type": "tb",
+        "combat": "test_sauvage",
+        "portee": 90,
+        "x": 750,
+        "y": 150
+      },
+      {
+        "id": "voyou_forcer",
+        "nom": { "fr": "Aggressif", "eng": "Aggressive", "jap": "" },
+        "sprite": "spr_chien_ennemie",
+        "comportement": "forcer",
+        "combat_type": "rt",
+        "creature": "basilic",
+        "portee": 120,
+        "x": 550,
+        "y": 450
+      },
+      {
+        "id": "garde_poseidon",
+        "nom": { "fr": "Garde de Poséidon", "eng": "Poseidon's Guard", "jap": "" },
+        "sprite": "spr_mob_overworld",
+        "comportement": "demander",
+        "combat_type": "tb",
+        "combat": "duel_poseidon",
+        "dialogue_avant": "intro_hades",
+        "portee": 100,
+        "x": 200,
+        "y": 500
+      }
     ]
+  },
+  "tactical": {
+    "nom": { "fr": "Arène tactique", "eng": "Tactical arena", "jap": "" },
+    "ost": "",
+    "fond": "spr_proto_room_floor",
+    "largeur": 1366,
+    "hauteur": 768
+  },
+  "tactical_2": {
+    "nom": { "fr": "Arène 2", "eng": "Arena 2", "jap": "" },
+    "fond": "spr_room_2_test",
+    "largeur": 1366,
+    "hauteur": 768
   }
 }
