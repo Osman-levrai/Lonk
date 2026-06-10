@@ -24,7 +24,16 @@ function scr_draw_terrain(_surlignage) {
     for (var i = 0; i < array_length(acteurs); i++) {
         var info   = acteurs[i];
         var acteur = info.acteur;
-        if (acteur == noone) continue;
+        if (acteur == noone || !instance_exists(acteur)) continue;
+
+        // Garde-fou : un acteur sans sprite valide ne doit jamais faire planter le rendu
+        var spr_ok = sprite_exists(acteur.sprite_index);
+        if (!spr_ok && !variable_instance_exists(acteur, "_sprite_warned")) {
+            acteur._sprite_warned = true;
+            show_debug_message("[DRAW] Sprite invalide (" + string(acteur.sprite_index) + ") pour l'acteur "
+                + object_get_name(acteur.object_index)
+                + (variable_instance_exists(acteur, "data_id") ? " data_id=" + string(acteur.data_id) : ""));
+        }
 
         var pos = get_pos_terrain_case(info.case_, info.slot, gw, gh);
         
@@ -53,8 +62,8 @@ function scr_draw_terrain(_surlignage) {
 
         // Indicateur sous le sprite et au-dessus
         if (couleur_surligna != -1) {
-            var spr_w = sprite_get_width(acteur.sprite_index)  * abs(acteur.image_xscale);
-            var spr_h = sprite_get_height(acteur.sprite_index) * abs(acteur.image_yscale);
+            var spr_w = spr_ok ? sprite_get_width(acteur.sprite_index)  * abs(acteur.image_xscale) : 48;
+            var spr_h = spr_ok ? sprite_get_height(acteur.sprite_index) * abs(acteur.image_yscale) : 48;
             
             // --- CERCLE AU SOL ---
             draw_set_color(couleur_surligna);
@@ -91,21 +100,29 @@ function scr_draw_terrain(_surlignage) {
         }
 
         // Sprite — utilise image_xscale/image_yscale de l'instance pour respecter sa taille
-        draw_sprite_ext(
-            acteur.sprite_index,
-            acteur.image_index,
-            pos.x, pos.y,
-            acteur.image_xscale,
-            acteur.image_yscale,
-            acteur.image_angle,
-            c_white,
-            acteur.image_alpha
-        );
+        if (spr_ok) {
+            draw_sprite_ext(
+                acteur.sprite_index,
+                acteur.image_index,
+                pos.x, pos.y,
+                acteur.image_xscale,
+                acteur.image_yscale,
+                acteur.image_angle,
+                c_white,
+                acteur.image_alpha
+            );
+        } else {
+            // Placeholder visible pour repérer l'acteur au sprite manquant
+            draw_set_color(c_fuchsia);
+            draw_rectangle(pos.x - 16, pos.y - 16, pos.x + 16, pos.y + 16, false);
+            draw_set_color(c_white);
+        }
 
         // Nom + HP
+        var demi_h = spr_ok ? sprite_get_height(acteur.sprite_index) * acteur.image_yscale / 2 : 16;
         draw_set_halign(fa_center);
         draw_set_color(couleur_surligna != -1 ? couleur_surligna : c_white);
-        draw_text(pos.x, pos.y + sprite_get_height(acteur.sprite_index) * acteur.image_yscale / 2 + 4,
+        draw_text(pos.x, pos.y + demi_h + 4,
             acteur.name[$ global.langue]
             + "  " + string(acteur.hp) + "/" + string(acteur.hp_max));
 
