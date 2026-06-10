@@ -1,0 +1,32 @@
+{
+  "dresseur_test": {
+    "nom": { "fr": "Dresseur Test", "eng": "Test Trainer", "jap": "" },
+    "description": { "fr": "Dresseur de test", "eng": "Test trainer", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_lucien_iddle_d",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "vent_glacial"],
+    "talent": "base_talent"
+  },
+  "hades": {
+    "nom": { "fr": "Hadès", "eng": "Hades", "jap": "" },
+    "description": { "fr": "Maître des Enfers", "eng": "Lord of the Underworld", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_lucien_iddle_d",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "vent_glacial"],
+    "talent": "none"
+  },
+  "posseidon": {
+    "nom": { "fr": "Poséidon", "eng": "Poseidon", "jap": "" },
+    "description": { "fr": "Maître des océans", "eng": "Lord of the oceans", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_lucien_iddle_d",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "vent_glacial"],
+    "talent": "none"
+  }
+}

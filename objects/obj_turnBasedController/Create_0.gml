@@ -1,21 +1,20 @@
-equipe = instance_create_layer(0, 0, "Instances", obj_equipe);
+// Charge les bases de données (creatures.json / moves.json / dresseurs.json)
+data_init();
 
-
-var creature = instance_create_layer(0, 0, "Instances", obj_creature_test);
 // --- Équipe Joueur ---
     equipe_joueur = instance_create_layer(0, 0, "Instances", obj_equipe);
-    equipe_joueur.ajout(instance_create_layer(0, 0, "Instances", obj_creature_test));
-    equipe_joueur.ajout(instance_create_layer(0, 0, "Instances", obj_creature_test));
-    equipe_joueur.ajout(instance_create_layer(0, 0, "Instances", obj_creature_test)); // 3ème pour switch
+    equipe_joueur.ajout(creature_create("zouglou"));
+    equipe_joueur.ajout(creature_create("basilic"));
+    equipe_joueur.ajout(creature_create("cerbere")); // 3ème pour switch
 
     // --- Équipe Ennemi ---
     equipe_ennemi = instance_create_layer(0, 0, "Instances", obj_equipe);
-    equipe_ennemi.ajout(instance_create_layer(0, 0, "Instances", obj_creature_test));
-    equipe_ennemi.ajout(instance_create_layer(0, 0, "Instances", obj_creature_test));
-    equipe_ennemi.ajout(instance_create_layer(0, 0, "Instances", obj_creature_test)); // 3ème pour switch
+    equipe_ennemi.ajout(creature_create("octolus"));
+    equipe_ennemi.ajout(creature_create("pegase"));
+    equipe_ennemi.ajout(creature_create("lockpin")); // 3ème pour switch
 
-dresseur_joueur = instance_create_layer(200, 0, "Instances", obj_dresseur_test)
-dresseur_ennemie = instance_create_layer(600, 0, "Instances", obj_dresseur_test)
+dresseur_joueur = dresseur_create("dresseur_test", 200, 0)
+dresseur_ennemie = dresseur_create("dresseur_test", 600, 0)
 
 combat = instance_create_layer(0, 0, "Instances", obj_combat);
 combat.equipe_joueur = equipe_joueur;

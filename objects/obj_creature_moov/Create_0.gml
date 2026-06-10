@@ -12,6 +12,7 @@ description = {
 
 
 //		Principale		//
+move_id = ""
 type = TYPE.NOTHING
 categorie = TYPE_MOOV.NOTHING
 soins = 0

@@ -1,0 +1,43 @@
+{
+  "charge": {
+    "nom": { "fr": "Charge solo", "eng": "Tackle", "jap": "" },
+    "description": { "fr": "La créature charge", "eng": "The creature tackle", "jap": "" },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 40,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo"
+  },
+  "charge_duo": {
+    "nom": { "fr": "Charge duo", "eng": "Tackle", "jap": "" },
+    "description": { "fr": "La créature charge", "eng": "The creature tackle", "jap": "" },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 40,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "double"
+  },
+  "charge_radius": {
+    "nom": { "fr": "Charge zone", "eng": "Tackle", "jap": "" },
+    "description": { "fr": "La créature charge", "eng": "The creature tackle", "jap": "" },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 40,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "double_colle",
+    "radius": 1
+  },
+  "vent_glacial": {
+    "nom": { "fr": "Vent glacial", "eng": "Icy Wind", "jap": "" },
+    "description": { "fr": "Un vent glacial frappe toute la zone", "eng": "An icy wind hits the whole area", "jap": "" },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 40,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "zone"
+  }
+}

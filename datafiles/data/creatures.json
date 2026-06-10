@@ -1,0 +1,72 @@
+{
+  "zouglou": {
+    "nom": { "fr": "Zouglou", "eng": "Zouglou", "jap": "" },
+    "description": { "fr": "Créature de test", "eng": "Test creature", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "charge_duo", "charge_radius"],
+    "talent": "none"
+  },
+  "basilic": {
+    "nom": { "fr": "Basilic", "eng": "Basilisk", "jap": "" },
+    "description": { "fr": "", "eng": "", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "charge_duo", "charge_radius"],
+    "talent": "none"
+  },
+  "cerbere": {
+    "nom": { "fr": "Cerbère", "eng": "Cerberus", "jap": "" },
+    "description": { "fr": "", "eng": "", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "charge_duo", "charge_radius"],
+    "talent": "none"
+  },
+  "caron": {
+    "nom": { "fr": "Caron", "eng": "Charon", "jap": "" },
+    "description": { "fr": "", "eng": "", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "charge_duo", "charge_radius"],
+    "talent": "none"
+  },
+  "lockpin": {
+    "nom": { "fr": "Lockpin", "eng": "Lockpin", "jap": "" },
+    "description": { "fr": "", "eng": "", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "charge_duo", "charge_radius"],
+    "talent": "none"
+  },
+  "octolus": {
+    "nom": { "fr": "Octolus", "eng": "Octolus", "jap": "" },
+    "description": { "fr": "", "eng": "", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "charge_duo", "charge_radius"],
+    "talent": "none"
+  },
+  "pegase": {
+    "nom": { "fr": "Pégase", "eng": "Pegasus", "jap": "" },
+    "description": { "fr": "", "eng": "", "jap": "" },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
+    "moves": ["charge", "charge_duo", "charge_radius"],
+    "talent": "none"
+  }
+}
