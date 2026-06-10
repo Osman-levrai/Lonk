@@ -1,208 +1,309 @@
-/* Lonk Engine — Room / Level editor */
+/* Lonk Engine — Room editor (canvas GM-like) */
 "use strict";
 
 const RoomEditor = {
-  roomName: null, zone: null, tool: "select", selected: null, drag: null,
-  simMode: false, scale: 0.55, canvas: null, ctx: null, bgImg: null,
+  roomName: null, zone: null, tool: "select",
+  selected: null, drag: null, pan: { x: 0, y: 0 }, panning: false,
+  simMode: true, scale: 0.55,
+  canvas: null, ctx: null, bgImg: null,
+  imgCache: new Map(),
+  failedSprites: new Set(),
+  _redrawScheduled: false,
 
   init(canvas) {
-    this.canvas = canvas; this.ctx = canvas.getContext("2d");
-    canvas.onmousedown = e => this.onDown(e);
-    canvas.onmousemove = e => this.onMove(e);
-    canvas.onmouseup = () => { this.drag = null; };
-    canvas.onwheel = e => { e.preventDefault(); this.scale = Math.max(0.2, Math.min(1.2, this.scale + (e.deltaY > 0 ? -0.05 : 0.05))); this.resize(); this.draw(); };
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    canvas.addEventListener("mousedown", e => this.onDown(e));
+    window.addEventListener("mousemove", e => this.onMove(e));
+    window.addEventListener("mouseup", e => this.onUp(e));
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      this.scale = Math.max(0.25, Math.min(1.5, this.scale + (e.deltaY > 0 ? -0.05 : 0.05)));
+      this.applyCanvasSize();
+      this.draw();
+    }, { passive: false });
+    window.addEventListener("keydown", e => this.onKey(e));
   },
 
-  loadRoom(name, zone) {
-    this.roomName = name; this.zone = zone; this.selected = null; this.bgImg = null;
+  loadRoom(name, zone, keepSelection) {
+    this.roomName = name;
+    this.zone = zone;
+    if (!keepSelection) this.selected = null;
     zone.largeur = zone.largeur || Assets.manifest?.roomsMeta?.[name]?.w || 1366;
     zone.hauteur = zone.hauteur || Assets.manifest?.roomsMeta?.[name]?.h || 768;
-    zone.mobs = zone.mobs || []; zone.dresseurs = zone.dresseurs || [];
+    zone.mobs = zone.mobs || [];
+    zone.dresseurs = zone.dresseurs || [];
     zone.pnj_ennemis = zone.pnj_ennemis || [];
-    zone.spawn_joueur = zone.spawn_joueur || { x: 200, y: 400 };
+    zone.spawn_joueur = zone.spawn_joueur || { x: 336, y: 279 };
     zone.nom = zone.nom || { fr: name, eng: name, jap: "" };
-    if (zone.fond) Assets.getSpriteUrl(zone.fond).then(url => {
-      if (!url) return; const img = new Image(); img.onload = () => { this.bgImg = img; this.draw(); }; img.src = url;
-    });
-    this.resize(); this.draw();
-    PropsPanel.render(null, zone, this._changed.bind(this));
+    this.reloadBackground();
+    this.applyCanvasSize();
+    this.draw();
+    InstanceList.render();
+    this.showInspector();
   },
 
-  _changed() { Core.markDirty("zones.json"); this.draw(); },
+  reloadBackground() {
+    this.bgImg = null;
+    if (!this.zone?.fond) { this.draw(); return; }
+    this.loadImg(this.zone.fond).then(img => { this.bgImg = img; this.draw(); });
+  },
 
-  resize() {
+  async loadImg(spriteName) {
+    if (!spriteName) return null;
+    if (this.imgCache.has(spriteName)) return this.imgCache.get(spriteName);
+    const url = await Assets.getSpriteUrl(spriteName);
+    if (!url) { this.failedSprites.add(spriteName); return null; }
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => res(null);
+      i.src = url;
+    });
+    if (img) this.imgCache.set(spriteName, img);
+    return img;
+  },
+
+  applyCanvasSize() {
     const z = this.zone; if (!z) return;
-    this.canvas.width = z.largeur; this.canvas.height = z.hauteur;
+    this.canvas.width = z.largeur;
+    this.canvas.height = z.hauteur;
     this.canvas.style.width = Math.round(z.largeur * this.scale) + "px";
     this.canvas.style.height = Math.round(z.hauteur * this.scale) + "px";
   },
 
+  resize() { this.applyCanvasSize(); this.draw(); },
+
   worldPos(e) {
     const r = this.canvas.getBoundingClientRect();
-    return { x: Math.round((e.clientX - r.left) / this.scale), y: Math.round((e.clientY - r.top) / this.scale) };
+    return {
+      x: clamp(Math.round((e.clientX - r.left) / this.scale), 0, this.zone.largeur),
+      y: clamp(Math.round((e.clientY - r.top) / this.scale), 0, this.zone.hauteur),
+    };
+  },
+
+  allInstances() {
+    const list = [];
+    if (this.zone.spawn_joueur) list.push({ type: "spawn", array: null, index: -1, data: this.zone.spawn_joueur, label: "Spawn joueur" });
+    this.zone.mobs.forEach((e, i) => list.push({ type: "mob", array: "mobs", index: i, data: e, label: e.id || e.creature || `mob ${i}` }));
+    this.zone.dresseurs.forEach((e, i) => list.push({ type: "dresseur", array: "dresseurs", index: i, data: e, label: e.id || e.dresseur || `dr ${i}` }));
+    this.zone.pnj_ennemis.forEach((e, i) => list.push({ type: "pnj", array: "pnj_ennemis", index: i, data: e, label: e.id || `pnj ${i}` }));
+    return list;
+  },
+
+  select(sel) {
+    this.selected = sel;
+    this.tool = "select";
+    this.setToolUI("select");
+    InstanceList.render();
+    this.showInspector();
+    this.draw();
+  },
+
+  showInspector() {
+    const onChange = () => { Core.markDirty("zones.json"); this.draw(); InstanceList.render(); };
+    if (!this.selected) {
+      Inspector.show(this.zone, "zone", "entity", onChange);
+      return;
+    }
+    Inspector.show(this.selected.data, this.selected.type, "entity", onChange);
   },
 
   hitTest(wx, wy) {
-    if (this.zone.spawn_joueur && Math.hypot(wx - this.zone.spawn_joueur.x, wy - this.zone.spawn_joueur.y) < 20)
-      return { type: "spawn", array: null, index: -1, data: this.zone.spawn_joueur };
-    for (const [arr, type] of [["dresseurs", "dresseur"], ["pnj_ennemis", "pnj"], ["mobs", "mob"]]) {
-      for (let i = 0; i < this.zone[arr].length; i++) {
-        const e = this.zone[arr][i];
-        if (Math.hypot(wx - e.x, wy - e.y) < 28) return { type, array: arr, index: i, data: e };
+    const lists = [
+      { arr: null, type: "spawn", data: this.zone.spawn_joueur, r: 18 },
+      { arr: "pnj_ennemis", type: "pnj" },
+      { arr: "dresseurs", type: "dresseur" },
+      { arr: "mobs", type: "mob" },
+    ];
+    for (const L of lists) {
+      if (L.data) {
+        if (Math.hypot(wx - L.data.x, wy - L.data.y) < (L.r || 26)) {
+          return { type: L.type, array: L.arr, index: -1, data: L.data };
+        }
+        continue;
+      }
+      for (let i = this.zone[L.arr].length - 1; i >= 0; i--) {
+        const e = this.zone[L.arr][i];
+        if (Math.hypot(wx - e.x, wy - e.y) < 26) {
+          return { type: L.type, array: L.arr, index: i, data: e };
+        }
       }
     }
     return null;
   },
 
   onDown(e) {
+    if (e.button === 1 || (e.button === 0 && e.altKey)) {
+      this.panning = true; return;
+    }
     const p = this.worldPos(e);
     if (this.tool === "select") {
-      this.selected = this.hitTest(p.x, p.y);
-      if (this.selected?.array) this.drag = { data: this.selected.data, ...p };
-      PropsPanel.render(this.selected, this.zone, this._changed.bind(this));
-      this.draw(); return;
+      const hit = this.hitTest(p.x, p.y);
+      if (hit) { this.select(hit); this.drag = { ox: p.x - hit.data.x, oy: p.y - hit.data.y, data: hit.data }; }
+      else { this.selected = null; this.showInspector(); InstanceList.render(); this.draw(); }
+      return;
     }
-    if (this.tool === "spawn") { this.zone.spawn_joueur = { x: p.x, y: p.y }; this._changed(); return; }
-    const add = {
-      mob: () => ({ id: "mob_" + Date.now().toString(36).slice(-4), creature: Object.keys(Core.files["creatures.json"]?.data || {})[0] || "zouglou", x: p.x, y: p.y }),
-      dresseur: () => ({ id: "dr_" + Date.now().toString(36).slice(-4), dresseur: "dresseur_test", combat: "test_sauvage", portee: 80, x: p.x, y: p.y }),
-      pnj_dem: () => ({ id: "pnj_" + Date.now().toString(36).slice(-4), sprite: "spr_ennemie_testD1", comportement: "demander", combat_type: "tb", combat: "test_sauvage", portee: 100, x: p.x, y: p.y }),
-      pnj_for: () => ({ id: "pnj_" + Date.now().toString(36).slice(-4), sprite: "spr_chien_ennemie", comportement: "forcer", combat_type: "rt", creature: "basilic", portee: 120, x: p.x, y: p.y }),
+    if (this.tool === "spawn") {
+      this.zone.spawn_joueur = { x: p.x, y: p.y };
+      this.select({ type: "spawn", array: null, index: -1, data: this.zone.spawn_joueur });
+      this.changed(); return;
+    }
+    const templates = {
+      mob: () => ({ id: "mob_" + uid(), creature: firstKey("creatures.json") || "zouglou", x: p.x, y: p.y }),
+      dresseur: () => ({ id: "dr_" + uid(), dresseur: firstKey("dresseurs.json") || "dresseur_test", combat: firstKey("combats.json") || "", portee: 80, x: p.x, y: p.y }),
+      pnj_dem: () => ({ id: "pnj_" + uid(), nom: { fr:"PNJ", eng:"NPC", jap:"" }, sprite: "spr_ennemie_testD1", comportement: "demander", combat_type: "tb", combat: "", portee: 100, x: p.x, y: p.y }),
+      pnj_for: () => ({ id: "pnj_" + uid(), nom: { fr:"Aggressif", eng:"Aggro", jap:"" }, sprite: "spr_chien_ennemie", comportement: "forcer", combat_type: "rt", creature: "", portee: 120, x: p.x, y: p.y }),
     };
     const arrMap = { mob: "mobs", dresseur: "dresseurs", pnj_dem: "pnj_ennemis", pnj_for: "pnj_ennemis" };
-    const ent = add[this.tool]?.(); if (!ent) return;
+    const typeMap = { mob: "mob", dresseur: "dresseur", pnj_dem: "pnj", pnj_for: "pnj" };
+    const ent = templates[this.tool]?.();
+    if (!ent) return;
     const arr = arrMap[this.tool];
     this.zone[arr].push(ent);
-    this.selected = { type: this.tool, array: arr, index: this.zone[arr].length - 1, data: ent };
-    PropsPanel.render(this.selected, this.zone, this._changed.bind(this));
-    this._changed();
+    this.select({ type: typeMap[this.tool], array: arr, index: this.zone[arr].length - 1, data: ent });
+    this.changed();
   },
 
   onMove(e) {
+    if (this.panning) return;
     if (!this.drag) return;
     const p = this.worldPos(e);
-    this.drag.data.x = p.x; this.drag.data.y = p.y;
-    this._changed();
+    this.drag.data.x = clamp(p.x - this.drag.ox, 0, this.zone.largeur);
+    this.drag.data.y = clamp(p.y - this.drag.oy, 0, this.zone.hauteur);
+    Inspector.syncPosition(this.drag.data.x, this.drag.data.y);
+    this.draw();
+  },
+
+  onUp() { this.drag = null; this.panning = false; },
+
+  onKey(e) {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+    if ((e.key === "Delete" || e.key === "Backspace") && this.selected?.array) {
+      e.preventDefault();
+      this.deleteSelected();
+    }
+    if (!this.selected?.data) return;
+    const step = e.shiftKey ? 10 : 1;
+    if (e.key === "ArrowLeft") { this.selected.data.x -= step; this.changed(); Inspector.syncPosition(this.selected.data.x, this.selected.data.y); }
+    if (e.key === "ArrowRight") { this.selected.data.x += step; this.changed(); Inspector.syncPosition(this.selected.data.x, this.selected.data.y); }
+    if (e.key === "ArrowUp") { this.selected.data.y -= step; this.changed(); Inspector.syncPosition(this.selected.data.x, this.selected.data.y); }
+    if (e.key === "ArrowDown") { this.selected.data.y += step; this.changed(); Inspector.syncPosition(this.selected.data.x, this.selected.data.y); }
   },
 
   deleteSelected() {
     if (!this.selected?.array) return;
     this.zone[this.selected.array].splice(this.selected.index, 1);
     this.selected = null;
-    PropsPanel.render(null, this.zone, this._changed.bind(this));
-    this._changed();
+    this.showInspector();
+    InstanceList.render();
+    this.changed();
   },
 
-  setTool(t) { this.tool = t; document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("on", b.dataset.tool === t)); },
+  changed() { Core.markDirty("zones.json"); this.draw(); InstanceList.render(); },
 
-  async drawEntity(ctx, ent, type, sel) {
+  setTool(t) { this.tool = t; this.setToolUI(t); },
+  setToolUI(t) { document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("on", b.dataset.tool === t)); },
+
+  spriteFor(ent, type) {
+    if (ent.sprite) return ent.sprite;
+    if (type === "mob" && ent.creature) return Core.files["creatures.json"]?.data?.[ent.creature]?.sprite;
+    if (type === "dresseur" && ent.dresseur) return Core.files["dresseurs.json"]?.data?.[ent.dresseur]?.sprite;
+    return null;
+  },
+
+  drawEntitySync(ctx, ent, type, isSel) {
     const x = ent.x, y = ent.y;
-    let spr = ent.sprite;
-    if (type === "mob") spr = Core.files["creatures.json"]?.data?.[ent.creature]?.sprite || spr;
-    if (type === "dresseur") spr = Core.files["dresseurs.json"]?.data?.[ent.dresseur]?.sprite || spr;
-    const url = spr ? await Assets.getSpriteUrl(spr) : null;
-    const r = sel ? 30 : 22;
-    if (url) {
-      const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
-      if (img) ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
-    } else {
-      ctx.fillStyle = { mob: "#5bc0eb", dresseur: "#ffd166", pnj: ent.comportement === "forcer" ? "#ff6b6b" : "#9b7bff" }[type] || "#888";
+    const spr = this.spriteFor(ent, type);
+    const img = spr ? this.imgCache.get(spr) : null;
+    const r = isSel ? 32 : 24;
+
+    if (this.simMode || isSel) {
+      const portee = ent.portee || ent.portee_interaction || 80;
+      ctx.fillStyle = ent.comportement === "forcer" ? "rgba(255,80,80,.08)" : "rgba(155,123,255,.08)";
+      ctx.beginPath(); ctx.arc(x, y, portee, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = ent.comportement === "forcer" ? "rgba(255,100,100,.45)" : "rgba(155,123,255,.4)";
+      ctx.lineWidth = isSel ? 2 : 1;
+      ctx.setLineDash(isSel ? [] : [4, 4]);
+      ctx.beginPath(); ctx.arc(x, y, portee, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (img) ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+    else {
+      ctx.fillStyle = { mob: "#5bc0eb", dresseur: "#ffd166", pnj: ent.comportement === "forcer" ? "#ff6b6b" : "#9b7bff", spawn: "#3ecf8e" }[type] || "#888";
       ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill();
     }
-    if (this.simMode || sel) {
-      const portee = ent.portee || 80;
-      ctx.strokeStyle = ent.comportement === "forcer" ? "rgba(255,80,80,.4)" : "rgba(150,120,255,.35)";
-      ctx.beginPath(); ctx.arc(x, y, portee, 0, Math.PI * 2); ctx.stroke();
+
+    if (isSel) {
+      ctx.strokeStyle = "#6c9cff"; ctx.lineWidth = 2;
+      ctx.strokeRect(x - r - 4, y - r - 4, (r + 4) * 2, (r + 4) * 2);
     }
-    ctx.fillStyle = "#fff"; ctx.font = "10px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(ent.id || ent.creature || "?", x, y + 34); ctx.textAlign = "left";
+
+    ctx.fillStyle = "#fff"; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center";
+    ctx.fillText(ent.id || ent.creature || type, x, y + r + 14);
+    ctx.textAlign = "left";
   },
 
   draw() {
-    const ctx = this.ctx, z = this.zone; if (!z) return;
-    ctx.fillStyle = "#141824"; ctx.fillRect(0, 0, z.largeur, z.hauteur);
+    const ctx = this.ctx, z = this.zone;
+    if (!z) return;
+    ctx.clearRect(0, 0, z.largeur, z.hauteur);
+    ctx.fillStyle = "#12141d";
+    ctx.fillRect(0, 0, z.largeur, z.hauteur);
+
     if (this.bgImg) ctx.drawImage(this.bgImg, 0, 0, z.largeur, z.hauteur);
     else {
-      ctx.strokeStyle = "#252b40";
+      ctx.strokeStyle = "#252b40"; ctx.lineWidth = 1;
       for (let x = 0; x < z.largeur; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, z.hauteur); ctx.stroke(); }
       for (let y = 0; y < z.hauteur; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(z.largeur, y); ctx.stroke(); }
     }
-    const sp = z.spawn_joueur;
-    if (sp) { ctx.fillStyle = "#3ecf8e"; ctx.beginPath(); ctx.arc(sp.x, sp.y, 8, 0, Math.PI * 2); ctx.fill(); }
-    (async () => {
-      for (let i = 0; i < z.mobs.length; i++) await this.drawEntity(ctx, z.mobs[i], "mob", this.selected?.array === "mobs" && this.selected.index === i);
-      for (let i = 0; i < z.dresseurs.length; i++) await this.drawEntity(ctx, z.dresseurs[i], "dresseur", this.selected?.array === "dresseurs" && this.selected.index === i);
-      for (let i = 0; i < z.pnj_ennemis.length; i++) await this.drawEntity(ctx, z.pnj_ennemis[i], "pnj", this.selected?.array === "pnj_ennemis" && this.selected.index === i);
-    })();
-  },
-};
 
-const PropsPanel = {
-  el: null,
-  mount(el) { this.el = el; },
-
-  bind(el, zone, onChange) {
-    el.querySelectorAll("[data-f]").forEach(inp => {
-      inp.oninput = inp.onchange = () => {
-        const path = inp.dataset.f.split(".");
-        let o = path.length > 1 && path[0] === "zone" ? zone : (RoomEditor.selected?.data);
-        if (!o) return;
-        for (let i = (path[0] === "zone" ? 1 : 0); i < path.length - 1; i++) o = o[path[i]] = o[path[i]] || {};
-        const last = path[path.length - 1];
-        o[last] = inp.type === "number" ? Number(inp.value) : inp.value;
-        if (path.includes("fond")) { RoomEditor.bgImg = null; RoomEditor.loadRoom(RoomEditor.roomName, zone); }
-        if (path.includes("largeur") || path.includes("hauteur")) RoomEditor.resize();
-        onChange();
-      };
-    });
-    el.querySelectorAll("[data-ac]").forEach(inp => Assets.mountAutocomplete(inp, inp.dataset.ac, () => inp.dispatchEvent(new Event("input"))));
-    el.querySelector("#btn-del")?.addEventListener("click", () => RoomEditor.deleteSelected());
-  },
-
-  render(sel, zone, onChange) {
-    if (!this.el) return;
-    if (!sel?.data) {
-      this.el.innerHTML = `
-        <h3>Zone : ${RoomEditor.roomName}</h3>
-        <div class="prop"><label>Nom FR</label><input data-f="zone.nom.fr" value="${zone.nom?.fr || ""}"></div>
-        <div class="prop"><label>Fond (sprite room)</label><input data-ac="sprites" data-f="zone.fond" value="${zone.fond || ""}"></div>
-        <div class="prop"><label>OST</label><input data-ac="sounds" data-f="zone.ost" value="${zone.ost || ""}"></div>
-        <div class="prop"><label>Largeur</label><input type="number" data-f="zone.largeur" value="${zone.largeur}"></div>
-        <div class="prop"><label>Hauteur</label><input type="number" data-f="zone.hauteur" value="${zone.hauteur}"></div>
-        <p style="font-size:11px;color:var(--mut);margin-top:12px;line-height:1.5">
-          <b style="color:var(--mob)">● Mob</b> capturable &nbsp;
-          <b style="color:var(--dresseur)">● Dresseur</b> demande combat &nbsp;
-          <b style="color:var(--pnj-dem)">● PNJ</b> demande &nbsp;
-          <b style="color:var(--pnj-for)">● PNJ</b> force
-        </p>`;
-      this.bind(this.el, zone, onChange); return;
+    const toLoad = [];
+    if (z.fond && !this.imgCache.has(z.fond) && !this.failedSprites.has(z.fond))
+      toLoad.push(this.loadImg(z.fond).then(img => { if (img) this.bgImg = img; }));
+    for (const inst of this.allInstances()) {
+      const s = this.spriteFor(inst.data, inst.type);
+      if (s && !this.imgCache.has(s) && !this.failedSprites.has(s)) toLoad.push(this.loadImg(s));
     }
-    const e = sel.data;
-    this.el.innerHTML = `
-      <h3>${sel.type} — ${e.id || "?"}</h3>
-      <div class="prop"><label>Id unique</label><input data-f="id" value="${e.id || ""}"></div>
-      <div class="prop"><label>X</label><input type="number" data-f="x" value="${e.x}"></div>
-      <div class="prop"><label>Y</label><input type="number" data-f="y" value="${e.y}"></div>
-      ${sel.array === "mobs" ? `<div class="prop"><label>Créature</label><select data-f="creature">${Object.keys(Core.files["creatures.json"]?.data||{}).map(c=>`<option ${c===e.creature?"selected":""}>${c}</option>`).join("")}</select></div>` : ""}
-      ${sel.array === "dresseurs" ? `
-        <div class="prop"><label>Dresseur</label><select data-f="dresseur">${opts(Core.files["dresseurs.json"]?.data,e.dresseur)}</select></div>
-        <div class="prop"><label>Combat</label><select data-f="combat">${opts(Core.files["combats.json"]?.data,e.combat,true)}</select></div>
-        <div class="prop"><label>Cinématique</label><select data-f="cinematique">${opts(Core.files["cinematiques.json"]?.data,e.cinematique,true)}</select></div>
-        <div class="prop"><label>Portée</label><input type="number" data-f="portee" value="${e.portee||80}"></div>` : ""}
-      ${sel.array === "pnj_ennemis" ? `
-        <div class="prop"><label>Sprite</label><input data-ac="sprites" data-f="sprite" value="${e.sprite||""}"></div>
-        <div class="prop"><label>Comportement</label><select data-f="comportement"><option ${e.comportement==="demander"?"selected":""}>demander</option><option ${e.comportement==="forcer"?"selected":""}>forcer</option></select></div>
-        <div class="prop"><label>Combat type</label><select data-f="combat_type"><option ${e.combat_type==="tb"?"selected":""}>tb</option><option ${e.combat_type==="rt"?"selected":""}>rt</option></select></div>
-        <div class="prop"><label>Combat TB</label><select data-f="combat">${opts(Core.files["combats.json"]?.data,e.combat,true)}</select></div>
-        <div class="prop"><label>Créature RT</label><select data-f="creature">${opts(Core.files["creatures.json"]?.data,e.creature,true)}</select></div>
-        <div class="prop"><label>Portée zone</label><input type="number" data-f="portee" value="${e.portee||100}"></div>` : ""}
-      <button class="danger mini" id="btn-del" style="margin-top:10px">Supprimer</button>`;
-    this.bind(this.el, zone, onChange);
+    if (toLoad.length && !this._redrawScheduled) {
+      this._redrawScheduled = true;
+      Promise.all(toLoad).finally(() => { this._redrawScheduled = false; this.draw(); });
+    }
+
+    if (z.spawn_joueur) this.drawEntitySync(ctx, z.spawn_joueur, "spawn", this.selected?.type === "spawn");
+    z.mobs.forEach((e, i) => this.drawEntitySync(ctx, e, "mob", this.selected?.array === "mobs" && this.selected.index === i));
+    z.dresseurs.forEach((e, i) => this.drawEntitySync(ctx, e, "dresseur", this.selected?.array === "dresseurs" && this.selected.index === i));
+    z.pnj_ennemis.forEach((e, i) => this.drawEntitySync(ctx, e, "pnj", this.selected?.array === "pnj_ennemis" && this.selected.index === i));
   },
 };
 
-function opts(data, cur, empty) {
-  const keys = Object.keys(data || {});
-  if (empty) keys.unshift("");
-  return keys.map(k => `<option value="${k}" ${k === cur ? "selected" : ""}>${k || "(aucun)"}</option>`).join("");
-}
+const InstanceList = {
+  render() {
+    const el = document.getElementById("instance-list");
+    if (!el || !RoomEditor.zone) return;
+    el.innerHTML = "";
+    const groups = [
+      { title: "Spawn", items: [{ type: "spawn", array: null, index: -1, data: RoomEditor.zone.spawn_joueur, label: "Joueur" }] },
+      { title: "Mobs", items: RoomEditor.zone.mobs.map((e, i) => ({ type: "mob", array: "mobs", index: i, data: e, label: e.id || e.creature })) },
+      { title: "Dresseurs", items: RoomEditor.zone.dresseurs.map((e, i) => ({ type: "dresseur", array: "dresseurs", index: i, data: e, label: e.id || e.dresseur })) },
+      { title: "PNJ ennemis", items: RoomEditor.zone.pnj_ennemis.map((e, i) => ({ type: "pnj", array: "pnj_ennemis", index: i, data: e, label: (e.comportement === "forcer" ? "!! " : "? ") + (e.id || i) })) },
+    ];
+    for (const g of groups) {
+      if (!g.items.length && g.title !== "Spawn") continue;
+      el.appendChild(Object.assign(document.createElement("div"), { className: "inst-grp", textContent: g.title }));
+      for (const it of g.items) {
+        const d = document.createElement("div");
+        const sel = RoomEditor.selected?.data === it.data;
+        d.className = "inst-item" + (sel ? " on" : "");
+        d.innerHTML = `<span class="dot dot-${it.type}"></span>${it.label}`;
+        d.onclick = () => RoomEditor.select(it);
+        el.appendChild(d);
+      }
+    }
+  },
+};
+
+function uid() { return Date.now().toString(36).slice(-5); }
+function firstKey(file) { return Object.keys(Core.files[file]?.data || {})[0]; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
