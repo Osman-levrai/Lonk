@@ -49,9 +49,12 @@ tours_fini = false;
 global.animation_speed = 1.0; 
 actions_queue = [];
 talent_actions_queue = [];
-etat_combat = "PLANNING"; // "PLANNING", "RESOLVING", "ANIMATING"
+etat_combat = "PLANNING"; // "PLANNING", "RESOLVING", "ANIMATING", "FIN"
 current_action = noone;
 current_text = "";
 timer_resolution = 0;
+
+// Résultat de combat : "" tant que le combat est en cours, puis "victoire" / "defaite"
+combat_resultat = "";
 
 combat.activer();

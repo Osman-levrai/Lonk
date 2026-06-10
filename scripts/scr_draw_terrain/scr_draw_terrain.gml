@@ -111,11 +111,6 @@ function scr_draw_terrain(_surlignage) {
                 c_white,
                 acteur.image_alpha
             );
-        } else {
-            // Placeholder visible pour repérer l'acteur au sprite manquant
-            draw_set_color(c_fuchsia);
-            draw_rectangle(pos.x - 16, pos.y - 16, pos.x + 16, pos.y + 16, false);
-            draw_set_color(c_white);
         }
 
         // Nom + HP

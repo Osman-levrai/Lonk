@@ -33,7 +33,7 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":null,
+  "spriteId":{"name":"spr_lucien_iddle_d","path":"sprites/spr_lucien_iddle_d/spr_lucien_iddle_d.yy",},
   "spriteMaskId":null,
   "visible":true,
 }

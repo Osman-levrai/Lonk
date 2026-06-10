@@ -3,6 +3,9 @@ event_inherited();
 if (!variable_instance_exists(id, "equipe_joueur")) exit;
 if (equipe_joueur == noone || equipe_ennemi == noone) exit;
 
+// Combat terminé : l'écran de fin est dessiné par obj_turnBasedController
+if (instance_exists(obj_turnBasedController) && obj_turnBasedController.etat_combat == "FIN") exit;
+
 draw_set_font(fnt_base);
 
 // Terrain toujours visible

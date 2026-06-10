@@ -89,20 +89,12 @@ function confirmer_action(_type, _data) {
         sequence_index = 0;
 
         if (tour_actuel == "joueur") {
-            tour_actuel = "ennemi";
-            init_sequence();
-			activer()
+            // Le camp ennemi est piloté par l'IA (plus de hot-seat) :
+            // elle remplit actions_ennemi et déclenche la résolution.
+            desactiver_boutons();
+            ai_jouer_tour_ennemi(id);
         } else {
             obj_turnBasedController.tours_fini = true
-            /*
-			show_debug_message("=== RÉSOLUTION ===");
-            show_debug_message(actions_joueur);
-            show_debug_message(actions_ennemi);
-            tour_actuel    = "joueur";
-            actions_joueur = [];
-            actions_ennemi = [];
-            init_sequence();
-			*/
         }
     }else{activer()}
 

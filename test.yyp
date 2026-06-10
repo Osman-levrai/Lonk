@@ -585,6 +585,7 @@
     {"id":{"name":"scr_add_hitbox_to_attack","path":"scripts/scr_add_hitbox_to_attack/scr_add_hitbox_to_attack.yy",},},
     {"id":{"name":"scr_can_see_target","path":"scripts/scr_can_see_target/scr_can_see_target.yy",},},
     {"id":{"name":"scr_combat_resolution","path":"scripts/scr_combat_resolution/scr_combat_resolution.yy",},},
+    {"id":{"name":"scr_combat_ai","path":"scripts/scr_combat_ai/scr_combat_ai.yy",},},
     {"id":{"name":"scr_combat_utils","path":"scripts/scr_combat_utils/scr_combat_utils.yy",},},
     {"id":{"name":"scr_create_creature","path":"scripts/scr_create_creature/scr_create_creature.yy",},},
     {"id":{"name":"scr_create_hitboxs_at","path":"scripts/scr_create_hitboxs_at/scr_create_hitboxs_at.yy",},},

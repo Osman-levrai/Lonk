@@ -1,5 +1,13 @@
 // obj_turnBasedController — Step Event
 
+// --- Combat terminé : on attend la validation du joueur pour quitter ---
+if (etat_combat == "FIN") {
+    if (InputPressed(INPUT_VERB.ACCEPT)) {
+        room_goto(Home);
+    }
+    exit;
+}
+
 var _all_for_fx = get_tous_acteurs();
 for (var _fx_i = 0; _fx_i < array_length(_all_for_fx); _fx_i++) {
     step_talent_fx_on_actor(_all_for_fx[_fx_i].acteur);
@@ -40,10 +48,21 @@ switch (etat_combat) {
                     show_debug_message("--- BALLADE DES MORTS : Fin de l'effet pour " + string(_c.name));
                 }
             }
-            
-            etat_combat = "PLANNING";
+
             current_action = noone;
             current_text = "";
+
+            // --- Condition de victoire / défaite (KO d'un dresseur) ---
+            combat_resultat = combat_check_fin();
+            if (combat_resultat != "") {
+                etat_combat = "FIN";
+                break;
+            }
+
+            // --- Remplace les créatures actives KO par des réservistes vivantes ---
+            combat_remplacer_ko();
+
+            etat_combat = "PLANNING";
             combat.activer();
             break;
         }

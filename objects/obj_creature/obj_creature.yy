@@ -29,7 +29,7 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":null,
+  "spriteId":{"name":"spr_sandbag_idle_sd","path":"sprites/spr_sandbag_idle_sd/spr_sandbag_idle_sd.yy",},
   "spriteMaskId":null,
   "visible":true,
 }

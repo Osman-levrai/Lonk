@@ -1,5 +1,29 @@
 // obj_turnBasedController — Draw 64 Event
 
+// --- Écran de fin de combat ---
+if (etat_combat == "FIN") {
+    var _gw = display_get_gui_width();
+    var _gh = display_get_gui_height();
+
+    draw_set_alpha(0.8);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, _gw, _gh, false);
+    draw_set_alpha(1.0);
+
+    draw_set_font(fnt_base);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color((combat_resultat == "victoire") ? c_yellow : c_red);
+    var _titre = (combat_resultat == "victoire") ? "VICTOIRE !" : "DÉFAITE...";
+    draw_text(_gw / 2, _gh * 0.42, _titre);
+
+    draw_set_color(c_white);
+    draw_text(_gw / 2, _gh * 0.55, "Appuyez sur ACCEPTER pour continuer");
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    exit;
+}
+
 if (etat_combat != "PLANNING" && current_text != "") {
     var gw = display_get_gui_width();
     var gh = display_get_gui_height();
