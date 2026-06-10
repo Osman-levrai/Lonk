@@ -1,5 +1,6 @@
 function scr_get_hit(){
 	var obj_creator = other.creator.object_index;
+	if(!touchable){exit;}
 
 	// Anti multi-hit
 	if (array_contains(other.already_hit, id) || other.creator == id) {

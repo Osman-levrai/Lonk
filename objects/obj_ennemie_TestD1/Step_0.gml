@@ -135,5 +135,13 @@ if (hit_timer > 0) {
     }
 }
 if(hp <=0){
-    instance_destroy(id);
+    peut_jouer = false;
+	touchable = false;
+	if(!menu_choix){
+		menu_choix = instance_create_layer(0, 0, "Instances_1", obj_menu_choix);
+		menu_choix.pause_le_jeu = false;
+		menu_choix.ennemie_choix = id;
+	}
+	menu_choix.activer();
+	path_end();
 }

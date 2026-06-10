@@ -1,7 +1,7 @@
 function scr_point_ennemie_defensive(){
 
-    var dist = point_distance(x, y, obj_enfant_irreel.x, obj_enfant_irreel.y);
-    var _speed = point_distance(0,0,obj_enfant_irreel.hspeed,obj_enfant_irreel.vspeed);
+    var dist = point_distance(x, y, target.x, target.y);
+    var _speed = point_distance(0,0,target.hspeed,target.vspeed);
 
     // Scores basés sur TES variables
     var score_attack     = point_attack;
@@ -33,6 +33,7 @@ function scr_point_ennemie_defensive(){
     /// ---------------------------------------
     /// 3 — Historique (modéré)
     /// ---------------------------------------
+
 	var len = array_length(obj_enfant_irreel.historique_option);
 	
     var h1 = (len >= 1) ? obj_enfant_irreel.historique_option[len-1] : "NONE";

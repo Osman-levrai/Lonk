@@ -5,3 +5,51 @@
 
 #macro obj_collision_parent [obj_colision, obj_box]
 #macro obj_collision_box [obj_colision]
+
+
+enum TYPE {
+	ENFER,
+	ZODIAQUE,
+	CELESTE,
+	TENEBRES,
+	HEROIQUE,
+	CHAOS,
+	OCEAN,
+	MAUDIT,
+	ARCANE,
+	SYLVESTRE,
+	TELLURIQUE,
+	BRASIER,
+	NOTHING
+}
+enum TYPE_MOOV {
+	PHYSIQUE,
+	SPECIAL,
+	STATS,
+	NOTHING
+}
+enum COMPORTEMENT_BOT {
+	OFFENSIF,
+	DEFENSIF,
+	NEUTRE,
+	NOTHING 
+}
+
+enum ETAT_UI {
+    HUD,
+    CAPACITES,
+    DETAIL,
+    EQUIPE
+}
+
+enum COMBAT_HOOK {
+    ON_TURN_START,
+    BEFORE_ATTACK,
+    ON_DAMAGE_TAKEN,
+    ON_SWITCH,
+    ON_DEATH,
+    ON_DEATH_FRIEND,
+    ON_DEATH_FRIEND_AND_PRESENT,
+    ON_STAT_QUERY
+}
+

@@ -28,3 +28,5 @@ array_push(boutons, defense);
 array_push(boutons, controle);
 actif = false;
 desactiver_boutons();
+
+pause_le_jeu = false;

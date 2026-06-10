@@ -61,14 +61,7 @@ if (state == "SLINGSHOT") {
 // ============================================================
 if(actuel){
 	path_end();
-	obj_lien.speed_factor = 1
-	if(attrape){
-		mere.suivre_combo = true;
-		state = "THROW";
-		attrape.x = x;
-		attrape.y = y;
-		vitesse = 0;
-	}
+	
 	// Elastique tirage
 	if (state == "IDLE" || state == "WALK") { 
         
@@ -388,7 +381,7 @@ if (record) {
 // 3. PARTIE RELECTURE (PLAY) - CORRIGÉE
 // ============================================================
 else if (play && !actuel ) {
-	obj_lien.speed_factor = 1;
+
 	
 	// On ne calcule plus 'n' ici. On utilise traj_speed si besoin pour autre chose,
 	// mais la synchro se fera avec l'accumulateur.

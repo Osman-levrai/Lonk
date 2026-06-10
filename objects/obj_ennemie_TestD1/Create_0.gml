@@ -121,6 +121,7 @@ dodge.player = self;
 invulnerable = false;
 
 sprite_get_hit = sprite_index;
+menu_choix = noone;
 
 spacing = 50; // Zone ou l'ennemie est à l'aise
 

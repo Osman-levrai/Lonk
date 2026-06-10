@@ -35,5 +35,5 @@
     "path":"sprites/spr_testPerso_shield/spr_testPerso_shield.yy",
   },
   "spriteMaskId":null,
-  "visible":true,
+  "visible":false,
 }

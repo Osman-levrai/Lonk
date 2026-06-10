@@ -51,6 +51,7 @@ hp = 0
 sprite_get_hit = sprite_index
 
 pause = true;
+touchable = true;
 
 // Liste pour stocker les feuilles touchées à chaque frame
 leaves_hit_list = ds_list_create();

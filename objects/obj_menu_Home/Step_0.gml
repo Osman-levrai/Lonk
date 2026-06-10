@@ -22,5 +22,8 @@ if (actif && timer_reset <= 0) {
 			actif = false;
 			tjrs_visible = false;
         }
+		else if (index == 2) {
+           room_goto(rm_test_tbRPG)
+        }
     }
 }
