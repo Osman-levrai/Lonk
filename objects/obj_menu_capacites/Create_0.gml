@@ -56,7 +56,5 @@ function refresh_boutons() {
 
     activer();
 }
-get_creature_index = function(_etape) {
-    return real(string_delete(_etape, 1, string_pos(":", _etape)));
-};
+// get_creature_index est défini dans scr_combat_utils
 actif = false;

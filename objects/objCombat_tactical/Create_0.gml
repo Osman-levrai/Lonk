@@ -22,17 +22,9 @@ activate = false
 menu_deja_activer = false;
 
 
-global.npc_memory = {}; 
-
-function save_npc_state(_id) {
-    if (_id != "") global.npc_memory[$ _id] = true;
-}
-
-function check_npc_state(_id) {
-    if (_id == "") return false;
-    return variable_struct_exists(global.npc_memory, _id);
-}
-
+// La mémoire des PNJ est gérée par scr_save_png (init_memory / save_npc_state / check_npc_state)
+// pour ne pas écraser global.npc_memory à chaque retour dans ce mode.
+init_memory();
 
 function activer_ennemmies(){
 	for (var i = 0; i < array_length(_ennemies_array); i += 1) {

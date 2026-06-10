@@ -1,9 +1,7 @@
 {
   "$GMObject":"",
   "%Name":"next_room",
-  "eventList":[
-    {"$GMEvent":"v1","%Name":"","collisionObjectId":{"name":"player_parent","path":"objects/player_parent/player_parent.yy",},"eventNum":0,"eventType":4,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
-  ],
+  "eventList":[],
   "managed":true,
   "name":"next_room",
   "overriddenProperties":[],

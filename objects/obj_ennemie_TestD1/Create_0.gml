@@ -211,7 +211,7 @@ state_chase = function() {
             var distance_target_move = point_distance(target.x, target.y, target_last_x, target_last_y);
             if (mp_grid_path(grid, path, x, bbox_bottom - 1,target.x, target.y, true)) {
                 path_start(path, speed_base, path_action_stop, false);
-                following_path = false;
+                following_path = true;
             }
             if (distance_target_move > 0) {
                 following_path = false;
