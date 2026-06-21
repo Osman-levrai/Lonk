@@ -12,11 +12,16 @@ if (actif && timer_reset <= 0) {
     if (action_validee) {
         
         if (index == 0) {
-
+            if (instance_exists(ennemie_choix)
+            && variable_instance_exists(ennemie_choix, "creature_id")
+            && ennemie_choix.creature_id != "") {
+                overworld_tenter_capture(ennemie_choix);
+            }
+            instance_destroy(id);
         }
         else if (index == 1) {
-			instance_destroy(ennemie_choix)
-			instance_destroy(id)
+            if (instance_exists(ennemie_choix)) instance_destroy(ennemie_choix);
+            instance_destroy(id);
         }
     }
 }

@@ -38,6 +38,9 @@ luck_b_attaque_spe = 0
 luck_b_defense_spe = 0
 luck_b_vitesse = 0
 
+effets_stats   = []
+effets_statuts = []
+effets_triggers = []
 
 //		EFFET		//	
 luck_burn = 0

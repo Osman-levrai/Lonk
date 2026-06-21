@@ -41,4 +41,17 @@ var _max_w = _bw - (_margin * 2); // Largeur max calculée
 // On appelle NOTRE script
 draw_text_rich(_bx + _margin, _by + _margin, dialogue_complet, _max_w, char_index);
 
+// Choix en fin de dialogue
+if (choix_mode && array_length(choix_list) > 0) {
+    draw_set_font(fnt_base);
+    draw_set_halign(fa_left);
+    var _cy = _by + _bh + 12;
+    for (var _ci = 0; _ci < array_length(choix_list); _ci++) {
+        var _lbl = choix_list[_ci].label;
+        var _txt = is_struct(_lbl) ? (variable_struct_get(_lbl, global.langue) ?? _lbl.fr) : string(_lbl);
+        draw_set_color(_ci == choix_index ? c_yellow : c_white);
+        draw_text(_bx + _margin, _cy + (_ci * 28), (_ci == choix_index ? "> " : "  ") + _txt);
+    }
+    draw_set_color(c_white);
+}
 

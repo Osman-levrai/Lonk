@@ -3,46 +3,86 @@
 
 const Core = {
   projectDir: null, dataDir: null, files: {}, dirty: {}, timers: {},
-  dataFile: null, dataEntry: null,
+  dataFile: null, dataEntry: null, _recording: false,
 
   DATA_FILES: [
-    "creatures.json", "moves.json", "dresseurs.json", "talents.json",
+    "creatures.json", "moves.json", "dresseurs.json", "talents.json", "status.json",
+    "terrain.json", "types.json",
     "combats.json", "dialogues.json", "cinematiques.json", "zones.json",
   ],
 
   NAV: [
-    { grp: "Niveaux", items: [{ id: "rooms", label: "Éditeur de rooms", icon: "🗺" }] },
-    { grp: "Données", items: [
-      { id: "creatures.json", label: "Créatures" },
-      { id: "moves.json", label: "Attaques" },
-      { id: "dresseurs.json", label: "Dresseurs" },
-      { id: "talents.json", label: "Talents" },
-      { id: "combats.json", label: "Combats" },
+    { grp: "Niveaux", items: [{ id: "rooms", label: "Room Studio", icon: "🗺" }] },
+    { grp: "Combat", items: [
+      { id: "creatures.json", label: "Créatures", icon: "🐾" },
+      { id: "moves.json", label: "Attaques", icon: "⚡" },
+      { id: "dresseurs.json", label: "Dresseurs", icon: "🎭" },
+      { id: "talents.json", label: "Talents", icon: "✨" },
+      { id: "status.json", label: "Statuts", icon: "🩹" },
+      { id: "terrain.json", label: "Terrain", icon: "🗺" },
+      { id: "types.json", label: "Table types", icon: "📊" },
+      { id: "types", label: "Types (liste)", icon: "🔮" },
+      { id: "combats.json", label: "Combats", icon: "⚔" },
     ]},
     { grp: "Narration", items: [
-      { id: "dialogues.json", label: "Dialogues" },
-      { id: "cinematiques.json", label: "Cinématiques" },
+      { id: "dialogues.json", label: "Dialogues", icon: "💬" },
+      { id: "cinematiques.json", label: "Cinématiques", icon: "🎬" },
     ]},
   ],
 
   SCHEMAS: {
-    "creatures.json": () => ({ nom:L(), description:L(), type:"OCEAN", sprite:"spr_sandbag_idle_sd", scale:2, stats:{hp:100,attaque:50,defense:50,attaque_spe:10,defense_spe:10,vitesse:50}, moves:[], talent:"none", taux_capture:0.4 }),
-    "moves.json": () => ({ nom:L(), description:L(), type:"OCEAN", categorie:"PHYSIQUE", attaque:40, pp_max:3, priorite:0, range:"solo" }),
-    "dresseurs.json": () => ({ nom:L(), description:L(), type:"OCEAN", sprite:"spr_lucien_iddle_d", scale:2, stats:{hp:100,attaque:50,defense:50,attaque_spe:10,defense_spe:10,vitesse:50}, moves:[], talent:"none" }),
-    "talents.json": () => ({ nom:L(), description:L(), effets:[] }),
-    "combats.json": () => ({ type:"dresseur", nom:L(), joueur:{dresseur:"dresseur_test",equipe:[]}, ennemi:{dresseur:"",equipe:[],creature:""} }),
-    "dialogues.json": () => ({ should_pause:true, box:{x:50,y:400,w:700,h:120}, casting:[], lignes:[] }),
-    "cinematiques.json": () => ({ nom:L(), etapes:[] }),
+    "creatures.json": () => ({ nom: L(), description: L(), types: ["OCEAN"], sprite: "spr_sandbag_idle_sd", scale: 2, stats: { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 }, moves: [], talent: "none", taux_capture: 0.4 }),
+    "moves.json": () => ({ nom: L(), description: L(), type: "OCEAN", categorie: "PHYSIQUE", attaque: 40, pp_max: 3, priorite: 0, range: "solo" }),
+    "status.json": () => ({
+      nom: L(),
+      description: L(),
+      stat_mods: {},
+    }),
+    "terrain.json": () => ({
+      nom: L(),
+      description: L(),
+      effet: "swap_atk_def",
+      fill_color: [72, 28, 96],
+      border_color: [220, 120, 255],
+      alpha: 0.42,
+      sprite: "",
+    }),
+    "types.json": () => ({
+      matrix: [
+        [1,1,0.5,2,0.5,1,0.5,2,1,0.5,0.5,2],
+        [1,1,0.5,1,0.5,2,1,2,2,1,1,1],
+        [2,2,0,2,0.5,0.5,1,2,1,0.5,1,1],
+        [0.5,1,1,1,2,0.5,0.5,2,1,2,1,0.5],
+        [2,2,2,1,0.5,1,0.5,2,1,0,0.5,0.5],
+        [0.5,0.5,2,2,1,1,1,2,2,1,1,1],
+        [1,1,1,1,2,1,1,2,0.5,0.5,2,2],
+        [0,2,2,2,2,2,2,1,2,2,2,2],
+        [1,0.5,1,0.5,1,0.5,2,2,1,1,2,2],
+        [2,1,0,0.5,2,0.5,2,2,1,1,0.5,0.5],
+        [1,1,1,1,2,0.5,2,2,0.5,0.5,1,2],
+        [0.5,1,1,2,2,1,0.5,2,0.5,2,1,0.5],
+      ],
+    }),
+    "dresseurs.json": () => ({ nom: L(), description: L(), types: ["OCEAN"], sprite: "spr_lucien_iddle_d", scale: 2, stats: { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 }, moves: [], talent: "none" }),
+    "talents.json": () => ({ nom: L(), description: L(), effets: [] }),
+    "combats.json": () => ({ type: "dresseur", nom: L(), joueur: { dresseur: "dresseur_test", equipe: [] }, ennemi: { dresseur: "", equipe: [], creature: "" } }),
+    "dialogues.json": () => ({ should_pause: true, is_cinematic: false, box: { x: 50, y: 400, w: 700, h: 120, sprite: "spr_box" }, casting: [], lignes: [] }),
+    "cinematiques.json": () => ({ nom: L(), etapes: [] }),
   },
 };
 
-function L() { return { fr:"", eng:"", jap:"" }; }
+function L() { return { fr: "", eng: "", jap: "" }; }
+
+Core.touch = function(file) {
+  this.markDirty(file);
+};
 
 Core.markDirty = function(name) {
   this.dirty[name] = true;
-  UI.setStatus("Enregistrement…");
+  UI.setDirty(true);
+  UI.setStatus("Modification en cours…");
   clearTimeout(this.timers[name]);
-  this.timers[name] = setTimeout(() => this.save(name), 500);
+  this.timers[name] = setTimeout(() => this.save(name), 800);
 };
 
 Core.save = async function(name) {
@@ -52,181 +92,620 @@ Core.save = async function(name) {
     const w = await fh.createWritable();
     await w.write(JSON.stringify(this.files[name].data, null, 2) + "\n");
     await w.close();
-    UI.setStatus("✓ " + name + " — " + new Date().toLocaleTimeString(), true);
-  } catch (e) { UI.setStatus("Erreur : " + e.message); }
+    delete this.dirty[name];
+    const anyDirty = Object.keys(this.dirty).length > 0;
+    UI.setDirty(anyDirty);
+    UI.setStatus("✓ " + name + " sauvegardé — " + new Date().toLocaleTimeString(), true);
+    UI.toast(name + " sauvegardé", "ok");
+    History.seed(name);
+  } catch (e) {
+    UI.setStatus("Erreur : " + e.message);
+    UI.toast("Erreur sauvegarde : " + e.message, "err");
+  }
+};
+
+Core.saveAll = async function() {
+  const files = [...new Set([...Object.keys(this.dirty), History.activeFile()])];
+  for (const f of files) {
+    if (this.files[f]) await this.save(f);
+  }
+  if (this.dirty["lonk_manifest.json"]) await Assets.saveManifest();
+};
+
+Core.saveManifest = async function() {
+  try {
+    await Assets.saveManifest();
+    delete this.dirty["lonk_manifest.json"];
+    UI.setDirty(Object.keys(this.dirty).length > 0);
+    UI.toast("lonk_manifest.json sauvegardé", "ok");
+  } catch (e) {
+    UI.toast("Erreur manifest : " + e.message, "err");
+  }
+};
+
+Core.touchManifest = function() {
+  this.dirty["lonk_manifest.json"] = true;
+  UI.setDirty(true);
+};
+
+Core.refreshAfterHistory = function(file) {
+  if (file === "zones.json" && UI.currentView === "rooms") {
+    const rn = RoomEditor.roomName;
+    const z = Core.files["zones.json"].data[rn];
+    if (z) RoomEditor.loadRoom(rn, z, true);
+    return;
+  }
+  if (file === Core.dataFile && UI.currentView !== "rooms") {
+    UI.renderEntryList();
+    Core.renderDataForm();
+  }
 };
 
 Core.openProject = async function() {
-  if (!window.showDirectoryPicker) { alert("Chrome ou Edge requis."); return; }
+  if (!window.isSecureContext) {
+    UI.showSecureContextHelp();
+    return;
+  }
+  if (!window.showDirectoryPicker) {
+    UI.toast("Chrome ou Edge requis (File System Access API).", "err");
+    alert("Utilise Google Chrome ou Microsoft Edge.\n\nSafari/Firefox ne supportent pas l'ouverture de projet.");
+    return;
+  }
+
   try {
+    UI.setStatus("Sélectionne le dossier racine du projet GameMaker…");
     this.projectDir = await window.showDirectoryPicker({ mode: "readwrite" });
-    this.dataDir = await this.projectDir.getDirectoryHandle("datafiles").then(d => d.getDirectoryHandle("data"));
-  } catch { return; }
-  await Assets.scanProject(this.projectDir);
-  for (const f of this.DATA_FILES) {
-    let data = {};
-    try { data = JSON.parse(await (await (await this.dataDir.getFileHandle(f)).getFile()).text()); } catch {}
-    this.files[f] = { data };
+    UI.setStatus("Lecture de datafiles/data…");
+
+    let datafilesDir;
+    try {
+      datafilesDir = await this.projectDir.getDirectoryHandle("datafiles");
+    } catch {
+      throw new Error("Dossier « datafiles » introuvable. Sélectionne la racine du projet Lonk (là où se trouve test.yyp).");
+    }
+    try {
+      this.dataDir = await datafilesDir.getDirectoryHandle("data");
+    } catch {
+      throw new Error("Dossier « datafiles/data » introuvable.");
+    }
+  } catch (e) {
+    if (e?.name === "AbortError") {
+      UI.setStatus("Ouverture annulée");
+      return;
+    }
+    console.error("openProject", e);
+    UI.toast(e.message || String(e), "err");
+    UI.setStatus("Échec : " + (e.message || e));
+    return;
   }
-  const zones = this.files["zones.json"].data;
-  for (const rn of Assets.manifest.rooms || []) {
-    if (!zones[rn]) zones[rn] = { nom: L(), ost: "", fond: "", largeur: 1366, hauteur: 768, mobs: [], dresseurs: [], pnj_ennemis: [] };
+
+  try {
+    await Assets.scanProject(this.projectDir);
+
+    for (const f of this.DATA_FILES) {
+      let data = {};
+      try {
+        data = JSON.parse(await (await (await this.dataDir.getFileHandle(f)).getFile()).text());
+      } catch { /* fichier vide ou absent */ }
+      this.files[f] = { data };
+    }
+
+    const zones = this.files["zones.json"].data;
+    for (const rn of Assets.manifest.rooms || []) {
+      if (!zones[rn]) zones[rn] = { note: "", ost: "", fond: "", largeur: 1366, hauteur: 768, sprites: [], mobs: [], dresseurs: [], pnj_ennemis: [], spawn_joueur: { x: 336, y: 279 } };
+    }
+
+    History.seedAll();
+    const pname = this.projectDir.name || "Projet";
+    document.getElementById("project-name").textContent = pname;
+    document.getElementById("btn-save").disabled = false;
+    UI.hideWelcome();
+    UI.renderNav();
+    UI.showView("rooms");
+    UI.setStatus("✓ Projet ouvert — " + pname, true);
+    UI.toast("Projet chargé : " + pname, "ok");
+  } catch (e) {
+    console.error("openProject load", e);
+    UI.toast("Erreur chargement : " + e.message, "err");
+    UI.setStatus("Erreur : " + e.message);
   }
-  UI.hideWelcome();
-  UI.renderNav();
-  UI.showView("rooms");
 };
 
 Core.renderDataForm = function() {
   const file = this.dataFile, key = this.dataEntry, data = this.files[file]?.data;
   const panel = document.getElementById("form-panel");
-  if (!key || !data?.[key]) { panel.innerHTML = `<p class="vide">Sélectionne ou crée une entrée</p>`; return; }
+  if (!key || !data?.[key]) {
+    panel.innerHTML = `<p class="vide">Sélectionne ou crée une entrée dans la liste</p>`;
+    return;
+  }
+
+  const nom = data[key].nom?.fr || data[key].nom || key;
   panel.innerHTML = `
     <div class="titre-row">
-      <h2>${key}</h2>
-      <button class="sec mini" id="btn-dup">Dupliquer</button>
-      <button class="danger mini" id="btn-del-entry">Supprimer</button>
-      <button class="sec mini" id="btn-raw">JSON brut</button>
+      <label style="font-size:11px;color:var(--mut);display:block;margin-bottom:4px">Identifiant (clé JSON)</label>
+      <input id="entry-id" type="text" value="${key}" style="font-family:var(--font-display);font-size:15px;font-weight:600;width:100%;max-width:320px;margin-bottom:8px">
+      <p class="hint" style="margin:0 0 10px">Renommer met à jour les références dans les autres fichiers JSON.</p>
+      <div style="flex:1"></div>
+      <button type="button" class="ghost mini" id="btn-dup">Dupliquer</button>
+      <button type="button" class="danger mini" id="btn-del-entry">Supprimer</button>
+      <button type="button" class="ghost mini" id="btn-raw">JSON brut</button>
     </div>
     <div id="data-inspector"></div>`;
+
+  const idInp = document.getElementById("entry-id");
+  idInp.onchange = () => {
+    const nv = idInp.value.trim();
+    if (nv && nv !== key) Core.renameEntry(nv);
+    else idInp.value = key;
+  };
+  idInp.onkeydown = (e) => { if (e.key === "Enter") idInp.blur(); };
+
   document.getElementById("btn-dup").onclick = () => Core.duplicateEntry();
   document.getElementById("btn-del-entry").onclick = () => Core.deleteEntry();
   document.getElementById("btn-raw").onclick = () => Core.toggleRaw();
+
   const inspEl = document.getElementById("data-inspector");
-  Inspector._el = inspEl;
-  Inspector.show(data[key], file, "data", () => Core.markDirty(file));
+  Inspector.mount(inspEl);
+  Inspector.show(data[key], file, "data", () => Core.touch(file));
 };
 
 Core.toggleRaw = function() {
   const file = this.dataFile, key = this.dataEntry;
   const ent = this.files[file].data[key];
   const el = document.getElementById("data-inspector");
-  if (el.querySelector("textarea")) { Core.renderDataForm(); return; }
+  if (el.querySelector("textarea.raw-json")) { Core.renderDataForm(); return; }
   el.innerHTML = `<textarea class="raw-json">${JSON.stringify(ent, null, 2)}</textarea>`;
   el.querySelector("textarea").oninput = e => {
-    try { this.files[file].data[key] = JSON.parse(e.target.value); Core.markDirty(file); } catch {}
+    try {
+      History.record(file);
+      this.files[file].data[key] = JSON.parse(e.target.value);
+      Core.touch(file);
+    } catch { /* JSON invalide */ }
   };
 };
 
 Core.duplicateEntry = function() {
   const n = prompt("Id de la copie:", this.dataEntry + "_copie");
   if (!n || this.files[this.dataFile].data[n]) return;
+  History.record(this.dataFile);
   this.files[this.dataFile].data[n] = JSON.parse(JSON.stringify(this.files[this.dataFile].data[this.dataEntry]));
-  this.dataEntry = n; Core.markDirty(this.dataFile); UI.renderEntryList(); Core.renderDataForm();
+  this.dataEntry = n;
+  Core.touch(this.dataFile);
+  UI.renderEntryList();
+  Core.renderDataForm();
+  UI.toast("Entrée dupliquée : " + n, "info");
 };
 
 Core.deleteEntry = function() {
   if (!confirm("Supprimer « " + this.dataEntry + " » ?")) return;
+  History.record(this.dataFile);
   delete this.files[this.dataFile].data[this.dataEntry];
   this.dataEntry = Object.keys(this.files[this.dataFile].data)[0];
-  Core.markDirty(this.dataFile); UI.renderEntryList(); Core.renderDataForm();
+  Core.touch(this.dataFile);
+  UI.renderEntryList();
+  Core.renderDataForm();
+};
+
+Core.renameEntry = function(newId) {
+  const file = this.dataFile;
+  const oldId = this.dataEntry;
+  if (!file || !oldId || !newId) return false;
+  newId = newId.trim().replace(/\s+/g, "_");
+  if (!newId || newId === oldId) return false;
+  const data = this.files[file]?.data;
+  if (!data?.[oldId]) return false;
+  if (data[newId]) {
+    UI.toast("L'id « " + newId + " » existe déjà", "err");
+    return false;
+  }
+
+  History.record(file);
+  data[newId] = data[oldId];
+  delete data[oldId];
+  this.dataEntry = newId;
+  if (data[newId].nom && typeof data[newId].nom === "object") {
+    data[newId].nom.fr = newId;
+  }
+
+  const replaceRefs = (val) => {
+    if (val === oldId) return newId;
+    if (Array.isArray(val)) return val.map(replaceRefs);
+    if (val && typeof val === "object") {
+      for (const k of Object.keys(val)) val[k] = replaceRefs(val[k]);
+    }
+    return val;
+  };
+
+  for (const f of this.DATA_FILES) {
+    if (f === file) continue;
+    const d = this.files[f]?.data;
+    if (!d) continue;
+    replaceRefs(d);
+    Core.touch(f);
+  }
+
+  Core.touch(file);
+  UI.renderEntryList();
+  Core.renderDataForm();
+  UI.toast("Renommé : " + oldId + " → " + newId, "ok");
+  return true;
+};
+
+Core.syncEntryNomFromId = function() {
+  const ent = this.files[this.dataFile]?.data?.[this.dataEntry];
+  if (!ent) return;
+  if (!ent.nom || typeof ent.nom !== "object") ent.nom = { fr: "", eng: "", jap: "" };
+  ent.nom.fr = this.dataEntry;
 };
 
 Core.newEntry = function() {
-  const n = prompt("Nouvel id (identifiant unique):");
+  const n = prompt("Nouvel id (identifiant unique) :");
   if (!n || this.files[this.dataFile].data[n]) return;
+  History.record(this.dataFile);
   this.files[this.dataFile].data[n] = (this.SCHEMAS[this.dataFile] || (() => ({})))();
-  this.dataEntry = n; Core.markDirty(this.dataFile); UI.renderEntryList(); Core.renderDataForm();
+  this.dataEntry = n;
+  Core.syncEntryNomFromId();
+  Core.touch(this.dataFile);
+  UI.renderEntryList();
+  Core.renderDataForm();
 };
 
 const UI = {
-  setStatus(t, ok) { const s = document.getElementById("statut"); s.textContent = t; s.className = ok ? "ok" : ""; },
-  hideWelcome() { document.getElementById("welcome").classList.add("hidden"); document.getElementById("shell").classList.remove("hidden"); },
+  currentView: "rooms",
+
+  setStatus(t, ok) {
+    const s = document.getElementById("statut");
+    s.textContent = t;
+    s.className = ok ? "ok" : "";
+  },
+
+  setDirty(on) {
+    document.getElementById("dirty-pill").classList.toggle("hidden", !on);
+    this.updateHistoryUI();
+  },
+
+  updateHistoryUI() {
+    const f = History.activeFile();
+    document.getElementById("btn-undo").disabled = !History.canUndo(f);
+    document.getElementById("btn-redo").disabled = !History.canRedo(f);
+  },
+
+  toast(msg, type = "info") {
+    const stack = document.getElementById("toast-stack");
+    const t = document.createElement("div");
+    t.className = "toast " + type;
+    t.textContent = msg;
+    stack.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+  },
+
+  hideWelcome() {
+    document.getElementById("welcome").classList.add("hidden");
+    document.getElementById("shell").classList.remove("hidden");
+  },
+
+  showSecureContextHelp() {
+    const box = document.getElementById("secure-help");
+    if (box) box.classList.remove("hidden");
+    UI.toast("Ouvre l'engine via localhost (pas en double-clic file://)", "err");
+    UI.setStatus("⚠ Contexte non sécurisé — utilise le serveur local ci-dessous");
+  },
+
   renderNav() {
-    const nav = document.getElementById("nav"); nav.innerHTML = "";
+    const nav = document.getElementById("nav");
+    nav.innerHTML = "";
     for (const g of Core.NAV) {
       nav.appendChild(Object.assign(document.createElement("div"), { className: "nav-grp", textContent: g.grp }));
       for (const it of g.items) {
-        const d = document.createElement("div"); d.className = "nav-item";
+        const d = document.createElement("div");
+        d.className = "nav-item";
+        d.dataset.id = it.id;
         d.textContent = (it.icon ? it.icon + " " : "") + it.label;
-        d.onclick = () => { document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("on")); d.classList.add("on"); UI.showView(it.id); };
+        d.onclick = () => {
+          document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("on"));
+          d.classList.add("on");
+          UI.showView(it.id);
+        };
         nav.appendChild(d);
       }
     }
     nav.querySelector(".nav-item")?.classList.add("on");
   },
+
   showView(id) {
+    this.currentView = id;
     document.getElementById("view-rooms").classList.toggle("hidden", id !== "rooms");
     document.getElementById("view-data").classList.toggle("hidden", id === "rooms");
+
     if (id === "rooms") {
       Inspector.mount(document.getElementById("inspector-panel"));
       UI.renderRoomList();
+      this.updateHistoryUI();
       return;
     }
+
+    if (id === "types") {
+      UI.renderTypesEditor();
+      this.updateHistoryUI();
+      return;
+    }
+
+    if (id === "types.json") {
+      UI.renderTypesMatrixEditor();
+      this.updateHistoryUI();
+      return;
+    }
+
     Core.dataFile = id;
     Core.dataEntry = Object.keys(Core.files[id]?.data || {})[0];
     UI.renderEntryList();
     Core.renderDataForm();
+    this.updateHistoryUI();
   },
+
   renderEntryList() {
     const list = document.getElementById("entry-list");
     const data = Core.files[Core.dataFile]?.data || {};
-    list.innerHTML = `<input placeholder="Filtrer…" id="entry-q"><button class="sec" style="width:100%;margin-top:4px" id="entry-new">+ Nouvelle entrée</button>`;
+    list.innerHTML = `<input placeholder="Filtrer…" id="entry-q"><button type="button" class="sec block" id="entry-new">+ Nouvelle entrée</button>`;
     document.getElementById("entry-new").onclick = () => Core.newEntry();
     const q = document.getElementById("entry-q");
     const render = () => {
       list.querySelectorAll(".entry").forEach(e => e.remove());
-      Object.keys(data).filter(k => !q.value || k.toLowerCase().includes(q.value.toLowerCase())).forEach(k => {
-        const d = document.createElement("div"); d.className = "entry" + (k === Core.dataEntry ? " on" : "");
-        d.textContent = k;
-        d.onclick = () => { Core.dataEntry = k; UI.renderEntryList(); Core.renderDataForm(); };
-        list.appendChild(d);
-      });
+      Object.keys(data)
+        .filter(k => {
+          const qv = (q.value || "").toLowerCase();
+          if (!qv) return true;
+          const label = data[k].nom?.fr || data[k].nom?.eng || k;
+          return k.toLowerCase().includes(qv) || String(label).toLowerCase().includes(qv);
+        })
+        .sort()
+        .forEach(k => {
+          const d = document.createElement("div");
+          d.className = "entry" + (k === Core.dataEntry ? " on" : "");
+          const label = data[k].nom?.fr || data[k].nom?.eng || k;
+          const sub = (label !== k) ? k : "";
+          d.innerHTML = `<b>${label}</b>${sub ? `<br><small style="color:var(--mut);font-size:11px">${sub}</small>` : ""}`;
+          d.onclick = () => { Core.dataEntry = k; UI.renderEntryList(); Core.renderDataForm(); };
+          list.appendChild(d);
+        });
     };
-    q.oninput = render; render();
+    q.oninput = render;
+    render();
   },
+
   renderRoomList() {
-    const list = document.getElementById("room-list"); list.innerHTML = "";
+    const list = document.getElementById("room-list");
+    list.innerHTML = "";
     const zones = Core.files["zones.json"].data;
     const rooms = [...new Set([...(Assets.manifest.rooms || []), ...Object.keys(zones)])].sort();
     for (const rn of rooms) {
       const z = zones[rn] || {};
-      const card = document.createElement("div"); card.className = "room-card";
-      const n = (z.mobs?.length||0) + (z.dresseurs?.length||0) + (z.pnj_ennemis?.length||0);
-      card.innerHTML = `<b>${rn}</b><span>${n} instance${n>1?"s":""} · ${z.largeur||"?"}×${z.hauteur||"?"}</span>`;
+      const n = (z.sprites?.length || 0) + (z.mobs?.length || 0) + (z.dresseurs?.length || 0) + (z.pnj_ennemis?.length || 0);
+      const card = document.createElement("div");
+      card.className = "room-card" + (RoomEditor.roomName === rn ? " on" : "");
+      card.innerHTML = `<b>${rn}</b><span>${n} entité${n > 1 ? "s" : ""} · ${z.largeur || "?"}×${z.hauteur || "?"}</span>`;
       card.onclick = () => {
         document.querySelectorAll(".room-card").forEach(c => c.classList.remove("on"));
         card.classList.add("on");
-        if (!zones[rn]) zones[rn] = { nom: L(), fond: "", largeur: Assets.manifest.roomsMeta?.[rn]?.w || 1366, hauteur: Assets.manifest.roomsMeta?.[rn]?.h || 768, mobs: [], dresseurs: [], pnj_ennemis: [] };
+        if (!zones[rn]) zones[rn] = { note: "", fond: "", ost: "", largeur: Assets.manifest.roomsMeta?.[rn]?.w || 1366, hauteur: Assets.manifest.roomsMeta?.[rn]?.h || 768, sprites: [], mobs: [], dresseurs: [], pnj_ennemis: [], spawn_joueur: { x: 336, y: 279 } };
         RoomEditor.loadRoom(rn, zones[rn]);
         document.getElementById("room-title").textContent = rn;
       };
       list.appendChild(card);
     }
-    const active = document.querySelector(".room-card.on") || list.querySelector(".room-card");
-    active?.click();
+    if (!RoomEditor.roomName) {
+      const active = list.querySelector(".room-card");
+      active?.click();
+    }
+  },
+
+  renderTypesEditor() {
+    const panel = document.getElementById("form-panel");
+    const list = document.getElementById("entry-list");
+    list.innerHTML = `<p class="hint" style="padding:8px 12px;font-size:12px;color:var(--mut)">Types partagés par créatures, dresseurs et attaques. NOTHING est réservé au moteur.</p>`;
+    if (!Assets.manifest.types) Assets.manifest.types = [...Assets.DEFAULT_TYPES];
+    const types = Assets.manifest.types;
+
+    panel.innerHTML = `
+      <div class="titre-row"><h2>Types élémentaires</h2></div>
+      <p class="hint">Les attaques utilisent aussi ces types (+ une catégorie Physique / Spécial / Stats).</p>
+      <div id="types-editor" class="types-editor"></div>
+      <div class="types-add-row">
+        <input id="type-new" placeholder="NOUVEAU_TYPE" maxlength="24">
+        <button type="button" class="sec" id="type-add">+ Ajouter</button>
+        <button type="button" class="ghost mini" id="type-reset">Réinitialiser liste</button>
+      </div>`;
+
+    const root = document.getElementById("types-editor");
+    const render = () => {
+      root.innerHTML = "";
+      types.forEach((t, i) => {
+        const row = document.createElement("div");
+        row.className = "type-row";
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.value = t;
+        inp.onchange = () => {
+          const nv = inp.value.trim().toUpperCase().replace(/\s+/g, "_");
+          if (!nv || types.includes(nv)) { inp.value = t; return; }
+          types[i] = nv;
+          Core.touchManifest();
+          render();
+        };
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "ghost mini";
+        del.textContent = "✕";
+        del.onclick = () => {
+          types.splice(i, 1);
+          Core.touchManifest();
+          render();
+        };
+        row.appendChild(inp);
+        row.appendChild(del);
+        root.appendChild(row);
+      });
+    };
+    render();
+
+    document.getElementById("type-add").onclick = () => {
+      const inp = document.getElementById("type-new");
+      const nv = (inp.value || "").trim().toUpperCase().replace(/\s+/g, "_");
+      if (!nv) return;
+      if (nv === "NOTHING") { UI.toast("NOTHING est réservé au moteur de jeu", "err"); return; }
+      if (types.includes(nv)) { UI.toast("Type déjà présent", "err"); return; }
+      types.push(nv);
+      inp.value = "";
+      Core.touchManifest();
+      render();
+    };
+
+    document.getElementById("type-reset").onclick = () => {
+      if (!confirm("Réinitialiser la liste des types ?")) return;
+      Assets.manifest.types = [...Assets.DEFAULT_TYPES];
+      Core.touchManifest();
+      render();
+    };
+  },
+
+  renderTypesMatrixEditor() {
+    const panel = document.getElementById("form-panel");
+    const list = document.getElementById("entry-list");
+    list.innerHTML = `<p class="hint" style="padding:8px 12px;font-size:12px;color:var(--mut)">Lignes = type attaquant · Colonnes = type défenseur. 2 = super efficace, 0.5 = peu efficace, 0 = immunité.</p>`;
+
+    if (!Core.files["types.json"]?.data?.matrix) {
+      Core.files["types.json"] = { data: Core.SCHEMAS["types.json"]() };
+    }
+    const matrix = Core.files["types.json"].data.matrix;
+    const types = Assets.manifest.types || Assets.DEFAULT_TYPES;
+
+    while (matrix.length < types.length) {
+      matrix.push(Array(types.length).fill(1));
+    }
+    for (let r = 0; r < matrix.length; r++) {
+      while (matrix[r].length < types.length) matrix[r].push(1);
+      matrix[r].length = types.length;
+    }
+    matrix.length = types.length;
+
+    panel.innerHTML = `<div class="titre-row"><h2>Table d'affinités des types</h2></div><div id="type-matrix-wrap"></div>`;
+    const wrap = document.getElementById("type-matrix-wrap");
+    const table = document.createElement("table");
+    table.className = "type-matrix-table";
+    table.style.cssText = "border-collapse:collapse;font-size:11px;width:100%;max-width:900px";
+
+    const head = document.createElement("tr");
+    head.innerHTML = `<th style="padding:4px;border:1px solid var(--border)">Atk \\ Def</th>`
+      + types.map(t => `<th style="padding:4px;border:1px solid var(--border);font-size:9px">${t}</th>`).join("");
+    table.appendChild(head);
+
+    types.forEach((atk, ri) => {
+      const row = document.createElement("tr");
+      const lab = document.createElement("th");
+      lab.textContent = atk;
+      lab.style.cssText = "padding:4px;border:1px solid var(--border);text-align:left;font-size:9px";
+      row.appendChild(lab);
+      for (let ci = 0; ci < types.length; ci++) {
+        const td = document.createElement("td");
+        td.style.padding = "2px";
+        td.style.border = "1px solid var(--border)";
+        const inp = document.createElement("input");
+        inp.type = "number";
+        inp.step = "0.5";
+        inp.min = "0";
+        inp.max = "3";
+        inp.style.width = "42px";
+        inp.value = matrix[ri]?.[ci] ?? 1;
+        inp.oninput = () => {
+          History.record("types.json");
+          matrix[ri][ci] = +inp.value;
+          Core.touch("types.json");
+        };
+        td.appendChild(inp);
+        row.appendChild(td);
+      }
+      table.appendChild(row);
+    });
+    wrap.appendChild(table);
   },
 };
 
 document.addEventListener("DOMContentLoaded", async () => {
-  await Assets.loadManifestFallback();
-  document.getElementById("btn-open").onclick = () => Core.openProject();
-  document.getElementById("btn-open2")?.addEventListener("click", () => Core.openProject());
+  try {
+    await Assets.loadManifestFallback();
+  } catch (e) {
+    console.warn("manifest", e);
+  }
+
+  const bindOpen = () => Core.openProject();
+  document.getElementById("btn-open").onclick = bindOpen;
+  document.getElementById("btn-open2")?.addEventListener("click", bindOpen);
+
+  if (!window.isSecureContext) {
+    UI.showSecureContextHelp();
+  } else {
+    UI.setStatus("Prêt — clique « Ouvrir projet » et sélectionne la racine Lonk");
+  }
+
+  const serveCmd = document.getElementById("serve-cmd");
+  const serveUrl = document.getElementById("serve-url");
+  if (serveCmd && serveUrl) {
+    const rootGuess = window.location.pathname.includes("/tools/")
+      ? window.location.pathname.split("/tools/")[0] || ""
+      : "";
+    serveCmd.textContent = `cd tools && ./start_engine.sh`;
+    serveUrl.href = "http://localhost:8765/tools/lonk_engine/index.html";
+    serveUrl.textContent = serveUrl.href;
+  }
+  document.getElementById("btn-save").onclick = () => Core.saveAll();
+  document.getElementById("btn-undo").onclick = () => History.undo(History.activeFile());
+  document.getElementById("btn-redo").onclick = () => History.redo(History.activeFile());
+
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+    if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.shiftKey) { e.preventDefault(); History.undo(History.activeFile()); }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "Z" || (e.key === "z" && e.shiftKey))) { e.preventDefault(); History.redo(History.activeFile()); }
+    if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); Core.saveAll(); }
+  });
+
   Inspector.mount(document.getElementById("inspector-panel"));
   RoomEditor.init(document.getElementById("room-canvas"));
+
   document.querySelectorAll(".tool-btn").forEach(b => b.onclick = () => RoomEditor.setTool(b.dataset.tool));
-  document.getElementById("sim-toggle").checked = true;
   document.getElementById("sim-toggle").onchange = e => { RoomEditor.simMode = e.target.checked; RoomEditor.draw(); };
+  document.getElementById("snap-toggle").onchange = e => { RoomEditor.snapGrid = e.target.checked; };
+  document.getElementById("zoom-in").onclick = () => RoomEditor.setZoom(RoomEditor.scale + 0.1);
+  document.getElementById("zoom-out").onclick = () => RoomEditor.setZoom(RoomEditor.scale - 0.1);
+  document.getElementById("zoom-reset").onclick = () => RoomEditor.setZoom(1);
+
   document.getElementById("btn-new-room").onclick = () => {
     const n = prompt("Nom exact de la room GameMaker:");
     if (!n) return;
-    Core.files["zones.json"].data[n] = { nom: L(), fond: "", largeur: 1366, hauteur: 768, mobs: [], dresseurs: [], pnj_ennemis: [] };
+    History.record("zones.json");
+    Core.files["zones.json"].data[n] = { note: "", fond: "", ost: "", largeur: 1366, hauteur: 768, sprites: [], mobs: [], dresseurs: [], pnj_ennemis: [], spawn_joueur: { x: 336, y: 279 } };
     if (!Assets.manifest.rooms.includes(n)) Assets.manifest.rooms.push(n);
-    Core.markDirty("zones.json"); UI.renderRoomList();
+    Core.touch("zones.json");
+    UI.renderRoomList();
   };
+
   document.getElementById("btn-del-inst")?.addEventListener("click", () => RoomEditor.deleteSelected());
+  document.getElementById("btn-dup-inst")?.addEventListener("click", () => RoomEditor.duplicateSelected());
+
   Assets.renderBrowser(document.getElementById("asset-grid"), document.getElementById("asset-search"), name => {
     if (RoomEditor.selected?.data) {
       if (RoomEditor.selected.type === "mob") return;
-      if ("sprite" in RoomEditor.selected.data) RoomEditor.selected.data.sprite = name;
-      Core.markDirty("zones.json");
+      History.record("zones.json");
+      if (RoomEditor.selected.type === "decor") RoomEditor.selected.data.sprite = name;
+      else if ("sprite" in RoomEditor.selected.data) RoomEditor.selected.data.sprite = name;
+      Core.touch("zones.json");
       RoomEditor.imgCache.delete(name);
       RoomEditor.loadImg(name);
       RoomEditor.showInspector();
-      RoomEditor.changed();
+      RoomEditor.changed(false);
     } else if (RoomEditor.zone) {
+      History.record("zones.json");
       RoomEditor.zone.fond = name;
-      Core.markDirty("zones.json");
+      Core.touch("zones.json");
       RoomEditor.reloadBackground();
       RoomEditor.showInspector();
     }

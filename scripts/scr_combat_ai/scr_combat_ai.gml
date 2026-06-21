@@ -16,83 +16,209 @@ function ai_cibles_vivantes(_camp) {
     var _dresseur = (_camp == "joueur") ? _combat.dresseur_joueur : _combat.dresseur_ennemie;
 
     var _liste = [];
-    var _nb = min(_combat.nb_actives, array_length(_equipe.creatures));
+    var _nb = obj_combat.nb_actives;
     for (var i = 0; i < _nb; i++) {
-        var _c = _equipe.creatures[i];
+        var _c = combat_get_creature(_camp, i);
         if (instance_exists(_c) && _c.hp > 0) array_push(_liste, _c);
     }
     if (instance_exists(_dresseur) && _dresseur.hp > 0) array_push(_liste, _dresseur);
     return _liste;
 }
 
-/// @description Choisit les cibles d'une attaque selon sa portée, côté joueur (adversaire de l'IA).
+/// @description Choisit les cibles d'une attaque selon sa portée (adversaire du camp acteur).
 /// @param {struct|Id.Instance} _move Le move choisi (possède .range)
+/// @param {string} _camp_acteur "joueur" ou "ennemi"
+/// @param {string} [_ia_type] Type d'IA (aleatoire, agressive, defensive)
 /// @returns {array<Id.Instance>} Les cibles
-function ai_choisir_cibles(_move) {
-    var _adversaires = ai_cibles_vivantes("joueur");
+function ai_choisir_cibles(_move, _camp_acteur = "ennemi", _ia_type = "aleatoire") {
+    var _adv = (_camp_acteur == "joueur") ? "ennemi" : "joueur";
+    var _adversaires = ai_cibles_vivantes(_adv);
     if (array_length(_adversaires) == 0) return [];
+
+    var _result = [];
 
     switch (_move.range) {
         case "solo":
-            return [ _adversaires[irandom(array_length(_adversaires) - 1)] ];
+            if (_ia_type == "agressive") {
+                var _low = _adversaires[0];
+                for (var _li = 1; _li < array_length(_adversaires); _li++) {
+                    if (_adversaires[_li].hp < _low.hp) _low = _adversaires[_li];
+                }
+                _result = [_low];
+            } else {
+                _result = [_adversaires[irandom(array_length(_adversaires) - 1)]];
+            }
+            break;
+
+        case "ligne":
+            _result = get_acteurs_en_ligne(1, _adv);
+            break;
 
         case "double":
-            if (array_length(_adversaires) <= 2) return _adversaires;
-            var _i1 = irandom(array_length(_adversaires) - 1);
-            var _i2 = _i1;
-            while (_i2 == _i1) _i2 = irandom(array_length(_adversaires) - 1);
-            return [ _adversaires[_i1], _adversaires[_i2] ];
+            if (array_length(_adversaires) <= 2) _result = _adversaires;
+            else {
+                var _i1 = irandom(array_length(_adversaires) - 1);
+                var _i2 = _i1;
+                while (_i2 == _i1) _i2 = irandom(array_length(_adversaires) - 1);
+                _result = [_adversaires[_i1], _adversaires[_i2]];
+            }
+            break;
 
-        // zone / double_colle / ennemies / all : on frappe tout le camp adverse vivant
         default:
-            return _adversaires;
+            _result = _adversaires;
+            break;
     }
+
+    return combat_appliquer_taunt_cibles(_move, _result);
 }
 
-/// @description Fait jouer tout le tour du camp ennemi (remplit actions_ennemi) puis lance la résolution.
-/// @param {Id.Instance} _combat L'instance obj_combat
-/// @returns {undefined}
-function ai_jouer_tour_ennemi(_combat) {
-    _combat.tour_actuel = "ennemi";
+/// @description Choisit une capacité selon le profil d'IA.
+function ai_choisir_move(_acteur, _ia_type = "aleatoire") {
+    var _pool = _acteur.move_pool_act;
+    if (!is_array(_pool) || array_length(_pool) == 0) return noone;
+
+    if (_ia_type == "defensive") {
+        for (var _di = 0; _di < array_length(_pool); _di++) {
+            var _md = _pool[_di];
+            if (instance_exists(_md) && combat_move_is_non_offensif(_md)) return _md;
+        }
+        var _min = _pool[0];
+        var _min_val = infinity;
+        for (var _mi = 0; _mi < array_length(_pool); _mi++) {
+            var _mm = _pool[_mi];
+            if (!instance_exists(_mm)) continue;
+            if (_mm.attaque < _min_val) { _min_val = _mm.attaque; _min = _mm; }
+        }
+        return _min;
+    }
+
+    if (_ia_type == "agressive") {
+        var _best = _pool[0];
+        var _best_val = -1;
+        for (var _ai = 0; _ai < array_length(_pool); _ai++) {
+            var _ma = _pool[_ai];
+            if (!instance_exists(_ma)) continue;
+            var _val = combat_move_is_non_offensif(_ma) ? 0 : _ma.attaque;
+            if (_val > _best_val) { _best_val = _val; _best = _ma; }
+        }
+        return _best;
+    }
+
+    return _pool[irandom(array_length(_pool) - 1)];
+}
+
+/// @description Remplit les actions d'un camp (joueur ou ennemi) selon l'IA.
+/// @param {Id.Instance} _combat Instance obj_combat
+/// @param {string} _camp "joueur" ou "ennemi"
+/// @param {bool} _finir_tour Si true, déclenche la résolution après planification
+function ai_jouer_tour_camp(_combat, _camp, _finir_tour = true) {
+    _combat.tour_actuel = _camp;
     _combat.init_sequence();
-    _combat.actions_ennemi = [];
+
+    if (_camp == "joueur") {
+        _combat.actions_joueur = [];
+    } else {
+        _combat.actions_ennemi = [];
+    }
+
+    var _ia_type = (variable_global_exists("combat_ia_type")) ? global.combat_ia_type : "aleatoire";
+    var _dresseur = (_camp == "joueur") ? _combat.dresseur_joueur : _combat.dresseur_ennemie;
+    var _equipe   = (_camp == "joueur") ? _combat.equipe_joueur : _combat.equipe_ennemi;
 
     var _seq = _combat.sequence;
     for (var s = 0; s < array_length(_seq); s++) {
         var _etape = _seq[s];
-
-        // Détermine l'acteur de cette étape
         var _acteur = noone;
+
         if (string_pos("creature", _etape) > 0) {
             var _idx = get_creature_index(_etape);
-            if (_idx < array_length(_combat.equipe_ennemi.creatures)) {
-                _acteur = _combat.equipe_ennemi.creatures[_idx];
-            }
-        } else {
-            _acteur = _combat.dresseur_ennemie;
+            _acteur = combat_get_creature(_camp, _idx);
+        } else if (instance_exists(_dresseur) && _combat.type_combat != "sauvage") {
+            _acteur = _dresseur;
         }
 
-        // Un acteur KO ou inexistant ne joue pas
-        if (!instance_exists(_acteur) || _acteur.hp <= 0) continue;
+        if (!instance_exists(_acteur) || _acteur.hp <= 0) {
+            if (string_pos("creature", _etape) > 0 && combat_reserve_vivante_disponible(_camp)) {
+                var _out_idx = get_creature_index(_etape);
+                for (var r = _combat.nb_actives; r < array_length(_equipe.creatures); r++) {
+                    if (combat_acteur_est_vivant(_equipe.creatures[r])) {
+                        var _sw = {
+                            acteur      : _acteur,
+                            type_action : "switch",
+                            data        : { out_index: _out_idx, in_index: r }
+                        };
+                        if (_camp == "joueur") array_push(_combat.actions_joueur, _sw);
+                        else array_push(_combat.actions_ennemi, _sw);
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
 
-        // Choisit une attaque disponible au hasard
-        var _pool = _acteur.move_pool_act;
-        if (!is_array(_pool) || array_length(_pool) == 0) continue;
-        var _move = _pool[irandom(array_length(_pool) - 1)];
+        var _move = ai_choisir_move(_acteur, _ia_type);
         if (!instance_exists(_move)) continue;
 
-        var _cibles = ai_choisir_cibles(_move);
+        if (combat_move_is_terrain(_move)) {
+            var _dims = combat_terrain_move_dims(_move);
+            var _case0 = _acteur.case_;
+            var _slot0 = variable_instance_exists(_acteur, "slot_visual") ? _acteur.slot_visual : _acteur.slot;
+            var _adv = ai_cibles_vivantes((_camp == "joueur") ? "ennemi" : "joueur");
+            if (array_length(_adv) > 0) {
+                _case0 = _adv[0].case_;
+                _slot0 = variable_instance_exists(_adv[0], "slot_visual") ? _adv[0].slot_visual : _adv[0].slot;
+            }
+            var _anc = combat_terrain_clamp_anchor(_case0, _slot0, _dims.w, _dims.h);
+            var _act_t = {
+                acteur      : _acteur,
+                type_action : "capacite",
+                data        : { move: _move, cibles: [], terrain_anchor: _anc }
+            };
+            if (_camp == "joueur") array_push(_combat.actions_joueur, _act_t);
+            else array_push(_combat.actions_ennemi, _act_t);
+            continue;
+        }
+
+        var _cibles = ai_choisir_cibles(_move, _camp, _ia_type);
         if (array_length(_cibles) == 0) continue;
 
-        array_push(_combat.actions_ennemi, {
+        var _act = {
             acteur      : _acteur,
             type_action : "capacite",
             data        : { move: _move, cibles: _cibles }
-        });
+        };
+        if (_camp == "joueur") array_push(_combat.actions_joueur, _act);
+        else array_push(_combat.actions_ennemi, _act);
     }
 
-    // Tout est prêt : on déclenche la résolution du tour
-    obj_turnBasedController.tours_fini = true;
+    if (_finir_tour) {
+        obj_turnBasedController.tours_fini = true;
+    }
+}
+
+/// @description Fait jouer tout le tour du camp ennemi puis lance la résolution.
+function ai_jouer_tour_ennemi(_combat) {
+    ai_jouer_tour_camp(_combat, "ennemi", true);
+}
+
+/// @description Ajoute une créature valide à une équipe (ignore ids vides / inconnus).
+function __combat_equipe_ajouter_creature(_eq, _creature_id, _layer) {
+    if (_creature_id == "" || !is_string(_creature_id)) return;
+    data_init();
+    if (!variable_struct_exists(global.data_creatures, _creature_id)) return;
+    var _c = creature_create(_creature_id, 0, 0, _layer);
+    if (instance_exists(_c)) _eq.ajout(_c);
+}
+
+/// @description Résout la liste de créatures joueur : OW si dispo, sinon JSON du combat.
+function __combat_ids_joueur(_def_joueur) {
+    if (variable_global_exists("ow_equipe") && array_length(global.ow_equipe) > 0) {
+        return global.ow_equipe;
+    }
+    if (variable_struct_exists(_def_joueur, "equipe") && is_array(_def_joueur.equipe)) {
+        return _def_joueur.equipe;
+    }
+    return [];
 }
 
 /// @description Construit un combat complet depuis sa définition dans combats.json.
@@ -112,26 +238,50 @@ function combat_construire(_combat_id, _layer = "Instances") {
     }
     var _def = global.data_combats[$ _combat_id];
 
-    // Camp joueur
+    // Camp joueur — équipe overworld si dispo, sinon equipe JSON
     var _eq_j = instance_create_layer(0, 0, _layer, obj_equipe);
-    var _ids_j = _def.joueur.equipe;
+    var _ids_j = __combat_ids_joueur(_def.joueur);
     for (var i = 0; i < array_length(_ids_j); i++) {
-        _eq_j.ajout(creature_create(_ids_j[i], 0, 0, _layer));
+        __combat_equipe_ajouter_creature(_eq_j, _ids_j[i], _layer);
     }
-    var _dr_j = dresseur_create(_def.joueur.dresseur, 200, 0, _layer);
+    var _dr_j = noone;
+    var _did_j = (variable_global_exists("ow_dresseur") && string(global.ow_dresseur) != "")
+        ? global.ow_dresseur
+        : ((variable_struct_exists(_def.joueur, "dresseur")) ? string(_def.joueur.dresseur) : "");
+    if (_did_j != "") {
+        _dr_j = dresseur_create(_did_j, 200, 0, _layer);
+    }
+    if (!instance_exists(_dr_j)) {
+        _dr_j = dresseur_create("dresseur_test", 200, 0, _layer);
+    }
 
     // Camp ennemi
     var _eq_e = instance_create_layer(0, 0, _layer, obj_equipe);
     var _dr_e = noone;
     if (_def.type == "dresseur") {
-        var _ids_e = _def.ennemi.equipe;
+        var _ids_e = (variable_struct_exists(_def.ennemi, "equipe") && is_array(_def.ennemi.equipe))
+            ? _def.ennemi.equipe : [];
         for (var j = 0; j < array_length(_ids_e); j++) {
-            _eq_e.ajout(creature_create(_ids_e[j], 0, 0, _layer));
+            __combat_equipe_ajouter_creature(_eq_e, _ids_e[j], _layer);
         }
-        _dr_e = dresseur_create(_def.ennemi.dresseur, 600, 0, _layer);
+        if (variable_struct_exists(_def.ennemi, "dresseur") && string(_def.ennemi.dresseur) != "") {
+            _dr_e = dresseur_create(_def.ennemi.dresseur, 600, 0, _layer);
+        }
     } else {
-        // Combat sauvage : la créature seule au centre du camp ennemi
-        _dr_e = creature_create(_def.ennemi.creature, 600, 0, _layer);
+        // Combat sauvage : créature seule (slot central ennemi, capturable)
+        var _wild = (variable_struct_exists(_def.ennemi, "creature")) ? string(_def.ennemi.creature) : "";
+        if (_wild != "") {
+            _dr_e = creature_create(_wild, 600, 0, _layer);
+        }
+    }
+
+    if (!instance_exists(_dr_e) && array_length(_eq_e.creatures) == 0) {
+        show_debug_message("[COMBAT] Camp ennemi vide pour : " + string(_combat_id));
+        return undefined;
+    }
+    if (!instance_exists(_dr_j) && array_length(_eq_j.creatures) == 0) {
+        show_debug_message("[COMBAT] Camp joueur vide pour : " + string(_combat_id));
+        return undefined;
     }
 
     return {
@@ -160,8 +310,8 @@ function combat_tenter_capture(_acteur) {
 
     if (random(1) < _chance) {
         // Succès : la créature rejoint la collection persistante (PC)
-        if (instance_exists(obj_pc) && variable_instance_exists(_cible, "data_id")) {
-            array_push(obj_pc.creatures, _cible.data_id);
+        if (variable_instance_exists(_cible, "data_id")) {
+            ow_capturer_creature(_cible.data_id);
         }
         _ctrl.combat_resultat = "capture";
         _ctrl.actions_queue = []; // le combat s'arrête immédiatement
@@ -199,20 +349,22 @@ function __combat_remplacer_ko_equipe(_equipe, _cases) {
     var _nb_actives = obj_combat.nb_actives;
     var _total = array_length(_equipe.creatures);
     var _is_ennemi = (_equipe == obj_combat.equipe_ennemi);
+    var _is_joueur = (_equipe == obj_combat.equipe_joueur);
 
     for (var i = 0; i < min(_nb_actives, _total); i++) {
         var _active = _equipe.creatures[i];
         if (instance_exists(_active) && _active.hp > 0) continue;
 
-        // Cherche une réserviste vivante
+        // Joueur : choix manuel au prochain tour de planification (pas d'auto-switch)
+        if (_is_joueur) continue;
+
+        // IA : remplace automatiquement par une réserviste vivante
         for (var r = _nb_actives; r < _total; r++) {
             var _reserve = _equipe.creatures[r];
             if (instance_exists(_reserve) && _reserve.hp > 0) {
-                // Swap dans le tableau d'équipe
                 _equipe.creatures[i] = _reserve;
                 _equipe.creatures[r] = _active;
 
-                // La nouvelle créature prend la case/slot de l'ancienne
                 _reserve.case_       = _cases[i];
                 _reserve.slot_visual = (i == 0) ? 0 : 2;
                 _reserve.x_offset    = 0;

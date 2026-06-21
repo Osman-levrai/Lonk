@@ -4,62 +4,109 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lonk Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+<div class="bg-glow"></div>
+
 <header>
-  <h1>Lonk <em>Engine</em></h1>
-  <button id="btn-open">Ouvrir le projet…</button>
-  <span id="statut">Ouvre la racine du projet GameMaker (dossier avec test.yyp)</span>
+  <div class="brand">
+    <div class="brand-mark">L</div>
+    <div>
+      <h1>Lonk <span>Engine</span></h1>
+      <small id="project-name">Aucun projet ouvert</small>
+    </div>
+  </div>
+
+  <div class="toolbar" id="edit-toolbar">
+    <button type="button" class="ghost" id="btn-undo" title="Annuler (Ctrl+Z)" disabled>↶</button>
+    <button type="button" class="ghost" id="btn-redo" title="Rétablir (Ctrl+Shift+Z)" disabled>↷</button>
+    <div class="toolbar-sep"></div>
+    <button type="button" class="primary" id="btn-save" disabled>💾 Sauvegarder</button>
+    <span id="dirty-pill" class="pill hidden">● Non sauvegardé</span>
+  </div>
+
+  <div class="header-right">
+    <button type="button" class="ghost" id="btn-open">Ouvrir projet…</button>
+    <span id="statut">Sélectionne le dossier racine GameMaker</span>
+  </div>
 </header>
 
 <div id="welcome">
-  <div class="welcome-box">
-    <h2>Éditeur de contenu Lonk</h2>
-    <p>Liberté GameMaker + accessibilité totale. Toutes les propriétés de chaque entité, modifiables visuellement avec aperçu live.</p>
-    <button id="btn-open2">Ouvrir le projet GameMaker</button>
-    <div class="features">
-      <div class="feat"><b>🗺 Room editor</b>Liste d'instances, drag & drop, flèches pour nudge, zones visibles, aperçu sprite.</div>
-      <div class="feat"><b>📋 Inspecteur complet</b>Tous les champs de chaque type — mob, dresseur, PNJ, zone, créature, combat…</div>
-      <div class="feat"><b>💾 Auto-save</b>Écriture directe dans datafiles/data — relance le jeu pour tester.</div>
-      <div class="feat"><b>🎨 Assets</b>Autocomplétion + thumbnails des sprites du projet.</div>
+  <div class="welcome-hero">
+    <div class="welcome-glow"></div>
+    <h2>L'éditeur de contenu<br>pour <em>Lonk</em></h2>
+    <p>Liberté GameMaker, accessibilité totale. Rooms, créatures, dialogues profonds, combats — tout modifiable visuellement avec aperçu live.</p>
+    <button type="button" class="primary lg" id="btn-open2">Ouvrir le projet GameMaker</button>
+    <div id="secure-help" class="secure-help hidden">
+      <strong>⚠ L'engine ne peut pas ouvrir de projet en double-clic (file://)</strong>
+      <p>Lance dans le terminal (depuis le dossier <code>tools/</code>) :</p>
+      <pre id="serve-cmd">./start_engine.sh</pre>
+      <p>Ou manuellement, puis ouvre l'URL dans <b>Chrome</b> ou <b>Edge</b> :</p>
+      <pre>python3 -m http.server 8765</pre>
+      <p>Puis va sur : <a id="serve-url" href="#" target="_blank">http://localhost:8765/tools/lonk_engine/index.html</a></p>
+      <p class="hint-sm">Au clic « Ouvrir projet », choisis le dossier racine Lonk (celui qui contient <code>test.yyp</code> et <code>datafiles/</code>).</p>
+    </div>
+    <div class="feature-grid">
+      <article><b>🗺 Room Studio</b><span>Instances, drag, snap grille, undo, zoom</span></article>
+      <article><b>💬 Dialogue Studio</b><span>Casting, tags, overrides, aperçu scène</span></article>
+      <article><b>⚔ Données combat</b><span>Créatures, moves, talents, équipes</span></article>
+      <article><b>💾 Écriture directe</b><span>JSON → datafiles/data, relance le jeu</span></article>
     </div>
   </div>
 </div>
 
 <div id="shell" class="hidden">
   <nav id="nav"></nav>
+
   <div id="main">
     <!-- ROOM EDITOR -->
     <div id="view-rooms" class="room-layout hidden">
       <aside id="room-sidebar">
         <div class="sidebar-head">Rooms</div>
         <div id="room-list"></div>
-        <div class="sidebar-head">Instances</div>
+        <div class="sidebar-head">Instances <span id="inst-count" class="badge">0</span></div>
         <div id="instance-list"></div>
         <div id="room-tools">
+          <div class="tool-label">Outil de placement</div>
           <div class="tool-row">
-            <button class="tool-btn on" data-tool="select" title="Sélectionner / déplacer">✥</button>
-            <button class="tool-btn" data-tool="spawn" title="Spawn joueur">◎</button>
+            <button type="button" class="tool-btn on" data-tool="select" title="Sélectionner">✥ Select</button>
+            <button type="button" class="tool-btn" data-tool="spawn" title="Spawn joueur">◎ Spawn</button>
           </div>
           <div class="tool-row">
-            <button class="tool-btn" data-tool="mob" title="Mob capturable">Mob</button>
-            <button class="tool-btn" data-tool="dresseur" title="Dresseur">Dr</button>
+            <button type="button" class="tool-btn" data-tool="decor" title="Sprite décor/collision">🖼 Sprite</button>
+            <button type="button" class="tool-btn" data-tool="mob">Mob</button>
           </div>
           <div class="tool-row">
-            <button class="tool-btn" data-tool="pnj_dem" title="PNJ demande">PNJ ?</button>
-            <button class="tool-btn" data-tool="pnj_for" title="PNJ force">PNJ !!</button>
+            <button type="button" class="tool-btn" data-tool="dresseur">Dresseur</button>
           </div>
-          <button class="sec mini" id="btn-new-room" style="width:100%;margin-top:6px">+ Nouvelle zone</button>
-          <button class="danger mini" id="btn-del-inst" style="width:100%;margin-top:4px">Supprimer sélection</button>
+          <div class="tool-row">
+            <button type="button" class="tool-btn" data-tool="pnj_dem">PNJ ?</button>
+            <button type="button" class="tool-btn" data-tool="pnj_for">PNJ !!</button>
+          </div>
+          <button type="button" class="sec block" id="btn-dup-inst">⧉ Dupliquer (Ctrl+D)</button>
+          <button type="button" class="sec block" id="btn-new-room">+ Nouvelle zone</button>
+          <button type="button" class="danger block" id="btn-del-inst">Supprimer sélection</button>
         </div>
       </aside>
 
       <div id="canvas-wrap">
         <div id="canvas-bar">
           <strong id="room-title">—</strong>
-          <label><input type="checkbox" id="sim-toggle" checked> Zones d'approche</label>
-          <span class="hint-bar">Clic = select · Glisser = move · Flèches = nudge · Suppr = delete · Molette = zoom</span>
+          <span id="cursor-pos" class="coord">—</span>
+          <label class="chk"><input type="checkbox" id="sim-toggle" checked> Zones</label>
+          <label class="chk"><input type="checkbox" id="snap-toggle" checked> Snap 32px</label>
+          <div class="zoom-grp">
+            <button type="button" class="ghost mini" id="zoom-out">−</button>
+            <span id="zoom-label">55%</span>
+            <button type="button" class="ghost mini" id="zoom-in">+</button>
+            <button type="button" class="ghost mini" id="zoom-reset">100%</button>
+          </div>
+          <span class="hint-bar">Depth auto (-bbox_bottom) · Clic · Glisser · Suppr · Molette</span>
         </div>
         <div id="canvas-scroll"><canvas id="room-canvas"></canvas></div>
       </div>
@@ -67,7 +114,7 @@
       <aside id="inspector-panel"></aside>
 
       <aside id="asset-browser">
-        <h4>Bibliothèque sprites</h4>
+        <h4>Sprites</h4>
         <input id="asset-search" placeholder="Filtrer…">
         <div id="asset-grid"></div>
       </aside>
@@ -81,7 +128,11 @@
   </div>
 </div>
 
+<div id="toast-stack"></div>
+
 <script src="assets.js"></script>
+<script src="history.js"></script>
+<script src="dialogue-editor.js"></script>
 <script src="inspector.js"></script>
 <script src="room-editor.js"></script>
 <script src="core.js"></script>

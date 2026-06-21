@@ -1,6 +1,7 @@
 event_inherited();
 pause_le_jeu  = false;
-creature_index = 0; // index de la créature concernée
+nav_axes      = "vertical";
+creature_index = 0;
 
 actif = false;
 desactiver_boutons();
@@ -17,8 +18,10 @@ function ouvrir(_creature_index) {
     boutons = [];
     index   = 0;
 
-    gui_x = display_get_gui_width()  / 2;
-    gui_y = display_get_gui_height() / 2;
+    gui_x = (12 + display_get_gui_width() / 2 - 8) * 0.5;
+    gui_y = 120;
+    var pas_btn = 52;
+    var _bi = 0;
 
     var etape = obj_combat.sequence[obj_combat.sequence_index];
     var est_dresseur = (etape == "dresseur");
@@ -42,10 +45,11 @@ function ouvrir(_creature_index) {
         b_switch.sprite_hover    = spr_rpg_proto_menu_hover;
         b_switch.sprite_selected = spr_rpg_proto_menu_clicked;
         b_switch.texte    = { fr: "Switch", eng: "Switch", jap: "交代" };
-        b_switch.x_offset = -100;
-        b_switch.y_offset = 0;
+        b_switch.x_offset = 0;
+        b_switch.y_offset = _bi * pas_btn;
         b_switch.action_role = "switch";
         array_push(boutons, b_switch);
+        _bi++;
     }
 
     var b_resume = instance_create_layer(0, 0, "Instances", bouton_parent);
@@ -54,10 +58,11 @@ function ouvrir(_creature_index) {
     b_resume.sprite_hover    = spr_rpg_proto_menu_hover;
     b_resume.sprite_selected = spr_rpg_proto_menu_clicked;
     b_resume.texte    = { fr: "Résumé", eng: "Summary", jap: "まとめ" };
-    b_resume.x_offset = (array_length(boutons) > 0) ? 100 : 0;
-    b_resume.y_offset = 0;
+    b_resume.x_offset = 0;
+    b_resume.y_offset = _bi * pas_btn;
     b_resume.action_role = "resume";
     array_push(boutons, b_resume);
+    _bi++;
 
     var b_retour = instance_create_layer(0, 0, "Instances", bouton_parent);
     b_retour.sprite_index    = spr_rpg_proto_menu;
@@ -66,9 +71,9 @@ function ouvrir(_creature_index) {
     b_retour.sprite_selected = spr_rpg_proto_menu_clicked;
     b_retour.texte    = { fr: "< Retour", eng: "< Back", jap: "もどる" };
     b_retour.x_offset = 0;
-    b_retour.y_offset = 80;
+    b_retour.y_offset = _bi * pas_btn;
     b_retour.action_role = "back";
     array_push(boutons, b_retour);
 
-    activer();
+    activer_sous_menu();
 }

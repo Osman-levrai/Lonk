@@ -1,11 +1,32 @@
 {
   "rencontre_hades": {
-    "nom": { "fr": "Rencontre avec Hadès", "eng": "Encounter with Hades", "jap": "" },
+    "nom": {
+      "fr": "Rencontre avec Hadès",
+      "eng": "Encounter with Hades",
+      "jap": ""
+    },
     "etapes": [
-      { "action": "dialogue", "id": "intro_hades" },
-      { "action": "combat", "id": "test_dresseur" },
-      { "action": "dialogue", "id": "victoire_hades" },
-      { "action": "message", "texte": { "fr": "Hadès retourne aux Enfers...", "eng": "Hades returns to the Underworld...", "jap": "" }, "duree": 120 }
+      {
+        "action": "dialogue",
+        "id": "intro_hades"
+      },
+      {
+        "action": "combat",
+        "id": "test_dresseur"
+      },
+      {
+        "action": "dialogue",
+        "id": "victoire hades"
+      },
+      {
+        "action": "message",
+        "texte": {
+          "fr": "Hadès retourne aux Enfers...",
+          "eng": "Hades returns to the Underworld...",
+          "jap": ""
+        },
+        "duree": 120
+      }
     ]
   }
 }

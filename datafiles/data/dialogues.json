@@ -11,6 +11,37 @@
       { "id": 0, "texte": { "fr": "Voyons si tes créatures valent mieux que ton courage.", "eng": "Let's see if your creatures are worth more than your courage.", "jap": "" } }
     ]
   },
+  "voyou_demande": {
+    "should_pause": true,
+    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "casting": [],
+    "lignes": [
+      { "id": 0, "texte": { "fr": "Hé toi ! On se bat ?", "eng": "Hey you! Wanna fight?", "jap": "" } }
+    ],
+    "fin": {
+      "choix": [
+        { "label": { "fr": "Oui !", "eng": "Yes!", "jap": "" }, "action": "combat" },
+        { "label": { "fr": "Non merci", "eng": "No thanks", "jap": "" }, "action": "rien" }
+      ]
+    }
+  },
+  "voyou_force": {
+    "should_pause": true,
+    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "casting": [],
+    "lignes": [
+      { "id": 0, "texte": { "fr": "Tu ne passeras pas !", "eng": "You shall not pass!", "jap": "" } }
+    ],
+    "fin": { "action": "combat_force" }
+  },
+  "voyou_victoire": {
+    "should_pause": true,
+    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "casting": [],
+    "lignes": [
+      { "id": 0, "texte": { "fr": "OK OK, tu es fort...", "eng": "Alright, you're strong...", "jap": "" } }
+    ]
+  },
   "victoire_hades": {
     "should_pause": true,
     "is_cinematic": false,

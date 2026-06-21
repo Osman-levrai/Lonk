@@ -47,5 +47,5 @@ function ouvrir(_creature) {
     b_retour.y_offset        = (nb_moves - nb_moves / 2) * 55 + 50;
 
     array_push(boutons, b_retour);
-    activer();
+    activer_sous_menu();
 }

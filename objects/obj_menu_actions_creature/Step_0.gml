@@ -21,7 +21,7 @@ if (actif && timer_reset <= 0) {
             menu_resume.ouvrir(creatures[creature_index]);
         }
         else if (role == "back") {
-            quitter();
+            retour_arriere();
         }
     }
 }

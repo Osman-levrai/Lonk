@@ -1,5 +1,6 @@
 event_inherited();
 pause_le_jeu = false;
+nav_axes     = "vertical";
 
 // Garde en mémoire la créature sur laquelle on a cliqué
 // pour savoir laquelle ouvrir dans le sous-menu et le résumé
@@ -19,10 +20,17 @@ function refresh_boutons() {
     boutons = [];
     index   = 0;
 
-    gui_x = display_get_gui_width()  / 2;
-    gui_y = display_get_gui_height() / 2;
+    var gw = display_get_gui_width();
+    var gh = display_get_gui_height();
+    var col_cx = (12 + gw / 2 - 8) * 0.5;
+    var y_debut = 100;
+    var pas_btn = 56;
 
-    var equipe = obj_combat.equipe_joueur;
+    gui_x = col_cx;
+    gui_y = y_debut;
+
+    var _camp  = obj_combat.tour_actuel;
+    var equipe = (_camp == "joueur") ? obj_combat.equipe_joueur : obj_combat.equipe_ennemi;
     var nb     = array_length(equipe.creatures);
     var nb_actives = obj_combat.nb_actives;
 
@@ -40,7 +48,7 @@ function refresh_boutons() {
 
         // Vérifier si elle est déjà prévue pour un switch (scheduled)
         var is_scheduled = false;
-        var actions = obj_combat.actions_joueur;
+        var actions = (_camp == "joueur") ? obj_combat.actions_joueur : obj_combat.actions_ennemi;
         for (var j = 0; j < array_length(actions); j++) {
             if (actions[j].type_action == "switch" && actions[j].data.in_index == i) {
                 is_scheduled = true;
@@ -48,20 +56,17 @@ function refresh_boutons() {
             }
         }
 
-        // Positionnement intelligent selon la section
+        // Positionnement selon la section (liste verticale dans le panneau gauche)
         if (i < nb_actives) {
-            // Dans la section "SUR LE TERRAIN"
-            b.y_offset = -120 + (i * 60);
+            b.y_offset = i * pas_btn;
             b.image_blend = c_ltgray;
         } else if (is_scheduled) {
-            // Réservée pour un autre switch ce tour
-            b.y_offset = -120 + (nb_actives * 60) + 60 + ((i - nb_actives) * 60);
-            b.image_blend = c_red; // Elle devient rouge/indisponible
+            b.y_offset = (nb_actives * pas_btn) + pas_btn + ((i - nb_actives) * pas_btn);
+            b.image_blend = c_red;
             b.image_alpha = 0.5;
             b.texte = string(b.texte) + " (Prévu)";
         } else {
-            // Dans la section "EN RÉSERVE"
-            b.y_offset = -120 + (nb_actives * 60) + 60 + ((i - nb_actives) * 60);
+            b.y_offset = (nb_actives * pas_btn) + pas_btn + ((i - nb_actives) * pas_btn);
             b.image_blend = c_white;
         }
 
@@ -75,10 +80,60 @@ function refresh_boutons() {
     b_retour.sprite_hover    = spr_rpg_proto_menu_hover;
     b_retour.texte    = { fr: "< Retour", eng: "< Back", jap: "もどる" };
     b_retour.x_offset = 0;
-    b_retour.y_offset = 220;
+    b_retour.y_offset = (nb_actives * pas_btn) + pas_btn + ((nb - nb_actives) * pas_btn) + pas_btn;
     b_retour.is_back  = true; // Pour le Step
 
     array_push(boutons, b_retour);
 
-    activer();
+    reset_boutons_sprites();
+    activer_sous_menu();
+}
+
+/// @description Switch forcé : créature active KO, choisir une réserviste vivante.
+function refresh_switch_ko(_slot_ko) {
+    for (var i = 0; i < array_length(boutons); i++) {
+        instance_destroy(boutons[i]);
+    }
+    boutons = [];
+    index   = 0;
+
+    var gw = display_get_gui_width();
+    var col_cx = (12 + gw / 2 - 8) * 0.5;
+    gui_x = col_cx;
+    gui_y = 140;
+
+    var _camp  = obj_combat.tour_actuel;
+    var equipe = (_camp == "joueur") ? obj_combat.equipe_joueur : obj_combat.equipe_ennemi;
+    var nb_actives = obj_combat.nb_actives;
+    var pas_btn = 56;
+    var _bi = 0;
+
+    for (var i = nb_actives; i < array_length(equipe.creatures); i++) {
+        var creature = equipe.creatures[i];
+        if (!combat_acteur_est_vivant(creature)) continue;
+
+        var b = instance_create_layer(0, 0, "Instances", bouton_parent);
+        b.sprite_index    = spr_rpg_proto_menu;
+        b.sprite_initial  = spr_rpg_proto_menu;
+        b.sprite_hover    = spr_rpg_proto_menu_hover;
+        b.sprite_selected = spr_rpg_proto_menu_clicked;
+        b.texte           = creature.name;
+        b.x_offset        = 0;
+        b.y_offset        = _bi * pas_btn;
+        b.creature_index  = i;
+        b.switch_ko_slot  = _slot_ko;
+        array_push(boutons, b);
+        _bi++;
+    }
+
+    reset_boutons_sprites();
+    depth = -10000;
+    actif   = true;
+    visible = true;
+    image_alpha = 1;
+    timer_reset = 0;
+    action_validee = false;
+    initier = true;
+    navigation_souris = false;
+    input_attente_relachement = InputCheck(INPUT_VERB.ACCEPT);
 }

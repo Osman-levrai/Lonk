@@ -8,13 +8,14 @@ if (actif && timer_reset <= 0) {
 
         // Dernier bouton = retour
         if (index == array_length(possibles)) {
-            desactiver_boutons();
-            obj_combat.activer();
+            retour_arriere();
         } else {
             // Case choisie → stocke l'intention de déplacement
             var case_cible = possibles[index];
-            desactiver_boutons();
-            obj_combat.confirmer_action("deplacement", case_cible);
+            obj_combat.confirmer_action("deplacement", case_cible, false, id);
+            if (!combat_avertissement_ouvert()) {
+                desactiver_boutons();
+            }
         }
     }
 }

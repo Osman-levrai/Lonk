@@ -4,9 +4,24 @@ data_init();
 // Configuration choisie depuis le menu Home (avec valeurs par défaut)
 if (!variable_global_exists("combat_id"))  global.combat_id  = "test_dresseur";
 if (!variable_global_exists("combat_pvp")) global.combat_pvp = false;
+if (!variable_global_exists("combat_ia_joueur")) global.combat_ia_joueur = false;
+if (!variable_global_exists("combat_ia_ennemi")) global.combat_ia_ennemi = true;
+if (!variable_global_exists("combat_ia_type"))   global.combat_ia_type   = "aleatoire";
+if (!variable_global_exists("combat_camp_humain")) global.combat_camp_humain = "joueur";
 
-// --- Construction du combat depuis combats.json ---
-var _setup = combat_construire(global.combat_id);
+// --- Construction du combat ---
+var _setup;
+if (variable_global_exists("combat_libre_active") && global.combat_libre_active) {
+    _setup = combat_construire_libre();
+    global.combat_libre_active = false;
+} else {
+    _setup = combat_construire(global.combat_id);
+}
+if (_setup == undefined) {
+    show_debug_message("[COMBAT] Impossible de construire : " + string(global.combat_id));
+    room_restart();
+    exit;
+}
 equipe_joueur    = _setup.equipe_joueur;
 equipe_ennemi    = _setup.equipe_ennemi;
 dresseur_joueur  = _setup.dresseur_joueur;
@@ -20,22 +35,31 @@ combat.dresseur_joueur = dresseur_joueur
 combat.dresseur_ennemie = dresseur_ennemie
 combat.equipe_ennemi = equipe_ennemi;
 
-// --- Initialisation visuelle ---
+combat.combat_sync_nb_actives();
+combat.init_sequence();
+
+// Les acteurs TB sont dessinés en GUI — masqués dans la room
+combat_prepare_acteurs_tb(_setup);
+combat_sync_acteurs_terrain();
+
+// --- Initialisation visuelle (flip sprites pour le terrain GUI) ---
 var i;
 for (i = 0; i < array_length(equipe_joueur.creatures); i++) {
     var c = equipe_joueur.creatures[i];
-    c.visible = false; 
-    c.image_xscale = abs(c.image_xscale); // Garde l'échelle (ex: 2)
+    if (!instance_exists(c)) continue;
+    c.image_xscale = abs(c.image_xscale);
 }
 for (i = 0; i < array_length(equipe_ennemi.creatures); i++) {
     var c = equipe_ennemi.creatures[i];
-    c.visible = false;
-    c.image_xscale = -abs(c.image_xscale); // Miroir tout en gardant l'échelle
+    if (!instance_exists(c)) continue;
+    c.image_xscale = -abs(c.image_xscale);
 }
-
-dresseur_joueur.visible = false;
-dresseur_ennemie.visible = false;
-dresseur_ennemie.image_xscale = -abs(dresseur_ennemie.image_xscale);
+if (instance_exists(dresseur_joueur)) {
+    dresseur_joueur.image_xscale = abs(dresseur_joueur.image_xscale);
+}
+if (instance_exists(dresseur_ennemie)) {
+    dresseur_ennemie.image_xscale = -abs(dresseur_ennemie.image_xscale);
+}
 
 timer_enable = 240 // timer temps réel
 timer = 0
@@ -51,8 +75,56 @@ etat_combat = "PLANNING"; // "PLANNING", "RESOLVING", "ANIMATING", "FIN"
 current_action = noone;
 current_text = "";
 timer_resolution = 0;
+anim_attack_frame = 0;
+anim_hit_applied  = false;
+anim_hit_frame    = 2;
+anim_attack_sprite = -1;
+dash_vis_acteur = noone;
+dash_frame = 0;
+dash_frame_accum = 0;
+dash_anim_speed = 1;
+move_timer_initial = 0;
+
+// --- Caméra virtuelle GUI ---
+var _gw0 = display_get_gui_width();
+var _gh0 = display_get_gui_height();
+cam_x = _gw0 * 0.5;
+cam_y = _gh0 * 0.5;
+cam_zoom = 1;
+cam_tx = cam_x;
+cam_ty = cam_y;
+cam_tz = 1;
+cam_shake = 0;
+
+// --- VFX action (sprite fond + config courante) ---
+vfx_acteur = noone;
+vfx_cibles = [];
+vfx_cfg = {};
+vfx_bg_active = false;
+vfx_bg_sprite = -1;
+vfx_bg_frame = 0;
+vfx_bg_alpha = 0.5;
+vfx_bg_scale = 2.4;
+vfx_bg_anchor = "acteur";
+vfx_bg_ox = 0;
+vfx_bg_oy = -30;
+vfx_cam_zoom = 1.32;
+vfx_cam_zoom_impact = 1.52;
+vfx_move_ref = undefined;
+anim_speed_mult = 1;
+anim_frame_accum = 0;
+
+atk_vis_acteur = noone;
+atk_vis_sprite = -1;
+atk_vis_subimg = 0;
 
 // Résultat de combat : "" tant que le combat est en cours, puis "victoire" / "defaite"
 combat_resultat = "";
 
-combat.activer();
+combat_debug_init();
+
+combat_triggers_reset();
+
+roi_des_dieux_derniere_cible = noone;
+
+combat_demarrer_planification(combat);

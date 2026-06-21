@@ -1,10 +1,14 @@
 // obj_dresseur_ow — dresseur ennemi dans l'overworld (défini dans zones.json)
 // Approcher + ACCEPTER → lance sa cinématique (si définie) ou directement son combat TB.
 
+sound_typing   = snd_speach_text_test;
+
 ow_id          = "";   // identifiant unique dans la zone (mémoire de victoire)
 dresseur_id    = "";   // id dans dresseurs.json (nom, sprite)
 combat_id      = "";   // id dans combats.json
-cinematique_id = "";   // id dans cinematiques.json (optionnel)
+cinematique_id    = "";   // id dans cinematiques.json (optionnel)
+dialogue_avant    = "";
+dialogue_victoire = "";
 
 nom = { fr: "", eng: "", jap: "" };
 vaincu = false;
@@ -26,4 +30,10 @@ configurer = function() {
     }
     vaincu = ow_est_vaincu(ow_id);
     if (vaincu) { image_alpha = 0.5; image_blend = c_gray; }
+    depth = -bbox_bottom;
+};
+
+lancer_combat = function() {
+    global.combat_source_dresseur = ow_id;
+    if (combat_id != "") overworld_lancer_combat_tb(combat_id);
 };

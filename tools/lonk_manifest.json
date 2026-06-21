@@ -106,7 +106,9 @@
     "spr_viseur"
   ],
   "sounds": [
-    "snd_speach_text_test"
+    "snd_ambiant_test1",
+    "snd_speach_text_test",
+    "Sound2"
   ],
   "rooms": [
     "Debug_choix",
@@ -169,6 +171,23 @@
     "ON_DEATH",
     "ON_DEATH_FRIEND",
     "ON_DEATH_FRIEND_AND_PRESENT",
-    "ON_STAT_QUERY"
+    "ON_STAT_QUERY",
+    "HAS_STATUT",
+    "GET_STATUT",
+    "IN_TERRAIN",
+    "ENTER_TERRAIN",
+    "LEAVE_TERRAIN"
+  ],
+  "move_effect_ids": [
+    "resurrection_enfer",
+    "brulure_infernale",
+    "zeus_foudre_vive",
+    "zeus_jugement",
+    "zeus_ambroisie",
+    "trident_poseidon",
+    "redirection_poseidon",
+    "combo_heroique",
+    "inversement_heroique",
+    "reprise_de_volee"
   ]
 }

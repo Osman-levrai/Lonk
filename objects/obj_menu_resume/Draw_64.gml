@@ -1,9 +1,7 @@
-event_inherited()
-// ===============================
-// Draw GUI Event — obj_menu_resume
-// ===============================
 if (!actif) exit;
 if (creature_ref == noone) exit;
+
+dessiner_fond_sous_menu();
 
 var c = creature_ref;
 

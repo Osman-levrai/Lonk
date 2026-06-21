@@ -37,6 +37,7 @@ function data_load_json(_path) {
 function data_init() {
     if (variable_global_exists("data_moves")) return;
     global.data_moves     = data_load_json("data/moves.json");
+    global.data_status    = data_load_json("data/status.json");
     global.data_creatures = data_load_json("data/creatures.json");
     global.data_dresseurs = data_load_json("data/dresseurs.json");
     global.data_talents   = data_load_json("data/talents.json");
@@ -44,6 +45,10 @@ function data_init() {
     global.data_zones        = data_load_json("data/zones.json");
     global.data_dialogues    = data_load_json("data/dialogues.json");
     global.data_cinematiques = data_load_json("data/cinematiques.json");
+    global.data_terrain      = data_load_json("data/terrain.json");
+    global.data_types        = data_load_json("data/types.json");
+    if (!variable_global_exists("ow_equipe")) global.ow_equipe = [];
+    if (!variable_global_exists("ow_dresseur")) global.ow_dresseur = "dresseur_test";
 }
 
 /// @description Convertit un nom de type JSON (ex: "OCEAN") vers l'enum TYPE.
@@ -72,14 +77,30 @@ function data_type_from_string(_str) {
     return TYPE.NOTHING;
 }
 
+/// @description Lit un tableau de types depuis le JSON (types[] ou type legacy).
+function data_types_from_json(_data) {
+    var _arr = [];
+    if (variable_struct_exists(_data, "types") && is_array(_data.types)) {
+        for (var i = 0; i < array_length(_data.types); i++) {
+            array_push(_arr, data_type_from_string(_data.types[i]));
+        }
+    } else if (variable_struct_exists(_data, "type")) {
+        array_push(_arr, data_type_from_string(_data.type));
+    }
+    if (array_length(_arr) == 0) array_push(_arr, TYPE.NOTHING);
+    return _arr;
+}
+
 /// @description Convertit une catégorie JSON (ex: "PHYSIQUE") vers l'enum TYPE_MOOV.
 /// @param {string} _str Nom de la catégorie en majuscules
 /// @returns {real} Valeur de l'enum TYPE_MOOV (TYPE_MOOV.NOTHING si inconnue)
 function data_categorie_from_string(_str) {
     switch (_str) {
-        case "PHYSIQUE": return TYPE_MOOV.PHYSIQUE;
-        case "SPECIAL":  return TYPE_MOOV.SPECIAL;
-        case "STATS":    return TYPE_MOOV.STATS;
+        case "PHYSIQUE":     return TYPE_MOOV.PHYSIQUE;
+        case "SPECIAL":      return TYPE_MOOV.SPECIAL;
+        case "NON_OFFENSIF": return TYPE_MOOV.NON_OFFENSIF;
+        case "STATS":        return TYPE_MOOV.NON_OFFENSIF;
+        case "TERRAIN":      return TYPE_MOOV.TERRAIN;
     }
     show_debug_message("[DATA] Catégorie inconnue : " + string(_str));
     return TYPE_MOOV.NOTHING;
@@ -117,7 +138,72 @@ function move_create(_move_id, _layer = "Instances") {
     _move.priorite    = _data.priorite;
     _move.range       = _data.range;
     if (variable_struct_exists(_data, "radius"))    _move.radius    = _data.radius;
-    if (variable_struct_exists(_data, "effect_id")) _move.effect_id = _data.effect_id;
+    if (variable_struct_exists(_data, "effect_id") && _data.effect_id != "") {
+        _move.effect_id = _data.effect_id;
+    }
+
+    _move.effets_stats        = [];
+    _move.effets_statuts      = [];
+    _move.effets_self_stats   = [];
+    _move.effets_self_statuts = [];
+    _move.effets_triggers     = [];
+    if (variable_struct_exists(_data, "effets_stats") && is_array(_data.effets_stats)) {
+        for (var _si = 0; _si < array_length(_data.effets_stats); _si++) {
+            array_push(_move.effets_stats, _data.effets_stats[_si]);
+        }
+    }
+    if (variable_struct_exists(_data, "effets_statuts") && is_array(_data.effets_statuts)) {
+        for (var _ti = 0; _ti < array_length(_data.effets_statuts); _ti++) {
+            array_push(_move.effets_statuts, _data.effets_statuts[_ti]);
+        }
+    }
+    if (variable_struct_exists(_data, "effets_self_stats") && is_array(_data.effets_self_stats)) {
+        for (var _ssi = 0; _ssi < array_length(_data.effets_self_stats); _ssi++) {
+            array_push(_move.effets_self_stats, _data.effets_self_stats[_ssi]);
+        }
+    }
+    if (variable_struct_exists(_data, "effets_self_statuts") && is_array(_data.effets_self_statuts)) {
+        for (var _sti = 0; _sti < array_length(_data.effets_self_statuts); _sti++) {
+            array_push(_move.effets_self_statuts, _data.effets_self_statuts[_sti]);
+        }
+    }
+    if (variable_struct_exists(_data, "effets_triggers") && is_array(_data.effets_triggers)) {
+        for (var _tri = 0; _tri < array_length(_data.effets_triggers); _tri++) {
+            array_push(_move.effets_triggers, json_parse(json_stringify(_data.effets_triggers[_tri])));
+        }
+    }
+
+    if (variable_struct_exists(_data, "terrain") && is_struct(_data.terrain)) {
+        if (variable_struct_exists(_data.terrain, "id")) _move.terrain_id = _data.terrain.id;
+        _move.terrain_w = variable_struct_exists(_data.terrain, "w") ? _data.terrain.w : 1;
+        _move.terrain_h = variable_struct_exists(_data.terrain, "h") ? _data.terrain.h : 1;
+        _move.terrain_tours = variable_struct_exists(_data.terrain, "tours") ? _data.terrain.tours : 3;
+    }
+    if (variable_struct_exists(_data, "terrain_id")) _move.terrain_id = _data.terrain_id;
+    if (variable_struct_exists(_data, "terrain_w")) _move.terrain_w = _data.terrain_w;
+    if (variable_struct_exists(_data, "terrain_h")) _move.terrain_h = _data.terrain_h;
+    if (variable_struct_exists(_data, "terrain_tours")) _move.terrain_tours = _data.terrain_tours;
+    if (variable_struct_exists(_data, "vampirisme_pct")) _move.vampirisme_pct = _data.vampirisme_pct;
+    if (variable_struct_exists(_data, "effets_dispel")) _move.effets_dispel = _data.effets_dispel;
+
+    var _legacy_stats = [
+        ["boost_attaque",     "luck_b_attaque",     "attaque"],
+        ["boost_defense",     "luck_b_defense",     "defense"],
+        ["boost_attaque_spe", "luck_b_attaque_spe", "attaque_spe"],
+        ["boost_defense_spe", "luck_b_defense_spe", "defense_spe"],
+        ["boost_vitesse",     "luck_b_vitesse",     "vitesse"]
+    ];
+    for (var _li = 0; _li < array_length(_legacy_stats); _li++) {
+        var _bk = _legacy_stats[_li][0];
+        var _lk = _legacy_stats[_li][1];
+        var _sn = _legacy_stats[_li][2];
+        if (variable_struct_exists(_data, _bk)) {
+            variable_instance_set(_move, _bk, _data[$ _bk]);
+        }
+        if (variable_struct_exists(_data, _lk)) {
+            variable_instance_set(_move, _lk, _data[$ _lk]);
+        }
+    }
 
     return _move;
 }
@@ -132,7 +218,8 @@ function __data_appliquer_acteur(_inst, _data, _id, _layer) {
     _inst.data_id     = _id;
     _inst.name        = _data.nom;
     _inst.description = _data.description;
-    _inst.type        = data_type_from_string(_data.type);
+    _inst.types       = data_types_from_json(_data);
+    _inst.type        = _inst.types[0];
 
     var _spr = data_sprite_from_string(_data.sprite);
     if (_spr != -1) _inst.sprite_index = _spr;
@@ -149,6 +236,18 @@ function __data_appliquer_acteur(_inst, _data, _id, _layer) {
     _inst.attaque_spe = _stats.attaque_spe;
     _inst.defense_spe = _stats.defense_spe;
     _inst.vitesse     = _stats.vitesse;
+
+    _inst.combat_statuts = [];
+
+    _inst.combat_sprite_idle = -1;
+    _inst.combat_sprite_idle_saved = false;
+    _inst.combat_hurt_active = false;
+    _inst.combat_hurt_timer = 0;
+    _inst.combat_hurt_return_spr = -1;
+    _inst.combat_hurt_return_sub = 0;
+    _inst.combat_tb_only = true;
+    _inst.x = -10000;
+    _inst.y = -10000;
 
     _inst.move_pool_act = [];
     for (var i = 0; i < array_length(_data.moves); i++) {

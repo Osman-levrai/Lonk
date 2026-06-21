@@ -1,5 +1,6 @@
 event_inherited();
 pause_le_jeu = false;
+nav_axes     = "vertical";
 creature = noone
 // Les boutons sont créés dynamiquement dans refresh_boutons()
 // car on ne connaît pas encore les capacités au moment du Create
@@ -10,8 +11,16 @@ function refresh_boutons() {
     }
     boutons = [];
     index   = 0;
-    gui_x   = display_get_gui_width()  / 2;
-    gui_y   = display_get_gui_height() / 2;
+
+    var gw = display_get_gui_width();
+    var col_cx   = (12 + gw / 2 - 8) * 0.5;
+    var y_stats  = 130;
+    var pas_stat = 28;
+    var y_liste  = y_stats + pas_stat * 7 + 38;
+    var pas_btn  = 52;
+
+    gui_x = col_cx;
+    gui_y = y_liste;
 
     // Détermine qui agit : créature ou dresseur
     var etape        = obj_combat.sequence[obj_combat.sequence_index];
@@ -26,7 +35,12 @@ function refresh_boutons() {
             : obj_combat.dresseur_ennemie;
     } else {
         var idx = get_creature_index(etape);
-        creature = equipe_active.creatures[idx];
+        creature = combat_get_creature(obj_combat.tour_actuel, idx);
+    }
+
+    if (!instance_exists(creature)) {
+        activer_sous_menu();
+        exit;
     }
 
     var nb = array_length(creature.move_pool_act);
@@ -40,7 +54,7 @@ function refresh_boutons() {
         b.sprite_selected = spr_rpg_proto_menu_clicked;
         b.texte    = move.nom;
         b.x_offset = 0;
-        b.y_offset = (i - nb / 2) * 60;
+        b.y_offset = i * pas_btn;
         array_push(boutons, b);
     }
 
@@ -51,10 +65,11 @@ function refresh_boutons() {
     b_retour.sprite_selected = spr_rpg_proto_menu_clicked;
     b_retour.texte    = { fr: "< Retour", eng: "< Back", jap: "もどる" };
     b_retour.x_offset = 0;
-    b_retour.y_offset = (nb - nb / 2) * 60 + 50;
+    b_retour.y_offset = nb * pas_btn + 16;
     array_push(boutons, b_retour);
 
-    activer();
+    reset_boutons_sprites();
+    activer_sous_menu();
 }
 // get_creature_index est défini dans scr_combat_utils
 actif = false;

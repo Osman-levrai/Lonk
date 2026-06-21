@@ -63,3 +63,5 @@ for (var i = 0; i < array_length(_all_fx); i++) {
     var _off_y = variable_instance_exists(_a, "y_offset") ? _a.y_offset : 0;
     draw_sprite_ext(_spr, _frame, _p.x + _off_x, _p.y + _off_y - 42, 1, 1, 0, c_white, 1);
 }
+
+combat_debug_draw();

@@ -25,5 +25,12 @@ if (actif && timer_reset <= 0) {
 			actif = false;
 			tjrs_visible = false;
         }
+        else if (index == 2) {
+            data_init();
+            var menu_equipe = instance_create_layer(0, 0, "Instances", obj_menu_equipe);
+            menu_equipe.parent = id;
+            actif = false;
+            tjrs_visible = false;
+        }
     }
 }

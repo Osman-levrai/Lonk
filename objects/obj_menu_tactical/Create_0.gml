@@ -21,6 +21,16 @@ b2.sprite_selected = spr_rpg_proto_menu_clicked
 b2.texte = "Input modifier"
 b2.x_offset = 400;
 b2.y_offset = room_height/1.5;
+
+var b_equipe = instance_create_layer(0, 0, "Instances", bouton_parent);
+b_equipe.sprite_index = spr_rpg_proto_menu
+b_equipe.sprite_initial = spr_rpg_proto_menu
+b_equipe.sprite_hover = spr_rpg_proto_menu_hover
+b_equipe.sprite_selected = spr_rpg_proto_menu_clicked
+b_equipe.texte = "Mon équipe"
+b_equipe.x_offset = 400;
+b_equipe.y_offset = room_height/1.8;
+
 mere = obj_maman_irreel;
 
 
@@ -33,5 +43,6 @@ marge_y = 0;
 
 array_push(boutons, b3);
 array_push(boutons, b2);
+array_push(boutons, b_equipe);
 actif = false
 desactiver_boutons()

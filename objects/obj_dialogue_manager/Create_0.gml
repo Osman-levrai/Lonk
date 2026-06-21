@@ -26,6 +26,11 @@ actor_bg_frame = 0;
 line_timer = 0;
 line_duration = -1;
 
+// Choix en fin de dialogue
+choix_mode  = false;
+choix_index = 0;
+choix_list  = [];
+
 // Sons
 sound_typing = snd_speach_text_test;
 audio_last_char = 0;
@@ -69,19 +74,36 @@ function charger_ligne(_idx) {
     char_index = 0;
 }
 
+function terminer_dialogue() {
+    active = false;
+    choix_mode = false;
+    choix_list = [];
+    if (current_dialogue_pauses) global.game_paused = false;
+    if (instance_exists(pnj_ref)) {
+        pnj_ref.cooldown = 20;
+        if (variable_instance_exists(pnj_ref, "save_id")) save_npc_state(pnj_ref.save_id);
+    }
+}
+
 function demarrer_dialogue(_diag, _pnj) {
     if (!is_struct(_diag) || array_length(_diag.lignes) == 0) return;
     
     active = true;
     dialogue_data = _diag;
     pnj_ref = _pnj;
+    choix_mode = false;
+    choix_list = [];
+    choix_index = 0;
     
 
     current_dialogue_pauses = get_var(_diag, "should_pause", true);
     is_cinematic = get_var(_diag, "is_cinematic", false);
     
     // Son
-    sound_typing = (_pnj != noone && instance_exists(_pnj)) ? _pnj.sound_typing : noone;
+    sound_typing = snd_speach_text_test;
+    if (_pnj != noone && instance_exists(_pnj) && variable_instance_exists(_pnj, "sound_typing")) {
+        sound_typing = _pnj.sound_typing;
+    }
 
     // Build Casting
     actors_on_screen = [];

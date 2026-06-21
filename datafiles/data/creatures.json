@@ -1,79 +1,437 @@
 {
   "zouglou": {
-    "nom": { "fr": "Zouglou", "eng": "Zouglou", "jap": "" },
-    "description": { "fr": "Créature de test", "eng": "Test creature", "jap": "" },
-    "type": "OCEAN",
+    "nom": {
+      "fr": "Zouglou",
+      "eng": "Zouglou",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Créature de test",
+      "eng": "Test creature",
+      "jap": ""
+    },
+    "type": "BRASIER",
     "sprite": "spr_sandbag_idle_sd",
     "scale": 2,
-    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
-    "moves": ["charge", "charge_duo", "charge_radius"],
+    "sprites_ow": {
+      "idle_d": "spr_sandbag_idle_d",
+      "idle_u": "spr_sandbag_idle_u",
+      "idle_sd": "spr_sandbag_idle_sd",
+      "idle_us": "spr_sandbag_idle_us",
+      "surprise": "spr_sandbag_idle_d",
+      "run_l": "spr_sandbag_idle_sd",
+      "run_r": "spr_sandbag_idle_sd",
+      "run_u": "spr_sandbag_idle_u",
+      "run_d": "spr_sandbag_idle_d",
+      "attack_l": "spr_sandbag_idle_sd",
+      "attack_r": "spr_sandbag_idle_sd",
+      "attack_u": "spr_sandbag_idle_u",
+      "attack_d": "spr_sandbag_idle_d"
+    },
+    "ow_attack": {
+      "damage": 8,
+      "portee": 56,
+      "knockback_force": 6,
+      "knockback_duration": 16,
+      "hit_stun": 22,
+      "cooldown": 55,
+      "contact_knockback": 5,
+      "contact_stun": 16,
+      "contact_cooldown": 28,
+      "surprise_duration": 45,
+      "sprite_hit": "spr_sandbag_idle_sd",
+      "hit_frame": 1,
+      "anim_speed": 0.35
+    },
+    "sprites_combat": {
+      "attack": "spr_c_adv_attack1_d",
+      "dash": "spr_sandbag_idle_sd",
+      "hurt": "spr_1632_model_iddle_s",
+      "hit_frame": 6,
+      "anim_speed": 0.5,
+      "dash_anim_speed": 1,
+      "dash_move_frames": 32,
+      "dash_approach_frames": 18,
+      "dash_approach_ref_dist": 140,
+      "hurt_duration": 22,
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -40,
+        "scale": 2.6,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.35,
+        "zoom_impact": 1.58
+      }
+    },
+    "stats": {
+      "hp": 100,
+      "attaque": 50,
+      "defense": 50,
+      "attaque_spe": 10,
+      "defense_spe": 10,
+      "vitesse": 50
+    },
+    "moves": [
+      "charge",
+      "charge_duo",
+      "charge_radius",
+      "Test Reckless"
+    ],
     "talent": "none",
-    "taux_capture": 0.5
+    "taux_capture": 0.5,
+    "types": [
+      "BRASIER"
+    ],
+    "fond": "spr_box"
   },
   "basilic": {
-    "nom": { "fr": "Basilic", "eng": "Basilisk", "jap": "" },
-    "description": { "fr": "Sa carapace encaisse les coups.", "eng": "Its shell absorbs blows.", "jap": "" },
+    "nom": {
+      "fr": "Basilic",
+      "eng": "Basilisk",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Sa carapace encaisse les coups.",
+      "eng": "Its shell absorbs blows.",
+      "jap": ""
+    },
     "type": "OCEAN",
     "sprite": "spr_sandbag_idle_sd",
     "scale": 2,
-    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
-    "moves": ["charge", "charge_duo", "charge_radius"],
+    "sprites_ow": {
+      "idle_d": "spr_sandbag_idle_d",
+      "idle_u": "spr_sandbag_idle_u",
+      "idle_sd": "spr_sandbag_idle_sd",
+      "idle_us": "spr_sandbag_idle_us",
+      "surprise": "spr_sandbag_idle_d",
+      "run_l": "spr_sandbag_idle_sd",
+      "run_r": "spr_sandbag_idle_sd",
+      "run_u": "spr_sandbag_idle_u",
+      "run_d": "spr_sandbag_idle_d",
+      "attack_l": "spr_sandbag_idle_sd",
+      "attack_r": "spr_sandbag_idle_sd",
+      "attack_u": "spr_sandbag_idle_u",
+      "attack_d": "spr_sandbag_idle_d"
+    },
+    "ow_attack": {
+      "damage": 8,
+      "portee": 56,
+      "knockback_force": 6,
+      "knockback_duration": 16,
+      "hit_stun": 22,
+      "cooldown": 55,
+      "contact_knockback": 5,
+      "contact_stun": 16,
+      "contact_cooldown": 28,
+      "surprise_duration": 45,
+      "sprite_hit": "spr_sandbag_idle_sd",
+      "hit_frame": 1,
+      "anim_speed": 0.35
+    },
+    "sprites_combat": {
+      "attack": "spr_sandbag_idle_sd",
+      "hit_frame": 2
+    },
+    "stats": {
+      "hp": 30,
+      "attaque": 30,
+      "defense": 20,
+      "attaque_spe": 30,
+      "defense_spe": 20,
+      "vitesse": 20
+    },
+    "moves": [
+      "charge",
+      "charge_duo",
+      "Intimidationn"
+    ],
     "talent": "carapace",
-    "taux_capture": 0.35
+    "taux_capture": 0.35,
+    "types": [
+      "OCEAN"
+    ]
   },
   "cerbere": {
-    "nom": { "fr": "Cerbère", "eng": "Cerberus", "jap": "" },
-    "description": { "fr": "Entre en rage quand un allié tombe.", "eng": "Rages when an ally falls.", "jap": "" },
+    "nom": {
+      "fr": "Cerbère",
+      "eng": "Cerberus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Entre en rage quand un allié tombe.",
+      "eng": "Rages when an ally falls.",
+      "jap": ""
+    },
     "type": "OCEAN",
     "sprite": "spr_sandbag_idle_sd",
     "scale": 2,
-    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
-    "moves": ["charge", "charge_duo", "charge_radius"],
+    "stats": {
+      "hp": 20,
+      "attaque": 50,
+      "defense": 50,
+      "attaque_spe": 10,
+      "defense_spe": 10,
+      "vitesse": 50
+    },
+    "moves": [
+      "charge",
+      "charge_duo",
+      "charge_radius",
+      "Intimidationn"
+    ],
     "talent": "rage",
-    "taux_capture": 0.25
+    "taux_capture": 0.25,
+    "types": [
+      "OCEAN"
+    ]
   },
   "caron": {
-    "nom": { "fr": "Caron", "eng": "Charon", "jap": "" },
-    "description": { "fr": "", "eng": "", "jap": "" },
+    "nom": {
+      "fr": "Caron",
+      "eng": "Charon",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
     "type": "OCEAN",
     "sprite": "spr_sandbag_idle_sd",
     "scale": 2,
-    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
-    "moves": ["charge", "charge_duo", "charge_radius"],
+    "stats": {
+      "hp": 20,
+      "attaque": 50,
+      "defense": 50,
+      "attaque_spe": 10,
+      "defense_spe": 10,
+      "vitesse": 10
+    },
+    "moves": [
+      "charge",
+      "charge_duo",
+      "charge_radius"
+    ],
     "talent": "none",
     "taux_capture": 0.4
   },
   "lockpin": {
-    "nom": { "fr": "Lockpin", "eng": "Lockpin", "jap": "" },
-    "description": { "fr": "Monte en puissance dès qu'il entre en combat.", "eng": "Powers up when switching in.", "jap": "" },
-    "type": "OCEAN",
+    "nom": {
+      "fr": "Lockpin",
+      "eng": "Lockpin",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Maîtrise les combos héroïques et frappe plus fort avec ses attaques de son type.",
+      "eng": "Masters heroic combos and hits harder with same-type moves.",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
     "sprite": "spr_sandbag_idle_sd",
     "scale": 2,
-    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
-    "moves": ["charge", "charge_duo", "charge_radius"],
-    "talent": "torrent",
+    "stats": {
+      "hp": 30,
+      "attaque": 40,
+      "defense": 20,
+      "attaque_spe": 10,
+      "defense_spe": 30,
+      "vitesse": 40
+    },
+    "moves": [
+      "combo_heroique",
+      "inversement_heroique",
+      "reprise_de_volee"
+    ],
+    "talent": "maitrise_type",
     "taux_capture": 0.45
   },
   "octolus": {
-    "nom": { "fr": "Octolus", "eng": "Octolus", "jap": "" },
-    "description": { "fr": "", "eng": "", "jap": "" },
+    "nom": {
+      "fr": "Octolus",
+      "eng": "Octolus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
     "type": "OCEAN",
     "sprite": "spr_sandbag_idle_sd",
     "scale": 2,
-    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
-    "moves": ["charge", "charge_duo", "charge_radius"],
+    "stats": {
+      "hp": 30,
+      "attaque": 10,
+      "defense": 20,
+      "attaque_spe": 50,
+      "defense_spe": 30,
+      "vitesse": 10
+    },
+    "moves": [
+      "Intimidationn",
+      "CanonHydro"
+    ],
     "talent": "colosse",
-    "taux_capture": 0.4
+    "taux_capture": 0.4,
+    "types": [
+      "OCEAN"
+    ]
   },
   "pegase": {
-    "nom": { "fr": "Pégase", "eng": "Pegasus", "jap": "" },
-    "description": { "fr": "", "eng": "", "jap": "" },
+    "nom": {
+      "fr": "Pégase",
+      "eng": "Pegasus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
     "type": "OCEAN",
     "sprite": "spr_sandbag_idle_sd",
     "scale": 2,
-    "stats": { "hp": 100, "attaque": 50, "defense": 50, "attaque_spe": 10, "defense_spe": 10, "vitesse": 50 },
-    "moves": ["charge", "charge_duo", "charge_radius"],
+    "stats": {
+      "hp": 20,
+      "attaque": 50,
+      "defense": 50,
+      "attaque_spe": 10,
+      "defense_spe": 10,
+      "vitesse": 50
+    },
+    "moves": [
+      "charge",
+      "charge_duo",
+      "charge_radius"
+    ],
     "talent": "none",
     "taux_capture": 0.3
+  },
+  "zbzeus": {
+    "nom": {
+      "fr": "Zbzeus",
+      "eng": "Zbzeus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Créature infernale dont les malédictions se propagent en colonne.",
+      "eng": "Infernal creature whose curses spread down the column.",
+      "jap": ""
+    },
+    "types": [
+      "ENFER"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 30,
+      "attaque": 15,
+      "defense": 24,
+      "attaque_spe": 30,
+      "defense_spe": 25,
+      "vitesse": 26
+    },
+    "moves": [
+      "souffle_contagieux",
+      "charge",
+      "purification"
+    ],
+    "talent": "contagion",
+    "taux_capture": 0.35
+  },
+  "griffon": {
+    "nom": {
+      "fr": "Griffon",
+      "eng": "Griffon",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Bête zodiacale au sang ancien, maîtresse du vampirisme.",
+      "eng": "Zodiac beast with ancient blood, master of vampirism.",
+      "jap": ""
+    },
+    "types": [
+      "ZODIAQUE"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 26,
+      "attaque": 5,
+      "defense": 27,
+      "attaque_spe": 38,
+      "defense_spe": 35,
+      "vitesse": 19
+    },
+    "moves": [
+      "griffe_vampirique",
+      "charge",
+      "foudre_vive"
+    ],
+    "talent": "sang_ancien",
+    "taux_capture": 0.3
+  },
+  "chaos": {
+    "nom": {
+      "fr": "Chaos",
+      "eng": "Chaos",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Entité chaotique qui domine son antre et déchaîne des vagues imprévisibles.",
+      "eng": "Chaotic entity that rules its lair and unleashes unpredictable waves.",
+      "jap": ""
+    },
+    "types": [
+      "CHAOS"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 30,
+      "attaque": 14,
+      "defense": 22,
+      "attaque_spe": 30,
+      "defense_spe": 26,
+      "vitesse": 28
+    },
+    "moves": [
+      "deferlement_chaotique",
+      "antre_chaos",
+      "antre_chaos_large",
+      "test antre du chaaos"
+    ],
+    "talent": "vitesse_chaotique",
+    "taux_capture": 0.25
+  },
+  ",": {
+    "nom": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 100,
+      "attaque": 50,
+      "defense": 50,
+      "attaque_spe": 10,
+      "defense_spe": 10,
+      "vitesse": 50
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4
   }
 }

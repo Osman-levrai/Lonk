@@ -9,7 +9,7 @@ if (actif && timer_reset <= 0) {
 			desactiver_boutons();
 		        obj_combat.menu_ciblage.ouvrir(move);
 		} else {
-            quitter();
+            retour_arriere();
         }
     }
 }

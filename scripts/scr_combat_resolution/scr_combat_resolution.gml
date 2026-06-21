@@ -1,8 +1,19 @@
 /// @function get_type_multiplier(_att, _def)
 function get_type_multiplier(_att, _def) {
     if (_att == TYPE.NOTHING || _def == TYPE.NOTHING) return 1.0;
-    
-    // Matrice d'affinité (Attaquant en ligne, Défenseur en colonne)
+
+    data_init();
+    if (variable_global_exists("data_types") && is_struct(global.data_types)
+        && variable_struct_exists(global.data_types, "matrix")) {
+        var _matrix = global.data_types.matrix;
+        if (real(_att) < array_length(_matrix)) {
+            var _row = _matrix[real(_att)];
+            if (is_array(_row) && real(_def) < array_length(_row)) {
+                return _row[real(_def)];
+            }
+        }
+    }
+
     static matrix = [
         // ENFER, ZODIAQUE, CELESTE, TENEBRES, HEROIQUE, CHAOS, OCEAN, MAUDIT, ARCANE, SYLVESTRE, TELLURIQUE, BRASIER
         [1, 1, 0.5, 2, 0.5, 1, 0.5, 2, 1, 0.5, 0.5, 2],    // ENFER
@@ -24,6 +35,24 @@ function get_type_multiplier(_att, _def) {
     if (real(_def) >= array_length(row)) return 1.0;
     
     return row[real(_def)];
+}
+
+/// @description Types défensifs d'une cible (dual-type supporté).
+function combat_get_defender_types(_cible) {
+    if (variable_instance_exists(_cible, "types") && is_array(_cible.types) && array_length(_cible.types) > 0)
+        return _cible.types;
+    if (variable_instance_exists(_cible, "type"))
+        return [_cible.type];
+    return [TYPE.NOTHING];
+}
+
+/// @description Multiplicateur d'affinité contre une cible (produit des types défensifs).
+function get_type_multiplier_vs_defender(_att, _defender) {
+    var _types = combat_get_defender_types(_defender);
+    var _mult = 1.0;
+    for (var i = 0; i < array_length(_types); i++)
+        _mult *= get_type_multiplier(_att, _types[i]);
+    return _mult;
 }
 
 /// @function get_zone_boost(_acteur, _case)
@@ -52,19 +81,45 @@ function get_zone_boost(_acteur, _case) {
     return boosts;
 }
 
-/// @function get_final_stat(_acteur, _stat_base_name)
-function get_final_stat(_acteur, _stat_base_name) {
-    if (!variable_instance_exists(_acteur, _stat_base_name)) return 1.0; 
-    
-    var val = variable_instance_get(_acteur, _stat_base_name);
-    var boost_var_name = "boost_" + _stat_base_name;
+/// @function get_final_stat_detail(_acteur, _stat_base_name)
+/// @returns {struct} { final, base, lines[] }
+function get_final_stat_detail(_acteur, _stat_base_name) {
+    var _lines = [];
+    var _query_stat = combat_terrain_swap_stat_query(_acteur, _stat_base_name);
+    if (!variable_instance_exists(_acteur, _query_stat)) {
+        return { final: 1.0, base: 1.0, lines: _lines };
+    }
+
+    var val = variable_instance_get(_acteur, _query_stat);
+    var _base = val;
+    if (_query_stat != _stat_base_name) {
+        array_push(_lines, "Terrain : " + _stat_base_name + " ← " + _query_stat + " = " + string(val));
+    } else {
+        array_push(_lines, "Valeur de base " + _stat_base_name + " = " + string(val));
+    }
+
+    var boost_var_name = "boost_" + _query_stat;
     if (variable_instance_exists(_acteur, boost_var_name)) {
         var b = variable_instance_get(_acteur, boost_var_name);
-        val *= (1.0 + b * 0.1);
+        if (b != 0) {
+            var _mult = (1.0 + b * 0.1);
+            val *= _mult;
+            array_push(_lines, "Palier boost (cumulable) " + string(b) + " → ×" + string(_mult) + " = " + string(val));
+        }
     }
-    
+
     if (instance_exists(_acteur.talent) && variable_instance_exists(_acteur.talent, "modificatrice_stat")) {
+        var _av_t = val;
         val = _acteur.talent.modificatrice_stat(_stat_base_name, val);
+        if (val != _av_t) {
+            array_push(_lines, "Talent modificatrice_stat : " + string(_av_t) + " → " + string(val));
+        }
+    }
+
+    var _av_st = val;
+    val = combat_statut_modify_stat(_acteur, _stat_base_name, val);
+    if (val != _av_st) {
+        array_push(_lines, "Statuts : " + string(_av_st) + " → " + string(val));
     }
 
     var _ctx_stat = {
@@ -73,9 +128,31 @@ function get_final_stat(_acteur, _stat_base_name) {
         value: val
     };
     emit_combat_hook(COMBAT_HOOK.ON_STAT_QUERY, _acteur, _ctx_stat);
-    val = _ctx_stat.value;
-    
-    return val;
+    if (val != _ctx_stat.value) {
+        array_push(_lines, "Hooks ON_STAT_QUERY : " + string(val) + " → " + string(_ctx_stat.value));
+        val = _ctx_stat.value;
+    }
+
+    _ctx_stat.value = val;
+    emit_combat_hook(COMBAT_HOOK.IN_TERRAIN, _acteur, _ctx_stat);
+    if (val != _ctx_stat.value) {
+        array_push(_lines, "Hooks IN_TERRAIN (boost situationnel) : " + string(val) + " → " + string(_ctx_stat.value));
+        val = _ctx_stat.value;
+    }
+
+    _ctx_stat.value = val;
+    emit_combat_hook(COMBAT_HOOK.HAS_STATUT, _acteur, _ctx_stat);
+    if (val != _ctx_stat.value) {
+        array_push(_lines, "Hooks HAS_STATUT : " + string(val) + " → " + string(_ctx_stat.value));
+        val = _ctx_stat.value;
+    }
+
+    return { final: val, base: _base, lines: _lines };
+}
+
+/// @function get_final_stat(_acteur, _stat_base_name)
+function get_final_stat(_acteur, _stat_base_name) {
+    return get_final_stat_detail(_acteur, _stat_base_name).final;
 }
 
 function get_actor_team(_acteur) {
@@ -110,6 +187,10 @@ function _hook_method_name(_hook) {
         case COMBAT_HOOK.ON_DEATH_FRIEND: return "on_death_friend";
         case COMBAT_HOOK.ON_DEATH_FRIEND_AND_PRESENT: return "on_death_friend_and_present";
         case COMBAT_HOOK.ON_STAT_QUERY: return "on_stat_query";
+        case COMBAT_HOOK.HAS_STATUT: return "has_statut";
+        case COMBAT_HOOK.IN_TERRAIN: return "in_terrain";
+        case COMBAT_HOOK.ENTER_TERRAIN: return "enter_terrain";
+        case COMBAT_HOOK.LEAVE_TERRAIN: return "leave_terrain";
     }
     return "";
 }
@@ -157,6 +238,8 @@ function run_talent_hook_on_actor(_acteur, _hook, _ctx) {
 function emit_combat_hook(_hook, _source, _ctx) {
     if (!instance_exists(obj_combat)) return;
 
+    if (combat_debug_active()) combat_debug_log_hook(_hook, _source, _ctx);
+
     // Source écoute toujours son propre hook
     if (instance_exists(_source)) {
         run_talent_hook_on_actor(_source, _hook, _ctx);
@@ -184,6 +267,7 @@ function notify_death_hooks(_dead, _killer, _source_action) {
         action: _source_action
     };
     emit_combat_hook(COMBAT_HOOK.ON_DEATH, _dead, _ctx_self);
+    combat_trigger_on_acteur_retire(_dead);
 
     var _dead_team = get_actor_team(_dead);
     if (_dead_team == "") return;
@@ -239,6 +323,8 @@ function apply_combat_boost(_target, _boost_var, _delta, _source, _reason_text) 
     var _applied = _next - _old;
     if (_applied == 0) return 0;
 
+    combat_debug_log_boost(_target, _boost_var, _applied, _reason_text);
+
     var _spr = (_applied > 0) ? spr_test_buff : spr_test_debuff;
     var _label = (_applied > 0) ? "Boost" : "Malus";
     var _nom = obj_combat.langue_get(_target.name);
@@ -261,16 +347,8 @@ function resolve_turn() {
     show_debug_message("Actions Ennemi : " + string(array_length(_combat.actions_ennemi)));
 
     // Synchro cases
-    var acteurs_combat = get_tous_acteurs();
-    for (var i = 0; i < array_length(acteurs_combat); i++) {
-        var a = acteurs_combat[i];
-        if (instance_exists(a.acteur)) {
-            a.acteur.case_ = a.case_;
-            a.acteur.slot_visual = a.slot; 
-            if (!variable_instance_exists(a.acteur, "x_offset")) a.acteur.x_offset = 0;
-            if (!variable_instance_exists(a.acteur, "y_offset")) a.acteur.y_offset = 0;
-        }
-    }
+    combat_sync_acteurs_terrain();
+    combat_reset_hits_resolution();
 
     var all_actions = [];
     for (var i = 0; i < array_length(_combat.actions_joueur); i++) {
@@ -300,7 +378,7 @@ function resolve_turn() {
         } else if (act.type_action == "deplacement") {
             base_priority = 2;
         } else if (act.type_action == "capacite" && variable_instance_exists(act.data.move, "priorite")) {
-            base_priority = act.data.move.priorite;
+            base_priority = act.data.move.priorite + combat_trigger_get_priority_for_action(act);
         }
         act.priority = base_priority;
         act.vitesse  = get_final_stat(act.acteur, "vitesse");
@@ -321,7 +399,14 @@ function resolve_turn() {
                 if (_a.vitesse < _b.vitesse) {
                     _swap = true;                 // B est plus rapide
                 } else if (_a.vitesse == _b.vitesse) {
-                    _swap = (random(1) < 0.5);    // Égalité totale → aléatoire
+                    _swap = (random(1) < 0.5);
+                    if (_swap) {
+                        _b.debug_tie_random = "gagne le tirage aléatoire (50%)";
+                        _a.debug_tie_random = "perd le tirage aléatoire (50%)";
+                    } else {
+                        _a.debug_tie_random = "gagne le tirage aléatoire (50%)";
+                        _b.debug_tie_random = "perd le tirage aléatoire (50%)";
+                    }
                 }
             }
             
@@ -342,23 +427,18 @@ function resolve_turn() {
             + "  vit="  + string(_act.vitesse));
     }
     
+    combat_debug_log_turn_order(all_actions);
+
     // On passe en mode résolution pas-à-pas
     obj_turnBasedController.actions_queue = all_actions;
     obj_turnBasedController.etat_combat = "RESOLVING";
     obj_turnBasedController.tours_fini = false;
-    
-    // reset du tour pour le prochain cycle
-    _combat.tour_actuel = "joueur";
-    _combat.init_sequence();
-    
-    // Nettoyage immédiat des listes pour éviter les doubles exécutions
-    _combat.actions_joueur = [];
-    _combat.actions_ennemi = [];
 }
 
 /// @function apply_action_logic(_action) — Applique réellement les effets
 function apply_action_logic(_action) {
-    if (!instance_exists(_action.acteur) || _action.acteur.hp <= 0) return;
+    if (!instance_exists(_action.acteur)) return;
+    if (_action.type_action != "switch" && !combat_acteur_est_vivant(_action.acteur)) return;
     
     if (_action.type_action == "capacite") {
         var acteur = _action.acteur;
@@ -375,40 +455,73 @@ function apply_action_logic(_action) {
 
         move = _ctx_before_attack.move;
         cibles = _ctx_before_attack.cibles;
+        cibles = combat_appliquer_taunt_cibles(move, cibles);
+        cibles = combat_appliquer_redirection_cibles(move, cibles);
+        cibles = combat_appliquer_reprise_volee(move, cibles, acteur);
         var boosts_acteur = get_zone_boost(acteur, acteur.case_);
 
-        if (move.categorie == TYPE_MOOV.STATS) {
-            for (var s = 0; s < array_length(cibles); s++) {
-                var _ts = cibles[s];
-                if (!instance_exists(_ts) || _ts.hp <= 0) continue;
-
-                if (variable_instance_exists(move, "boost_attaque") && move.boost_attaque != 0) {
-                    apply_combat_boost(_ts, "boost_attaque", move.boost_attaque, acteur, "ATK");
-                }
-                if (variable_instance_exists(move, "boost_defense") && move.boost_defense != 0) {
-                    apply_combat_boost(_ts, "boost_defense", move.boost_defense, acteur, "DEF");
-                }
-                if (variable_instance_exists(move, "boost_attaque_spe") && move.boost_attaque_spe != 0) {
-                    apply_combat_boost(_ts, "boost_attaque_spe", move.boost_attaque_spe, acteur, "ATK SPE");
-                }
-                if (variable_instance_exists(move, "boost_defense_spe") && move.boost_defense_spe != 0) {
-                    apply_combat_boost(_ts, "boost_defense_spe", move.boost_defense_spe, acteur, "DEF SPE");
-                }
-                if (variable_instance_exists(move, "boost_vitesse") && move.boost_vitesse != 0) {
-                    apply_combat_boost(_ts, "boost_vitesse", move.boost_vitesse, acteur, "VIT");
-                }
+        if (combat_move_is_terrain(move)) {
+            if (combat_debug_active()) {
+                combat_debug_log("Capacité terrain", COMBAT_DBG_CAT_ACTION);
             }
+            combat_apply_terrain_move(move, acteur, cibles,
+                variable_struct_exists(_action.data, "terrain_anchor") ? _action.data.terrain_anchor : undefined);
+            return;
+        }
+
+        if (combat_move_is_non_offensif(move)) {
+            if (combat_debug_active()) {
+                combat_debug_log("Capacité non offensive (stats / statuts)", COMBAT_DBG_CAT_ACTION);
+            }
+            combat_apply_non_offensif(move, acteur, cibles);
+            handle_custom_move_effects(move, acteur, cibles);
             return;
         }
         
         for (var i = 0; i < array_length(cibles); i++) {
             var cible = cibles[i];
             if (!instance_exists(cible) || cible.hp <= 0) continue;
-            
+
+            var _move_eff = move;
+            var _activation = undefined;
+            var _effets_trig = combat_move_get_effets_triggers(move);
+
+            // Réattaque cible déjà marquée → activation ; sinon déplacer marqueur unique vers cette cible
+            var _deja_marque = combat_trigger_est_marque(move, acteur, cible);
+            if (!_deja_marque) {
+                combat_trigger_relocate_global_unique(move, acteur, cible);
+            }
+
+            for (var _ti = 0; _ti < array_length(_effets_trig); _ti++) {
+                var _act_trig = combat_trigger_try_activate(move, acteur, cible, _effets_trig[_ti]);
+                if (_act_trig == undefined) continue;
+                _activation = _act_trig;
+                combat_trigger_appliquer_activation(_act_trig, move, acteur, cible);
+                _move_eff = combat_trigger_move_effectif(move, _act_trig);
+                if (combat_debug_active()) {
+                    combat_debug_log("Trigger activé (« " + combat_trigger_move_key(move) + " ») sur "
+                        + string(cible.name), COMBAT_DBG_CAT_ACTION);
+                }
+                break;
+            }
+
+            if (_activation != undefined && variable_struct_exists(_activation, "annule_degats") && _activation.annule_degats) {
+                continue;
+            }
+
+            if (combat_debug_active()) {
+                var _bd = combat_debug_compute_damage(acteur, cible, move);
+                combat_debug_log("── Calcul dégâts ──", COMBAT_DBG_CAT_DAMAGE);
+                for (var _dl = 0; _dl < array_length(_bd.lines); _dl++) {
+                    combat_debug_log(_bd.lines[_dl], COMBAT_DBG_CAT_DAMAGE);
+                }
+            }
+
+            var _hp_before = cible.hp;
             var boosts_cible = get_zone_boost(cible, cible.case_);
             var atk_val = 0; var def_val = 0; var bz_atk = 1.0; var bz_def = 1.0;
             
-            if (move.categorie == TYPE_MOOV.PHYSIQUE) {
+            if (_move_eff.categorie == TYPE_MOOV.PHYSIQUE) {
                 atk_val = get_final_stat(acteur, "attaque");
                 def_val = get_final_stat(cible, "defense");
                 bz_atk = boosts_acteur.atk; bz_def = boosts_cible.def;
@@ -418,15 +531,52 @@ function apply_action_logic(_action) {
                 bz_atk = boosts_acteur.atk_spe; bz_def = boosts_cible.def_spe;
             }
             
-            var affinite = get_type_multiplier(move.type, cible.type);
-            var degats = ceil((atk_val * move.attaque * bz_atk * affinite) / (3 * def_val * bz_def));
+            var affinite = get_type_multiplier_vs_defender(_move_eff.type, cible);
+            var degats = ceil((atk_val * combat_move_puissance_effective(_move_eff, acteur) * bz_atk * affinite) / (3 * def_val * bz_def));
+
+            var _mult_stab = combat_talent_maitrise_type_mult(acteur, _move_eff);
+            if (_mult_stab != 1) {
+                degats = max(0, ceil(degats * _mult_stab));
+                if (combat_debug_active()) {
+                    combat_debug_log("STAB (Maîtrise du type) ×" + string(_mult_stab), COMBAT_DBG_CAT_DAMAGE);
+                }
+            }
+
+            var _mult_combo = combat_combo_heroique_mult(acteur, _move_eff, cible);
+            if (_mult_combo != 1) {
+                degats = max(0, ceil(degats * _mult_combo));
+                if (combat_debug_active()) {
+                    combat_debug_log("Combo héroïque ×" + string(_mult_combo), COMBAT_DBG_CAT_DAMAGE);
+                }
+                combat_statut_popup(acteur, "Combo ×" + string(_mult_combo));
+            }
+
+            var _hits_avant = (variable_instance_exists(cible, "combat_hits_resolution"))
+                ? cible.combat_hits_resolution : 0;
+            var _mult_multi = power(0.5, _hits_avant);
+            if (_mult_multi < 1) {
+                degats = max(0, ceil(degats * _mult_multi));
+                if (combat_debug_active()) {
+                    combat_debug_log("Malus multi-attaques (×" + string(_mult_multi) + ") : "
+                        + string(_hits_avant + 1) + "e attaque ce tour", COMBAT_DBG_CAT_DAMAGE);
+                }
+                combat_statut_popup(cible, "Multi-attaque ×" + string(_mult_multi));
+            }
+            cible.combat_hits_resolution = _hits_avant + 1;
             
             if (instance_exists(cible.talent) && variable_instance_exists(cible.talent, "recevoir_degats")) {
+                var _dmg_av = degats;
                 degats = cible.talent.recevoir_degats(degats, acteur, move);
+                if (combat_debug_active() && degats != _dmg_av) {
+                    combat_debug_log("Talent recevoir_degats : " + string(_dmg_av) + " → " + string(degats), COMBAT_DBG_CAT_TALENT);
+                }
             }
             
-            // --- NOUVEAU : TALENT SACRIFICIEL (HADÈS) ---
+            var _dmg_av2 = degats;
             degats = check_sacrifice_talent(cible, degats);
+            if (combat_debug_active() && degats != _dmg_av2) {
+                combat_debug_log("Talent Pion sacrificiel : " + string(_dmg_av2) + " → " + string(degats), COMBAT_DBG_CAT_TALENT);
+            }
 
             var _ctx_dmg_taken = {
                 action: _action,
@@ -436,26 +586,105 @@ function apply_action_logic(_action) {
                 damage: degats
             };
             emit_combat_hook(COMBAT_HOOK.ON_DAMAGE_TAKEN, cible, _ctx_dmg_taken);
+            var _dmg_av3 = degats;
             degats = max(0, _ctx_dmg_taken.damage);
+            if (combat_debug_active() && degats != _dmg_av3) {
+                combat_debug_log("Hooks ON_DAMAGE_TAKEN : " + string(_dmg_av3) + " → " + string(degats), COMBAT_DBG_CAT_TALENT);
+            }
+
+            degats = combat_terrain_modifie_degats_ocean(acteur, cible, _move_eff, degats);
+
+            if (combat_debug_active()) {
+                combat_debug_log("Dégâts finaux : " + string(degats)
+                    + " | HP " + string(_hp_before) + " → " + string(max(0, _hp_before - degats))
+                    + (max(0, _hp_before - degats) <= 0 ? " (KO)" : ""), COMBAT_DBG_CAT_DAMAGE);
+            }
             
             cible.hp = max(0, cible.hp - degats);
-            cible.vfx_damage_pop = degats;
-            cible.vfx_damage_timer = 40;
+            combat_acteur_apply_damage_vfx(cible, degats);
+
+            combat_apply_vampirisme(move, acteur, degats);
+
+            combat_statut_recoil_attaque(acteur, degats);
 
             if (cible.hp <= 0) {
                 notify_death_hooks(cible, acteur, _action);
             }
+
+            combat_apply_move_status_effects(move, acteur, cible);
+            combat_apply_move_stat_effects(move, acteur, cible);
+            combat_apply_move_dispel_one(move, acteur, cible);
+            combat_trigger_poser_apres_degats(move, acteur, cible);
+            combat_combo_heroique_register_hit(acteur, _move_eff, cible);
         }
         
-        // --- NOUVEAU : EFFETS DE MOVES SPÉCIAUX ---
+        combat_apply_move_self_effects(move, acteur);
+        
+        // --- EFFETS DE MOVES SPÉCIAUX ---
         handle_custom_move_effects(move, acteur, cibles);
+        combat_talent_roi_des_dieux_apres_attaque(acteur, cibles, _action);
 
     } else if (_action.type_action == "deplacement") {
+        if (combat_debug_active()) {
+            combat_debug_log("Déplacement vers case " + string(_action.data), COMBAT_DBG_CAT_ACTION);
+        }
         execute_displacement_logic(_action);
     } else if (_action.type_action == "switch") {
+        if (combat_debug_active()) {
+            combat_debug_log("Switch sort #" + string(_action.data.out_index)
+                + " → entre #" + string(_action.data.in_index), COMBAT_DBG_CAT_ACTION);
+        }
         execute_switch_logic(_action);
     } else if (_action.type_action == "capture") {
+        if (combat_debug_active()) combat_debug_log("Tentative de capture", COMBAT_DBG_CAT_ACTION);
         combat_tenter_capture(_action.acteur);
+    }
+}
+
+function combat_acteur_action_en_attente(_acteur) {
+    if (!instance_exists(obj_turnBasedController)) return false;
+    var _queue = obj_turnBasedController.actions_queue;
+    for (var i = 0; i < array_length(_queue); i++) {
+        if (_queue[i].acteur == _acteur) return true;
+    }
+    return false;
+}
+
+function combat_marquer_action_annulee(_acteur, _raison) {
+    if (!instance_exists(obj_turnBasedController)) return;
+    var _queue = obj_turnBasedController.actions_queue;
+    for (var i = 0; i < array_length(_queue); i++) {
+        if (_queue[i].acteur == _acteur) {
+            _queue[i].combat_skip_tour = true;
+            _queue[i].combat_skip_raison = _raison;
+        }
+    }
+    _acteur.combat_tour_skip_vis = 150;
+}
+
+/// @description Talent Zeus — annule le tour des cibles n'ayant pas encore agi.
+function combat_talent_roi_des_dieux_apres_attaque(_attaquant, _cibles, _action) {
+    if (!instance_exists(_attaquant) || !instance_exists(_attaquant.talent)) return;
+    if (_attaquant.talent.talent_id != "roi_des_dieux") return;
+
+    var _ctrl = instance_find(obj_turnBasedController, 0);
+    if (_ctrl == noone) return;
+
+    for (var i = 0; i < array_length(_cibles); i++) {
+        var _cible = _cibles[i];
+        if (!instance_exists(_cible) || _cible.hp <= 0) continue;
+        if (_cible == _attaquant) continue;
+
+        if (_ctrl.roi_des_dieux_derniere_cible == _cible) continue;
+        if (!combat_acteur_action_en_attente(_cible)) continue;
+
+        combat_marquer_action_annulee(_cible, "Roi des dieux");
+        _ctrl.roi_des_dieux_derniere_cible = _cible;
+
+        var _nom_c = instance_exists(obj_combat) ? obj_combat.langue_get(_cible.name) : string(_cible.name);
+        var _msg = _nom_c + " — tour annulé ! (Roi des dieux)";
+        queue_talent_action(_attaquant, _cible, spr_test_debuff, _msg, -1);
+        combat_statut_popup(_cible, "Tour annulé !");
     }
 }
 
@@ -480,9 +709,18 @@ function execute_switch_logic(_action) {
     if (_eq != noone) {
         var out_idx = _action.data.out_index;
         var in_idx  = _action.data.in_index;
+
+        var creature_out = combat_get_creature_equipe_index(_eq, out_idx);
+        var creature_in  = combat_get_creature_equipe_index(_eq, in_idx);
+
+        if (!instance_exists(creature_out) || !instance_exists(creature_in)) {
+            show_debug_message("[SWITCH] Index invalide out=" + string(out_idx) + " in=" + string(in_idx));
+            return;
+        }
+        if (!combat_acteur_est_vivant(creature_in)) return;
         
-        var creature_out = _eq.creatures[out_idx];
-        var creature_in  = _eq.creatures[in_idx];
+        var _cases_ref = (_eq == _combat.equipe_joueur) ? _combat.cases_joueur : _combat.cases_ennemi;
+        var _case_slot = (out_idx < array_length(_cases_ref)) ? _cases_ref[out_idx] : 0;
         
         // --- REDIRECTION DES CIBLES ---
         // On parcourt les actions qui ne sont pas encore effectuées
@@ -504,17 +742,24 @@ function execute_switch_logic(_action) {
         _eq.creatures[in_idx]  = creature_out;
         
         // Transfert de position logique
-        creature_in.case_        = creature_out.case_;
-        creature_in.slot_visual  = creature_out.slot_visual;
+        creature_in.case_       = _case_slot;
+        creature_in.slot_visual = (out_idx == 0) ? 0 : 2;
         
         // Orientation miroir si ennemi
         var is_ennemi = (_eq == _combat.equipe_ennemi);
         creature_in.image_xscale = is_ennemi ? -abs(creature_in.image_xscale) : abs(creature_in.image_xscale);
 
-        // Reset offsets pour la nouvelle
+        // Reset visuel remplaçant
         creature_in.x_offset = 0;
         creature_in.y_offset = 0;
-        creature_in.image_alpha = 1; // Assurer la visibilité complète
+        creature_in.image_alpha = 1;
+        combat_acteur_restore_idle(creature_in);
+        creature_in.combat_sprite_idle_saved = false;
+        creature_in.combat_hurt_active = false;
+        creature_in.combat_hurt_timer = 0;
+
+        var _nom_in = is_struct(creature_in.name) ? (creature_in.name[$ global.langue] ?? "?") : string(creature_in.name);
+        show_debug_message("--- SWITCH : " + _nom_in + " entre en jeu (slot " + string(out_idx) + ", case " + string(_case_slot) + ")");
 
         var _ctx_switch = {
             action: _action,
@@ -522,29 +767,47 @@ function execute_switch_logic(_action) {
             creature_out: creature_out,
             creature_in: creature_in
         };
+        combat_trigger_on_acteur_retire(creature_out);
+
         emit_combat_hook(COMBAT_HOOK.ON_SWITCH, creature_out, _ctx_switch);
         emit_combat_hook(COMBAT_HOOK.ON_SWITCH, creature_in, _ctx_switch);
+        combat_talent_environnement_marin_entree(creature_in);
     }
 }
 
 function execute_displacement_logic(_action) {
     var acteur = _action.acteur;
+
+    if (!combat_acteur_peut_deplacer(acteur)) {
+        if (combat_debug_active()) {
+            combat_debug_log(combat_debug_actor_name(acteur) + " ne peut pas se déplacer (statut)", COMBAT_DBG_CAT_ACTION);
+        }
+        show_debug_message("!!! " + string(acteur.name) + " ne peut pas se déplacer !");
+        if (variable_instance_exists(acteur, "image_blend")) acteur.image_blend = c_white;
+        return;
+    }
     
-    // --- NOUVEAU : ENTRAVE (CHATIMENT) ---
+    // --- ENTRAVE (CHATIMENT) ---
     if (variable_instance_exists(acteur, "can_move") && !acteur.can_move) {
+        if (combat_debug_active()) {
+            combat_debug_log(combat_debug_actor_name(acteur) + " est entravé — déplacement annulé", COMBAT_DBG_CAT_ACTION);
+        }
         show_debug_message("!!! " + string(acteur.name) + " est entravé et ne peut pas bouger !");
         acteur.image_blend = c_white; // Reset visuel
         acteur.can_move = true;      // On libère pour le prochain tour
         return;
     }
     
-    var nouvelle_case = _action.data;
+    var nouvelle_case = combat_deplacement_case_effective(acteur, _action.data);
     
     // On ne vérifie que sur la MÊME LIGNE
     var obstacle = get_acteur_sur_case_et_ligne(nouvelle_case, acteur.slot_visual);
     
     if (obstacle == noone || obstacle == acteur) {
         update_actor_case(acteur, nouvelle_case);
+        if (combat_debug_active()) {
+            combat_debug_log(combat_debug_actor_name(acteur) + " → case " + string(nouvelle_case), COMBAT_DBG_CAT_ACTION);
+        }
     } else {
         // Sécurité poids par défaut
         var _poids_acteur = variable_instance_exists(acteur, "poids") ? acteur.poids : 10;
@@ -557,11 +820,17 @@ function execute_displacement_logic(_action) {
             if (case_derriere >= 0 && case_derriere <= 5 && get_acteur_sur_case_et_ligne(case_derriere, obstacle.slot_visual) == noone) {
                 update_actor_case(obstacle, case_derriere);
                 update_actor_case(acteur, nouvelle_case);
+                if (combat_debug_active()) {
+                    combat_debug_log(combat_debug_actor_name(acteur) + " pousse "
+                        + combat_debug_actor_name(obstacle) + " vers case " + string(case_derriere), COMBAT_DBG_CAT_ACTION);
+                }
                 show_debug_message("--- POUSSÉE REUSSIE : " + string(acteur.name) + " pousse " + string(obstacle.name));
             } else {
+                if (combat_debug_active()) combat_debug_log("Poussée échouée : pas de place derrière l'obstacle", COMBAT_DBG_CAT_ACTION);
                 show_debug_message("--- DÉPLACEMENT ÉCHOUÉ : Obstacle immobile derrière");
             }
         } else {
+            if (combat_debug_active()) combat_debug_log("Déplacement échoué : poids insuffisant", COMBAT_DBG_CAT_ACTION);
             show_debug_message("--- DÉPLACEMENT ÉCHOUÉ : Pas assez de poids");
         }
     }
@@ -574,41 +843,43 @@ function update_actor_case(_acteur, _nouvelle_case) {
         return;
     }
     var _combat = _ctrl.combat;
-    if (instance_exists(_combat)) {
-        var found = false;
-        var _nom = is_struct(_acteur.name) ? (_acteur.name[$ global.langue] ?? "Inconnu") : string(_acteur.name);
-        
-        // --- JOUEUR ---
-        for (var i = 0; i < 2; i++) {
-            if (_combat.equipe_joueur.creatures[i] == _acteur) { 
-                _combat.cases_joueur[i] = _nouvelle_case; 
-                found = true; 
-                show_debug_message("--- POSITION MAJ : " + _nom + " (Creat." + string(i) + ") sur Case " + string(_nouvelle_case));
-                break; 
-            }
-        }
-        if (!found && _combat.dresseur_joueur == _acteur) { 
-            _combat.cases_joueur[2] = _nouvelle_case; 
-            found = true; 
-            show_debug_message("--- POSITION MAJ : " + _nom + " (Dresseur J) sur Case " + string(_nouvelle_case));
-        }
-        
-        // --- ENNEMI ---
-        if (!found) {
-            for (var i = 0; i < 2; i++) {
-                if (_combat.equipe_ennemi.creatures[i] == _acteur) { 
-                    _combat.cases_ennemi[i] = _nouvelle_case; 
-                    found = true; 
-                    show_debug_message("--- POSITION MAJ : " + _nom + " (Creat. Enn." + string(i) + ") sur Case " + string(_nouvelle_case));
-                    break; 
-                }
-            }
-            if (!found && _combat.dresseur_ennemie == _acteur) { 
-                _combat.cases_ennemi[2] = _nouvelle_case; 
-                found = true; 
-                show_debug_message("--- POSITION MAJ : " + _nom + " (Dresseur E) sur Case " + string(_nouvelle_case));
-            }
+    if (!instance_exists(_combat)) return;
+
+    var found = false;
+    var _nom = is_struct(_acteur.name) ? (_acteur.name[$ global.langue] ?? "Inconnu") : string(_acteur.name);
+    var _nb = _combat.nb_actives;
+
+    // --- JOUEUR ---
+    for (var i = 0; i < _nb; i++) {
+        if (combat_get_creature("joueur", i) == _acteur) {
+            _combat.cases_joueur[i] = _nouvelle_case;
+            found = true;
+            show_debug_message("--- POSITION MAJ : " + _nom + " (Creat." + string(i) + ") sur Case " + string(_nouvelle_case));
+            break;
         }
     }
+    if (!found && _combat.dresseur_joueur == _acteur) {
+        _combat.cases_joueur[2] = _nouvelle_case;
+        found = true;
+        show_debug_message("--- POSITION MAJ : " + _nom + " (Dresseur J) sur Case " + string(_nouvelle_case));
+    }
+
+    // --- ENNEMI ---
+    if (!found) {
+        for (var j = 0; j < _nb; j++) {
+            if (combat_get_creature("ennemi", j) == _acteur) {
+                _combat.cases_ennemi[j] = _nouvelle_case;
+                found = true;
+                show_debug_message("--- POSITION MAJ : " + _nom + " (Creat. Enn." + string(j) + ") sur Case " + string(_nouvelle_case));
+                break;
+            }
+        }
+        if (!found && _combat.dresseur_ennemie == _acteur) {
+            _combat.cases_ennemi[2] = _nouvelle_case;
+            found = true;
+            show_debug_message("--- POSITION MAJ : " + _nom + " (Dresseur E) sur Case " + string(_nouvelle_case));
+        }
+    }
+
     _acteur.case_ = _nouvelle_case;
 }

@@ -55,6 +55,8 @@ boost_defense = 0
 boost_defense_spe = 0
 boost_vitesse = 0
 
+combat_statuts = []
+
 //		COMPORTEMENT		//
 dressseur = noone
 

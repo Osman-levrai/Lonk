@@ -2,8 +2,189 @@
 // scr_combat_utils
 // ================================================
 
+/// @description Camp humain défini explicitement (mode libre / custom).
+function combat_camp_humain_defini() {
+    return variable_global_exists("combat_camp_humain")
+        && is_string(global.combat_camp_humain)
+        && global.combat_camp_humain != "";
+}
+
+/// @description Vrai si le humain contrôle ce camp pendant la planification.
+function combat_camp_est_humain(_camp) {
+    if (variable_global_exists("combat_pvp") && global.combat_pvp) return true;
+    if (combat_camp_humain_defini()) return _camp == global.combat_camp_humain;
+    if (variable_global_exists("combat_ia_joueur") && global.combat_ia_joueur) return _camp == "ennemi";
+    return _camp == "joueur";
+}
+
+/// @description Vrai si l'IA contrôle ce camp.
+function combat_camp_est_ia(_camp) {
+    if (variable_global_exists("combat_pvp") && global.combat_pvp) return false;
+    return !combat_camp_est_humain(_camp);
+}
+
+/// @description Poursuit la planification du camp courant (humain → menu, IA → remplissage auto).
+function combat_continuer_planification_camp(_combat) {
+    var _camp = _combat.tour_actuel;
+
+    if (combat_camp_est_ia(_camp)) {
+        _combat.desactiver_boutons();
+        var _finir_tour = (_camp == "ennemi");
+        ai_jouer_tour_camp(_combat, _camp, _finir_tour);
+
+        if (!_finir_tour) {
+            _combat.tour_actuel = "ennemi";
+            _combat.sequence_index = 0;
+            _combat.init_sequence();
+            combat_continuer_planification_camp(_combat);
+        }
+    } else {
+        _combat.activer();
+    }
+}
+
+/// @description Début d'un cycle de planification (tour 1 ou après résolution).
+function combat_demarrer_planification(_combat) {
+    combat_statuts_activer_pending();
+    _combat.tour_actuel = "joueur";
+    _combat.sequence_index = 0;
+    _combat.actions_joueur = [];
+    _combat.actions_ennemi = [];
+    _combat.init_sequence();
+    combat_continuer_planification_camp(_combat);
+}
+
+/// @description Acteur encore en vie (PV > 0).
+function combat_acteur_est_vivant(_acteur) {
+    return instance_exists(_acteur) && _acteur.hp > 0;
+}
+
+/// @description Une réserviste vivante est disponible sur le banc.
+function combat_reserve_vivante_disponible(_camp) {
+    if (!instance_exists(obj_combat)) return false;
+    var _eq = (_camp == "joueur") ? obj_combat.equipe_joueur : obj_combat.equipe_ennemi;
+    if (_eq == noone) return false;
+    var _nb = obj_combat.nb_actives;
+    for (var i = _nb; i < array_length(_eq.creatures); i++) {
+        if (combat_acteur_est_vivant(_eq.creatures[i])) return true;
+    }
+    return false;
+}
+
+/// @description Retire les cibles KO d'une liste.
+function combat_filtrer_cibles_vivantes(_cibles) {
+    var _out = [];
+    for (var i = 0; i < array_length(_cibles); i++) {
+        if (combat_acteur_est_vivant(_cibles[i])) {
+            array_push(_out, _cibles[i]);
+        }
+    }
+    return _out;
+}
+
+/// @description L'attaque a besoin d'au moins une cible vivante pour s'exécuter.
+function combat_move_besoin_cible_vivante(_move) {
+    if (!instance_exists(_move)) return false;
+    if (combat_move_is_non_offensif(_move) || combat_move_is_terrain(_move)) return false;
+    return true;
+}
+
+/// @description Acteur du camp joueur (équipe ou dresseur).
+function combat_acteur_est_camp_joueur(_acteur) {
+    if (!instance_exists(_acteur) || !instance_exists(obj_combat)) return false;
+    if (_acteur == obj_combat.dresseur_joueur) return true;
+    if (obj_combat.equipe_joueur == noone) return false;
+    for (var i = 0; i < array_length(obj_combat.equipe_joueur.creatures); i++) {
+        if (obj_combat.equipe_joueur.creatures[i] == _acteur) return true;
+    }
+    return false;
+}
+
+/// @description Prépare les cibles d'une action ; retourne false si re-ciblage joueur requis.
+function combat_preparer_cibles_action(_action) {
+    if (_action.type_action != "capacite") return true;
+    if (!is_struct(_action.data) || !variable_struct_exists(_action.data, "cibles")) return true;
+
+    _action.data.cibles = combat_filtrer_cibles_vivantes(_action.data.cibles);
+    var _move = _action.data.move;
+    _action.data.cibles = combat_appliquer_taunt_cibles(_move, _action.data.cibles);
+    _action.data.cibles = combat_appliquer_redirection_cibles(_move, _action.data.cibles);
+    if (!combat_move_besoin_cible_vivante(_move)) return true;
+    if (array_length(_action.data.cibles) > 0) return true;
+
+    if (combat_acteur_est_camp_joueur(_action.acteur)) {
+        if (instance_exists(obj_combat) && instance_exists(obj_combat.menu_ciblage)) {
+            obj_combat.menu_ciblage.ouvrir_retarget(_action);
+            if (instance_exists(obj_turnBasedController)) {
+                obj_turnBasedController.current_text = "Cible KO ! Choisissez une nouvelle cible.";
+            }
+            obj_turnBasedController.etat_combat = "RETARGET";
+            return false;
+        }
+    }
+
+    _action.data.cibles = ai_choisir_cibles(_move);
+    return (array_length(_action.data.cibles) > 0);
+}
+
 // Grille partagée 0-5 :
 // 0=G_soi | 1=C_soi | 2=D_soi | 3=G_ennemi | 4=C_ennemi | 5=D_ennemi
+
+/// @description Créature d'un camp par index (gère combat sauvage : index 0 = créature sauvage).
+function combat_get_creature(_camp, _idx) {
+    var _eq = (_camp == "joueur") ? obj_combat.equipe_joueur : obj_combat.equipe_ennemi;
+    if (_eq != noone && _idx < array_length(_eq.creatures)) {
+        return _eq.creatures[_idx];
+    }
+    if (_camp == "ennemi" && _idx == 0 && obj_combat.type_combat == "sauvage"
+    && instance_exists(obj_combat.dresseur_ennemie)) {
+        return obj_combat.dresseur_ennemie;
+    }
+    return noone;
+}
+
+/// @description Nombre de combattants créatures d'un camp (sauvage = 1).
+function combat_nb_creatures_camp(_camp) {
+    var _eq = (_camp == "joueur") ? obj_combat.equipe_joueur : obj_combat.equipe_ennemi;
+    var _n = (_eq != noone) ? array_length(_eq.creatures) : 0;
+    if (_camp == "ennemi" && _n == 0 && obj_combat.type_combat == "sauvage") return 1;
+    return _n;
+}
+
+/// @description Cache les acteurs TB dans la room (dessin GUI uniquement).
+function combat_prepare_acteurs_tb(_setup) {
+    if (!is_struct(_setup)) return;
+    var _prep = function(_inst) {
+        if (!instance_exists(_inst)) return;
+        _inst.combat_tb_only = true;
+        _inst.x = -10000;
+        _inst.y = -10000;
+    };
+    var _eqs = [_setup.equipe_joueur, _setup.equipe_ennemi];
+    for (var e = 0; e < 2; e++) {
+        var _eq = _eqs[e];
+        if (_eq == noone) continue;
+        for (var i = 0; i < array_length(_eq.creatures); i++) {
+            _prep(_eq.creatures[i]);
+        }
+    }
+    _prep(_setup.dresseur_joueur);
+    _prep(_setup.dresseur_ennemie);
+}
+
+/// @description Synchronise case_ / slot_visual des instances avec la grille combat.
+function combat_sync_acteurs_terrain() {
+    if (!instance_exists(obj_combat)) return;
+    var acteurs = get_tous_acteurs();
+    for (var i = 0; i < array_length(acteurs); i++) {
+        var a = acteurs[i];
+        if (!instance_exists(a.acteur)) continue;
+        a.acteur.case_ = a.case_;
+        a.acteur.slot_visual = a.slot;
+        if (!variable_instance_exists(a.acteur, "x_offset")) a.acteur.x_offset = 0;
+        if (!variable_instance_exists(a.acteur, "y_offset")) a.acteur.y_offset = 0;
+    }
+}
 
 // Convertit une case 0-5 en position GUI
 // _case   : 0-5
@@ -49,41 +230,54 @@ function case_libre(_case) {
     return !variable_struct_exists(map_, "c" + string(_case));
 }
 
-// Retourne tous les acteurs du combat avec leur case et slot
+// Retourne tous les acteurs du combat avec leur case et slot (2 slots créatures max)
 function get_tous_acteurs() {
     var liste = [];
-    var nb_j = min(obj_combat.nb_actives, array_length(obj_combat.equipe_joueur.creatures));
-    var nb_e = min(obj_combat.nb_actives, array_length(obj_combat.equipe_ennemi.creatures));
+    var _slots = obj_combat.nb_actives;
 
-    for (var i = 0; i < nb_j; i++) {
+    for (var i = 0; i < _slots; i++) {
+        var _cj = combat_get_creature("joueur", i);
+        if (instance_exists(_cj) && combat_acteur_est_vivant(_cj)) {
+            array_push(liste, {
+                acteur : _cj,
+                case_   : obj_combat.cases_joueur[i],
+                slot   : (i == 0) ? 0 : 2,
+                equipe : "joueur"
+            });
+        }
+    }
+    if (instance_exists(obj_combat.dresseur_joueur) && combat_acteur_est_vivant(obj_combat.dresseur_joueur)) {
         array_push(liste, {
-            acteur : obj_combat.equipe_joueur.creatures[i],
-            case_   : obj_combat.cases_joueur[i],    // 0-5
-            slot   : (i == 0) ? 0 : 2,              // ligne verticale
+            acteur : obj_combat.dresseur_joueur,
+            case_   : obj_combat.cases_joueur[2],
+            slot   : 1,
             equipe : "joueur"
         });
     }
-    array_push(liste, {
-        acteur : obj_combat.dresseur_joueur,
-        case_   : obj_combat.cases_joueur[2],
-        slot   : 1,
-        equipe : "joueur"
-    });
 
-    for (var i = 0; i < nb_e; i++) {
+    var _sauvage_sans_dresseur = (obj_combat.type_combat == "sauvage"
+        && array_length(obj_combat.equipe_ennemi.creatures) == 0);
+
+    for (var j = 0; j < _slots; j++) {
+        var _ce = combat_get_creature("ennemi", j);
+        if (instance_exists(_ce) && combat_acteur_est_vivant(_ce)) {
+            array_push(liste, {
+                acteur : _ce,
+                case_   : obj_combat.cases_ennemi[j],
+                slot   : (j == 0) ? 0 : 2,
+                equipe : "ennemi"
+            });
+        }
+    }
+    if (!_sauvage_sans_dresseur && instance_exists(obj_combat.dresseur_ennemie)
+    && combat_acteur_est_vivant(obj_combat.dresseur_ennemie)) {
         array_push(liste, {
-            acteur : obj_combat.equipe_ennemi.creatures[i],
-            case_   : obj_combat.cases_ennemi[i],
-            slot   : (i == 0) ? 0 : 2,
+            acteur : obj_combat.dresseur_ennemie,
+            case_   : obj_combat.cases_ennemi[2],
+            slot   : 1,
             equipe : "ennemi"
         });
     }
-    array_push(liste, {
-        acteur : obj_combat.dresseur_ennemie,
-        case_   : obj_combat.cases_ennemi[2],
-        slot   : 1,
-        equipe : "ennemi"
-    });
 
     return liste;
 }
@@ -93,7 +287,9 @@ function get_acteur_sur_case_et_ligne(_case, _slot) {
     var acteurs = get_tous_acteurs();
     for (var i = 0; i < array_length(acteurs); i++) {
         var a = acteurs[i];
-        if (a.case_ == _case && a.slot == _slot) return a.acteur;
+        if (a.case_ == _case && a.slot == _slot) {
+            if (combat_acteur_est_vivant(a.acteur)) return a.acteur;
+        }
     }
     return noone;
 }
@@ -103,7 +299,9 @@ function get_acteurs_sur_case(_case) {
     var liste = [];
     var acteurs = get_tous_acteurs();
     for (var i = 0; i < array_length(acteurs); i++) {
-        if (acteurs[i].case_ == _case) array_push(liste, acteurs[i].acteur);
+        if (acteurs[i].case_ == _case && combat_acteur_est_vivant(acteurs[i].acteur)) {
+            array_push(liste, acteurs[i].acteur);
+        }
     }
     return liste;
 }
@@ -136,29 +334,48 @@ function get_cases_deplacements_possibles(_case_actuelle) {
 }
 
 // Retourne l'acteur qui agit actuellement
-function get_acteur_actuel() {
-    var equipe_active  = (obj_combat.tour_actuel == "joueur") ? obj_combat.equipe_joueur  : obj_combat.equipe_ennemi;
-    var dresseur_actif = (obj_combat.tour_actuel == "joueur") ? obj_combat.dresseur_joueur : obj_combat.dresseur_ennemie;
-    var cases_active   = (obj_combat.tour_actuel == "joueur") ? obj_combat.cases_joueur   : obj_combat.cases_ennemi;
+function get_acteur_actuel(_combat_inst = noone) {
+    var _c = _combat_inst;
+    if (!instance_exists(_c)) {
+        _c = instance_find(obj_combat, 0);
+    }
+    if (!instance_exists(_c)) {
+        return { acteur: noone, case_: 0, slot: 0 };
+    }
 
-    var etape = obj_combat.sequence[obj_combat.sequence_index];
+    var equipe_active  = (_c.tour_actuel == "joueur") ? _c.equipe_joueur  : _c.equipe_ennemi;
+    var dresseur_actif = (_c.tour_actuel == "joueur") ? _c.dresseur_joueur : _c.dresseur_ennemie;
+    var cases_active   = (_c.tour_actuel == "joueur") ? _c.cases_joueur   : _c.cases_ennemi;
+
+    if (!is_array(_c.sequence) || array_length(_c.sequence) == 0
+    || _c.sequence_index < 0 || _c.sequence_index >= array_length(_c.sequence)) {
+        return { acteur: noone, case_: 0, slot: 0 };
+    }
+
+    var etape = _c.sequence[_c.sequence_index];
     if (etape == "dresseur") {
         return { acteur: dresseur_actif, case_: cases_active[2], slot: 1 };
     }
     var idx = get_creature_index(etape);
+    var _acteur = combat_get_creature(_c.tour_actuel, idx);
+    if (!instance_exists(_acteur)) {
+        return { acteur: noone, case_: 0, slot: 0 };
+    }
     return {
-        acteur : equipe_active.creatures[idx],
+        acteur : _acteur,
         case_   : cases_active[idx],
         slot   : (idx == 0) ? 0 : 2
     };
 }
 
 function peut_se_cibler_soi(_move, _acteur_actuel, _cible) {
-    // Même instance exacte → interdit seulement pour solo
+    if (variable_instance_exists(_move, "effect_id") && _move.effect_id == "redirection_poseidon") {
+        if (_cible == _acteur_actuel) return false;
+        return get_actor_team(_cible) == get_actor_team(_acteur_actuel);
+    }
     if (_cible == _acteur_actuel) {
         return (_move.range != "solo");
     }
-    // Instances différentes → toujours autorisé (même si même objet/type)
     return true;
 }
 
@@ -175,6 +392,20 @@ function get_acteurs_en_radius(_case_centre, _radius) {
         }
     }
     return liste;
+}
+
+/// @description Tous les acteurs vivants sur une ligne (slot) d'un camp donné.
+function get_acteurs_en_ligne(_slot, _camp = "") {
+    var _out = [];
+    var _all = get_tous_acteurs();
+    for (var i = 0; i < array_length(_all); i++) {
+        if (_all[i].slot != _slot) continue;
+        if (_camp != "" && _all[i].equipe != _camp) continue;
+        if (combat_acteur_est_vivant(_all[i].acteur)) {
+            array_push(_out, _all[i].acteur);
+        }
+    }
+    return _out;
 }
 
 function resolve_talent_fx_sprite(_ref) {
@@ -246,4 +477,26 @@ function step_talent_fx_on_actor(_actor) {
 function get_talent_fx_draw_frame(_actor, _spr) {
     if (!variable_instance_exists(_actor, "talent_fx_subimage")) return 0;
     return clamp(floor(_actor.talent_fx_subimage), 0, sprite_get_number(_spr) - 1);
+}
+
+/// @description Équipe (obj_equipe) contenant ce combattant.
+function combat_get_equipe_acteur(_acteur) {
+    if (!instance_exists(obj_combat) || !instance_exists(_acteur)) return noone;
+    var _c = obj_combat;
+    if (_acteur == _c.dresseur_joueur) return _c.equipe_joueur;
+    if (_acteur == _c.dresseur_ennemie) return _c.equipe_ennemi;
+    for (var i = 0; i < array_length(_c.equipe_joueur.creatures); i++) {
+        if (_c.equipe_joueur.creatures[i] == _acteur) return _c.equipe_joueur;
+    }
+    for (var j = 0; j < array_length(_c.equipe_ennemi.creatures); j++) {
+        if (_c.equipe_ennemi.creatures[j] == _acteur) return _c.equipe_ennemi;
+    }
+    return noone;
+}
+
+/// @description Créature d'équipe par index banc (avec garde-fou).
+function combat_get_creature_equipe_index(_eq, _index) {
+    if (_eq == noone || !variable_instance_exists(_eq, "creatures")) return noone;
+    if (_index < 0 || _index >= array_length(_eq.creatures)) return noone;
+    return _eq.creatures[_index];
 }

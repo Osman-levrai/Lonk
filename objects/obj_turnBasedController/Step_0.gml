@@ -1,5 +1,8 @@
 // obj_turnBasedController — Step Event
 
+combat_debug_handle_input();
+combat_cam_update(id);
+
 // --- Combat terminé : on attend la validation du joueur pour quitter ---
 if (etat_combat == "FIN") {
     if (InputPressed(INPUT_VERB.ACCEPT)) {
@@ -27,20 +30,33 @@ if (etat_combat == "FIN") {
 
 var _all_for_fx = get_tous_acteurs();
 for (var _fx_i = 0; _fx_i < array_length(_all_for_fx); _fx_i++) {
-    step_talent_fx_on_actor(_all_for_fx[_fx_i].acteur);
+    var _a = _all_for_fx[_fx_i].acteur;
+    step_talent_fx_on_actor(_a);
+    combat_acteur_step_hurt(_a);
 }
 
-if (tours_fini) {
+if (tours_fini && !combat_placement_terrain_en_attente()) {
     show_debug_message("--- TOURS FINI : Lancement résolution ---");
     resolve_turn();
 }
 
-switch (etat_combat) {
+var _debug_freeze = combat_debug_freeze_resolution(etat_combat)
+    || combat_placement_terrain_en_attente();
+
+if (combat_placement_terrain_en_attente()) {
+    if (etat_combat != "RETARGET") etat_combat = "RETARGET";
+}
+
+if (!_debug_freeze) switch (etat_combat) {
     
+    case "RETARGET":
+        break;
+
     case "RESOLVING":
         if (array_length(talent_actions_queue) > 0) {
             current_action = array_shift(talent_actions_queue);
             current_text = current_action.text;
+            combat_debug_log_talent_fx(current_action.text);
 
             var _target = current_action.target;
             if (instance_exists(_target)) {
@@ -80,16 +96,42 @@ switch (etat_combat) {
             // --- Remplace les créatures actives KO par des réservistes vivantes ---
             combat_remplacer_ko();
 
+            combat_statuts_fin_tour();
+
             etat_combat = "PLANNING";
-            combat.activer();
+            combat_debug_on_turn_end();
+            combat_vfx_end_action(id);
+            combat_demarrer_planification(combat);
             break;
         }
         
         current_action = array_shift(actions_queue);
         show_debug_message("Action en cours : " + current_action.type_action + " (Reste " + string(array_length(actions_queue)) + ")");
+        combat_debug_log_action(current_action);
 
-        if (!instance_exists(current_action.acteur) || current_action.acteur.hp <= 0) {
-            break; 
+        if (!instance_exists(current_action.acteur)) {
+            break;
+        }
+        if (current_action.type_action != "switch" && current_action.acteur.hp <= 0) {
+            break;
+        }
+
+        if (variable_struct_exists(current_action, "combat_skip_tour") && current_action.combat_skip_tour) {
+            var _skip_nom = obj_combat.langue_get(current_action.acteur.name);
+            var _skip_raison = variable_struct_exists(current_action, "combat_skip_raison")
+                ? current_action.combat_skip_raison : "Roi des dieux";
+            current_text = _skip_nom + " — tour annulé ! (" + _skip_raison + ")";
+            etat_combat = "ANIM_TALENT";
+            timer_resolution = 50 / global.animation_speed;
+            break;
+        }
+
+        if (current_action.type_action == "capacite") {
+            if (!combat_preparer_cibles_action(current_action)) {
+                array_insert(actions_queue, 0, current_action);
+                current_action = noone;
+                break;
+            }
         }
         
         // Reset offsets visuels pour le nouvel acteur
@@ -98,13 +140,19 @@ switch (etat_combat) {
         
         var _nom = obj_combat.langue_get(current_action.acteur.name);
         if (current_action.type_action == "capacite") {
+            combat_vfx_start_action(id, current_action.acteur, current_action.data.move, current_action.data.cibles, "capacite");
             current_text = _nom + " utilise [" + obj_combat.langue_get(current_action.data.move.nom) + "] !";
             etat_combat = "ANIM_START";
             timer_resolution = 45 / global.animation_speed;
         } else if (current_action.type_action == "deplacement") {
+            combat_vfx_start_action(id, current_action.acteur, undefined, [], "deplacement");
+            combat_dash_vis_prepare(id, current_action.acteur);
             current_text = _nom + " se déplace...";
             etat_combat = "ANIM_MOVE_SIMPLE";
-            timer_resolution = 45 / global.animation_speed;
+            timer_resolution = combat_frames_to_timer(
+                combat_acteur_dash_move_frames(current_action.acteur)
+            );
+            id.move_timer_initial = timer_resolution;
             
             // Calcul cible pour déplacement simple
             var _p_orig = get_pos_terrain_case(current_action.acteur.case_, current_action.acteur.slot_visual, display_get_gui_width(), display_get_gui_height());
@@ -112,9 +160,14 @@ switch (etat_combat) {
             target_x_offset = _p_dest.x - _p_orig.x;
             target_y_offset = _p_dest.y - _p_orig.y;
         } else if (current_action.type_action == "switch") {
-            var _eq = (obj_combat.tour_actuel == "joueur") ? obj_combat.equipe_joueur : obj_combat.equipe_ennemi;
-            var _in_creature = _eq.creatures[current_action.data.in_index];
-            var _in_name = is_struct(_in_creature.name) ? (_in_creature.name[$ global.langue] ?? "???") : string(_in_creature.name);
+            var _eq = combat_get_equipe_acteur(current_action.acteur);
+            var _in_creature = combat_get_creature_equipe_index(_eq, current_action.data.in_index);
+            var _in_name = "?";
+            if (instance_exists(_in_creature)) {
+                _in_name = is_struct(_in_creature.name)
+                    ? (_in_creature.name[$ global.langue] ?? "???")
+                    : string(_in_creature.name);
+            }
             
             current_text = _nom + " se retire ! " + _in_name + " entre !";
             etat_combat = "ANIM_MOVE_SIMPLE"; 
@@ -129,6 +182,7 @@ switch (etat_combat) {
         break;
 
     case "ANIM_START":
+        combat_vfx_follow_acteur(id);
         timer_resolution -= 1;
         if (timer_resolution <= 0) {
             var _acteur = current_action.acteur;
@@ -151,34 +205,109 @@ switch (etat_combat) {
             
             target_x_offset = (_tx + (_dir * _dist_stop)) - _p_orig.x;
             target_y_offset = _ty - _p_orig.y;
-            
+
+            combat_dash_vis_prepare(id, _acteur);
             etat_combat = "ANIM_DASH";
-            timer_resolution = 12 / global.animation_speed;
+            var _dist_dash = point_distance(0, 0, target_x_offset, target_y_offset);
+            timer_resolution = combat_frames_to_timer(
+                combat_acteur_dash_approach_frames(_acteur, current_action.data.move, _dist_dash)
+            );
+            id.move_timer_initial = timer_resolution;
         }
         break;
 
     case "ANIM_DASH":
+        combat_vfx_follow_acteur(id);
         var _acteur = current_action.acteur;
-        _acteur.x_offset = lerp(_acteur.x_offset, target_x_offset, 0.25 * global.animation_speed);
-        _acteur.y_offset = lerp(_acteur.y_offset, target_y_offset, 0.25 * global.animation_speed);
+        if (current_action.type_action == "capacite") {
+            combat_dash_vis_step(id, _acteur);
+        }
+        var _prog_d = (id.move_timer_initial > 0)
+            ? clamp(1 - timer_resolution / id.move_timer_initial, 0, 1) : 1;
+        _acteur.x_offset = target_x_offset * _prog_d;
+        _acteur.y_offset = target_y_offset * _prog_d;
         
         timer_resolution -= 1;
         if (timer_resolution <= 0) {
             _acteur.x_offset = target_x_offset;
             _acteur.y_offset = target_y_offset;
-            apply_action_logic(current_action);
-            
+
             if (current_action.type_action == "capacite") {
-                var _cbs = current_action.data.cibles;
-                for(var i=0; i<array_length(_cbs); i++) { if (instance_exists(_cbs[i])) _cbs[i].vfx_shake = 12; }
+                var _spr_atk = id.anim_attack_sprite;
+                if (_spr_atk == -1 || !sprite_exists(_spr_atk)) {
+                    _spr_atk = combat_acteur_attack_sprite(_acteur, current_action.data.move);
+                    id.anim_attack_sprite = sprite_exists(_spr_atk) ? _spr_atk : -1;
+                }
+                if (!sprite_exists(_spr_atk)) {
+                    etat_combat = "ANIM_HIT";
+                    timer_resolution = 25 / global.animation_speed;
+                    break;
+                }
+                var _nb_frames = max(1, sprite_get_number(_spr_atk));
+                anim_hit_frame = clamp(id.anim_hit_frame, 0, _nb_frames - 1);
+                anim_hit_applied = false;
+                anim_attack_frame = 0;
+                anim_frame_accum = 0;
+                vfx_bg_frame = 0;
+                combat_dash_vis_handoff_attaque(id);
+                combat_vfx_begin_attack(id);
+                combat_atk_vis_set(id, _acteur, _spr_atk, 0);
+                etat_combat = "ANIM_ATTACK";
+            } else {
+                apply_action_logic(current_action);
+                etat_combat = "ANIM_HIT";
+                timer_resolution = 25 / global.animation_speed;
             }
-            
+        }
+        break;
+
+    case "ANIM_ATTACK":
+        var _atk = current_action.acteur;
+        combat_vfx_follow_acteur(id);
+
+        var _spr_atk = id.anim_attack_sprite;
+        if (_spr_atk == -1 || !sprite_exists(_spr_atk)) {
+            _spr_atk = combat_acteur_attack_sprite(_atk, current_action.data.move);
+            if (!sprite_exists(_spr_atk)) break;
+            id.anim_attack_sprite = _spr_atk;
+        }
+
+        var _maxf = max(0, sprite_get_number(_spr_atk) - 1);
+        var _frame_aff = clamp(floor(anim_attack_frame), 0, _maxf);
+        combat_atk_vis_set(id, _atk, _spr_atk, _frame_aff);
+        vfx_bg_frame = _frame_aff;
+
+        if (!anim_hit_applied && _frame_aff >= anim_hit_frame) {
+            apply_action_logic(current_action);
+            anim_hit_applied = true;
+            combat_cam_punch_impact(id, vfx_cam_zoom_impact);
+            var _cbs = current_action.data.cibles;
+            for (var _hi = 0; _hi < array_length(_cbs); _hi++) {
+                if (instance_exists(_cbs[_hi])) _cbs[_hi].vfx_shake = 12;
+            }
+        }
+
+        anim_frame_accum += anim_speed_mult * global.animation_speed;
+        while (anim_frame_accum >= 1) {
+            anim_frame_accum -= 1;
+            anim_attack_frame += 1;
+        }
+
+        if (anim_attack_frame > _maxf) {
             etat_combat = "ANIM_HIT";
             timer_resolution = 25 / global.animation_speed;
         }
         break;
 
     case "ANIM_HIT":
+        if (instance_exists(current_action.acteur) && current_action.type_action == "capacite") {
+            var _hold = current_action.acteur;
+            var _hspr = id.anim_attack_sprite;
+            if (sprite_exists(_hspr)) {
+                var _hf = max(0, sprite_get_number(_hspr) - 1);
+                combat_atk_vis_set(id, _hold, _hspr, clamp(floor(anim_attack_frame), 0, _hf));
+            }
+        }
         timer_resolution -= 1;
         if (timer_resolution <= 0) {
             etat_combat = "ANIM_RETURN";
@@ -186,27 +315,49 @@ switch (etat_combat) {
         break;
 
     case "ANIM_RETURN":
+        combat_vfx_follow_acteur(id);
         var _acteur = current_action.acteur;
+        if (instance_exists(_acteur) && sprite_exists(id.anim_attack_sprite)) {
+            var _rf = max(0, sprite_get_number(id.anim_attack_sprite) - 1);
+            combat_atk_vis_set(id, _acteur, id.anim_attack_sprite, clamp(floor(anim_attack_frame), 0, _rf));
+        }
         _acteur.x_offset = lerp(_acteur.x_offset, 0, 0.15 * global.animation_speed);
         _acteur.y_offset = lerp(_acteur.y_offset, 0, 0.15 * global.animation_speed);
         
         if (point_distance(_acteur.x_offset, _acteur.y_offset, 0, 0) < 3) {
             _acteur.x_offset = 0; _acteur.y_offset = 0;
+            combat_vfx_end_action(id);
             etat_combat = "RESOLVING";
         }
         break;
 
     case "ANIM_MOVE_SIMPLE":
+        combat_vfx_follow_acteur(id);
         var _acteur = current_action.acteur;
-        _acteur.x_offset = lerp(_acteur.x_offset, target_x_offset, 0.1 * global.animation_speed);
-        _acteur.y_offset = lerp(_acteur.y_offset, target_y_offset, 0.1 * global.animation_speed);
+        if (current_action.type_action == "deplacement" && id.dash_vis_acteur == _acteur) {
+            combat_dash_vis_step(id, _acteur);
+            var _prog_m = (id.move_timer_initial > 0)
+                ? clamp(1 - timer_resolution / id.move_timer_initial, 0, 1) : 1;
+            _acteur.x_offset = target_x_offset * _prog_m;
+            _acteur.y_offset = target_y_offset * _prog_m;
+        } else {
+            _acteur.x_offset = lerp(_acteur.x_offset, target_x_offset, 0.1 * global.animation_speed);
+            _acteur.y_offset = lerp(_acteur.y_offset, target_y_offset, 0.1 * global.animation_speed);
+        }
         
         timer_resolution -= 1;
         if (timer_resolution <= 0) {
             apply_action_logic(current_action);
-            // On téléporte physiquement l'acteur mais on reset l'offset pour qu'il reste là où il a glissé
             _acteur.x_offset = 0; _acteur.y_offset = 0;
-            etat_combat = "RESOLVING";
+            if (current_action.type_action == "deplacement") {
+                combat_dash_vis_end(id, _acteur, true);
+            }
+            combat_vfx_end_action(id);
+            if (combat_placement_terrain_en_attente()) {
+                etat_combat = "RETARGET";
+            } else {
+                etat_combat = "RESOLVING";
+            }
         }
         break;
 

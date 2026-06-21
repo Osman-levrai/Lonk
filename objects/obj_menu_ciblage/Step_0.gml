@@ -1,110 +1,157 @@
-event_inherited();
-if (!actif || timer_reset > 0) exit;
+// obj_menu_ciblage — pas de boutons menu_parent : ne jamais hériter le Step quand actif
+if (!actif) {
+    event_inherited();
+    exit;
+}
+
+if (pause_le_jeu) global.game_paused = true;
+
+if (timer_reset > 0) {
+    timer_reset--;
+    exit;
+}
+
+if (combat_avertissement_ouvert() && !(instance_exists(obj_combat.menu_avertissement) && id == obj_combat.menu_avertissement.id)) exit;
+
+if (input_attente_relachement) {
+    if (!InputCheck(INPUT_VERB.ACCEPT) && !InputCheck(INPUT_VERB.PAUSE)) {
+        input_attente_relachement = false;
+    }
+}
+if (mouse_attente_relachement) {
+    if (!device_mouse_check_button(0, mb_left)) {
+        mouse_attente_relachement = false;
+    }
+}
+
+if (entree_bloquee > 0) entree_bloquee--;
+if (ciblage_nav_cooldown > 0) ciblage_nav_cooldown--;
 
 var move = move_ref;
 if (move == noone) exit;
 
-var confirmer  = InputReleased(INPUT_VERB.ACCEPT);
-var retour     = InputReleased(INPUT_VERB.PAUSE);
-var nav_gauche = InputReleased(INPUT_VERB.LEFT);
-var nav_droite = InputReleased(INPUT_VERB.RIGHT);
-var nav_haut   = InputReleased(INPUT_VERB.UP);
-var nav_bas    = InputReleased(INPUT_VERB.DOWN);
+var _input_ok = (entree_bloquee <= 0) && !input_attente_relachement;
+var _souris_ok = _input_ok && !mouse_attente_relachement;
+
+var confirmer  = (InputPressed(INPUT_VERB.ACCEPT) && _input_ok);
+var retour     = InputPressed(INPUT_VERB.PAUSE);
+var nav_gauche = (ciblage_nav_cooldown <= 0) && InputRepeat(INPUT_VERB.LEFT, 0, 10, 16);
+var nav_droite = (ciblage_nav_cooldown <= 0) && InputRepeat(INPUT_VERB.RIGHT, 0, 10, 16);
+var nav_haut   = (ciblage_nav_cooldown <= 0) && InputRepeat(INPUT_VERB.UP, 0, 10, 16);
+var nav_bas    = (ciblage_nav_cooldown <= 0) && InputRepeat(INPUT_VERB.DOWN, 0, 10, 16);
+var _dir_tenu  = InputCheck(INPUT_VERB.LEFT) || InputCheck(INPUT_VERB.RIGHT)
+              || InputCheck(INPUT_VERB.UP) || InputCheck(INPUT_VERB.DOWN);
 
 var gw = display_get_gui_width();
 var gh = display_get_gui_height();
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
+var souris_clic = _souris_ok && mouse_check_button_pressed(mb_left);
+
+var _is_terrain = combat_move_is_terrain(move) || (mode_ciblage == "terrain_place");
 
 // ---------------------------------------------------------------
-//  Navigation
+//  Retour
+// ---------------------------------------------------------------
+if (retour || (_souris_ok && mouse_check_button_pressed(mb_right))) {
+    if (mode_ciblage == "retarget") {
+        confirmer_retarget([]);
+        exit;
+    }
+    if (mode_ciblage == "terrain_place") {
+        pause_le_jeu = false;
+        global.game_paused = false;
+        mode_ciblage = "planning";
+        placement_terrain_source = noone;
+        if (instance_exists(obj_turnBasedController) && obj_turnBasedController.etat_combat == "RETARGET") {
+            obj_turnBasedController.etat_combat = "RESOLVING";
+            obj_turnBasedController.current_text = "";
+        }
+    }
+    actif   = false;
+    visible = false;
+    depth   = 0;
+    obj_combat.menu_capacites.refresh_boutons();
+    exit;
+}
+
+// ---------------------------------------------------------------
+//  Ciblage terrain — déplacer le patch puis confirmer
+// ---------------------------------------------------------------
+if (_is_terrain) {
+
+    if (nav_gauche || nav_droite || nav_haut || nav_bas) {
+        ciblage_nav_cooldown = 4;
+    }
+    if (nav_gauche)      ciblage_terrain_nav(-1, 0);
+    else if (nav_droite) ciblage_terrain_nav(1, 0);
+    else if (nav_haut)   ciblage_terrain_nav(0, -1);
+    else if (nav_bas)    ciblage_terrain_nav(0, 1);
+
+    if (_souris_ok && !_dir_tenu && !(nav_gauche || nav_droite || nav_haut || nav_bas)) {
+        var _survol_t = ciblage_souris_terrain(mx, my, gw, gh);
+        if (souris_clic && _survol_t) confirmer = true;
+    }
+
+    if (confirmer) {
+        input_attente_relachement = true;
+        if (device_mouse_check_button(0, mb_left)) mouse_attente_relachement = true;
+        fin_ciblage_terrain();
+    }
+    exit;
+}
+
+var _range_zone = (move.range == "zone" || move.range == "double_colle" || move.range == "ligne");
+
+// ---------------------------------------------------------------
+//  Navigation clavier
 // ---------------------------------------------------------------
 if (move.range != "all" && move.range != "ennemies") {
 
-    // ---- CLAVIER ----
     if (nav_gauche || nav_droite || nav_haut || nav_bas) {
-		show_debug_message("range=" + string(move.range) + " curseur=" + string(curseur_zone));
-        // --- Zone : navigation sur les 6 cases fixes, ignores les acteurs ---
-        if (move.range == "zone" || move.range == "double_colle") {
-            if (nav_gauche) curseur_zone = max(curseur_zone - 1, 0);
-            if (nav_droite) curseur_zone = min(curseur_zone + 1, 5);
-            // haut/bas : saute d'un camp à l'autre (même colonne relative)
-            if (nav_haut || nav_bas) {
-                if (curseur_zone <= 2) curseur_zone = curseur_zone + 3;
-                else                   curseur_zone = curseur_zone - 3;
-            }
-            sous_index = 0;
-
-        // --- Autres ranges : navigation sur les acteurs présents ---
-        } else {
-            var acteurs_terrain = get_tous_acteurs();
-
-            // Swap visuel : G→C→D par ligne
-            var tmp;
-            tmp = acteurs_terrain[1]; acteurs_terrain[1] = acteurs_terrain[2]; acteurs_terrain[2] = tmp;
-            tmp = acteurs_terrain[4]; acteurs_terrain[4] = acteurs_terrain[5]; acteurs_terrain[5] = tmp;
-
-            // Gauche/droite : change de camp (±3)
-            if (nav_gauche) index_actuel = max(index_actuel - 3, 0);
-            if (nav_droite) index_actuel = min(index_actuel + 3, 5);
-
-            // Haut/bas : reste dans le même camp
-            if (nav_haut) index_actuel = (index_actuel <= 2)
-                ? max(index_actuel - 1, 0)
-                : max(index_actuel - 1, 3);
-            if (nav_bas) index_actuel = (index_actuel <= 2)
-                ? min(index_actuel + 1, 2)
-                : min(index_actuel + 1, 5);
-
-            // Applique curseur_zone et sous_index depuis l'acteur ciblé
-            var info = acteurs_terrain[index_actuel];
-            curseur_zone = info.case_;
-            sous_index   = info.slot;
-        }
+        ciblage_nav_cooldown = 4;
     }
 
-    // ---- SOURIS ----
-    else if (cooldown_switch_timer <= 0) {
+    if (move.range == "zone" || move.range == "double_colle") {
+        if (nav_gauche)      ciblage_nav_colonne(-1);
+        else if (nav_droite) ciblage_nav_colonne(1);
+        else if (nav_haut)   ciblage_nav_vertical(-1);
+        else if (nav_bas)    ciblage_nav_vertical(1);
+    } else if (move.range == "ligne") {
+        curseur.equipe = ciblage_camp_adv();
+        if (nav_haut)      ciblage_nav_vertical(-1);
+        else if (nav_bas)  ciblage_nav_vertical(1);
+    } else {
+        if (nav_haut)      ciblage_nav_vertical(-1);
+        else if (nav_bas)  ciblage_nav_vertical(1);
+        else if (nav_gauche || nav_droite) ciblage_nav_horizontal();
+    }
+}
 
-        // Zone/double_colle : survol des colonnes écran
-        if (move.range == "zone" || move.range == "double_colle") {
-            for (var c = 0; c < 6; c++) {
-                var pos_c = get_pos_terrain_case(c, 1, gw, gh);
-                if (point_in_rectangle(mx, my, pos_c.x - 50, 0, pos_c.x + 50, gh)) {
-                    curseur_zone = c;
-                    sous_index   = 0;
-                    if (mouse_check_button_pressed(mb_left)) confirmer = true;
-                }
+// ---------------------------------------------------------------
+//  Souris — zone/ligne : survol = viser, clic = confirmer
+// ---------------------------------------------------------------
+if (move.range != "all" && move.range != "ennemies" && !(nav_gauche || nav_droite || nav_haut || nav_bas)) {
+
+    if (_range_zone && _souris_ok) {
+        var _survol = ciblage_souris_survol_zone(mx, my, gw, gh, move.range);
+        if (souris_clic && _survol) {
+            confirmer = true;
+        }
+    } else if (cooldown_switch_timer <= 0) {
+        var acteurs_terrain = get_tous_acteurs();
+        for (var i = 0; i < array_length(acteurs_terrain); i++) {
+            var info = acteurs_terrain[i];
+            if (info.acteur == noone) continue;
+
+            var pos = get_pos_terrain_case(info.case_, info.slot, gw, gh);
+            var hw  = sprite_get_width(info.acteur.sprite_index)  * abs(info.acteur.image_xscale) * 0.5;
+            var hh  = sprite_get_height(info.acteur.sprite_index) * abs(info.acteur.image_yscale) * 0.5;
+
+            if (point_in_rectangle(mx, my, pos.x - hw, pos.y - hh, pos.x + hw, pos.y + hh)) {
+                ciblage_depuis_acteur(info);
+                if (souris_clic) confirmer = true;
             }
-
-        // Autres ranges : survol des sprites
-        } else {
-            var acteurs_terrain = get_tous_acteurs();
-            for (var i = 0; i < array_length(acteurs_terrain); i++) {
-                var info = acteurs_terrain[i];
-                if (info.acteur == noone) continue;
-
-                var pos = get_pos_terrain_case(info.case_, info.slot, gw, gh);
-                var hw  = sprite_get_width(info.acteur.sprite_index)  * abs(info.acteur.image_xscale) * 0.5;
-                var hh  = sprite_get_height(info.acteur.sprite_index) * abs(info.acteur.image_yscale) * 0.5;
-
-                if (point_in_rectangle(mx, my, pos.x - hw, pos.y - hh, pos.x + hw, pos.y + hh)) {
-                    if (curseur_zone != info.case_) {
-                        curseur_zone = info.case_;
-                        sous_index   = 0;
-                    }
-                    var acteurs_case = get_acteurs_sur_case(info.case_);
-                    for (var j = 0; j < array_length(acteurs_case); j++) {
-                        if (acteurs_case[j] == info.acteur) {
-                            sous_index = j;
-                            break;
-                        }
-                    }
-                    if (mouse_check_button_pressed(mb_left)) confirmer = true;
-                }
-            }
-            sous_index = clamp(sous_index, 0, max(0, array_length(get_acteurs_sur_case(curseur_zone)) - 1));
-            if (mouse_check_button_pressed(mb_left)) confirmer = true;
         }
     } else {
         cooldown_switch_timer--;
@@ -112,61 +159,62 @@ if (move.range != "all" && move.range != "ennemies") {
 }
 
 // ---------------------------------------------------------------
-//  Retour
-// ---------------------------------------------------------------
-if (retour || mouse_check_button_pressed(mb_right)) {
-    actif   = false;
-    visible = false;
-    obj_combat.activer();
-    exit;
-}
-
-// ---------------------------------------------------------------
 //  Confirmation
 // ---------------------------------------------------------------
 if (confirmer) {
-    var acteur_actuel_ref = get_acteur_actuel().acteur;
+    input_attente_relachement = true;
+    if (device_mouse_check_button(0, mb_left)) mouse_attente_relachement = true;
+
+    var acteur_actuel_ref = (mode_ciblage == "retarget" && action_retarget != noone)
+        ? action_retarget.acteur : get_acteur_actuel().acteur;
 
     switch (move.range) {
 
         case "all":
             var cibles_all = [];
-            var nb_j = min(obj_combat.nb_actives, array_length(obj_combat.equipe_joueur.creatures));
-            var nb_e = min(obj_combat.nb_actives, array_length(obj_combat.equipe_ennemi.creatures));
-            for (var i = 0; i < nb_j; i++) array_push(cibles_all, obj_combat.equipe_joueur.creatures[i]);
-            for (var i = 0; i < nb_e; i++) array_push(cibles_all, obj_combat.equipe_ennemi.creatures[i]);
-            array_push(cibles_all, obj_combat.dresseur_joueur);
-            array_push(cibles_all, obj_combat.dresseur_ennemie);
-            obj_combat.confirmer_action("capacite", { move: move, cibles: cibles_all });
-            actif = false; visible = false;
+            var nb_j = min(obj_combat.nb_actives, combat_nb_creatures_camp("joueur"));
+            var nb_e = min(obj_combat.nb_actives, combat_nb_creatures_camp("ennemi"));
+            for (var i = 0; i < nb_j; i++) {
+                var _cj = combat_get_creature("joueur", i);
+                if (combat_acteur_est_vivant(_cj)) array_push(cibles_all, _cj);
+            }
+            for (var i = 0; i < nb_e; i++) {
+                var _ce = combat_get_creature("ennemi", i);
+                if (combat_acteur_est_vivant(_ce)) array_push(cibles_all, _ce);
+            }
+            if (combat_acteur_est_vivant(obj_combat.dresseur_joueur)) array_push(cibles_all, obj_combat.dresseur_joueur);
+            if (combat_acteur_est_vivant(obj_combat.dresseur_ennemie) && obj_combat.type_combat != "sauvage") {
+                array_push(cibles_all, obj_combat.dresseur_ennemie);
+            }
+            fin_ciblage(cibles_all);
             break;
 
         case "ennemies":
             var eq_adv = (obj_combat.tour_actuel == "joueur") ? obj_combat.equipe_ennemi : obj_combat.equipe_joueur;
             var dr_adv = (obj_combat.tour_actuel == "joueur") ? obj_combat.dresseur_ennemie : obj_combat.dresseur_joueur;
+            var _camp_adv = (obj_combat.tour_actuel == "joueur") ? "ennemi" : "joueur";
             var cibles_ennemies = [];
-            var nb_adv = min(obj_combat.nb_actives, array_length(eq_adv.creatures));
-            for (var i = 0; i < nb_adv; i++) array_push(cibles_ennemies, eq_adv.creatures[i]);
-            array_push(cibles_ennemies, dr_adv);
-            obj_combat.confirmer_action("capacite", { move: move, cibles: cibles_ennemies });
-            actif = false; visible = false;
+            var nb_adv = min(obj_combat.nb_actives, combat_nb_creatures_camp(_camp_adv));
+            for (var i = 0; i < nb_adv; i++) {
+                var _ca = combat_get_creature(_camp_adv, i);
+                if (combat_acteur_est_vivant(_ca)) array_push(cibles_ennemies, _ca);
+            }
+            if (combat_acteur_est_vivant(dr_adv) && obj_combat.type_combat != "sauvage") {
+                array_push(cibles_ennemies, dr_adv);
+            }
+            fin_ciblage(cibles_ennemies);
             break;
 
         case "solo":
-            var acteurs_solo = get_acteurs_sur_case(curseur_zone);
-            if (array_length(acteurs_solo) == 0) break;
-            sous_index = clamp(sous_index, 0, array_length(acteurs_solo) - 1);
-            var acteur_solo = acteurs_solo[sous_index];
+            var acteur_solo = _acteur_du_curseur();
+            if (!combat_acteur_est_vivant(acteur_solo)) break;
             if (!peut_se_cibler_soi(move, acteur_actuel_ref, acteur_solo)) break;
-            obj_combat.confirmer_action("capacite", { move: move, cibles: [acteur_solo] });
-            actif = false; visible = false;
+            fin_ciblage([acteur_solo]);
             break;
 
         case "double":
-            var acteurs_double = get_acteurs_sur_case(curseur_zone);
-            if (array_length(acteurs_double) == 0) break;
-            sous_index = clamp(sous_index, 0, array_length(acteurs_double) - 1);
-            var acteur_double = acteurs_double[sous_index];
+            var acteur_double = _acteur_du_curseur();
+            if (!combat_acteur_est_vivant(acteur_double)) break;
             if (!peut_se_cibler_soi(move, acteur_actuel_ref, acteur_double)) break;
             var deja = false;
             for (var i = 0; i < array_length(cibles_selectionnees); i++) {
@@ -174,8 +222,7 @@ if (confirmer) {
             }
             if (!deja) array_push(cibles_selectionnees, acteur_double);
             if (array_length(cibles_selectionnees) >= 2) {
-                obj_combat.confirmer_action("capacite", { move: move, cibles: cibles_selectionnees });
-                actif = false; visible = false;
+                fin_ciblage(cibles_selectionnees);
             }
             break;
 
@@ -186,9 +233,7 @@ if (confirmer) {
                 if (peut_se_cibler_soi(move, acteur_actuel_ref, cibles_radius[i]))
                     array_push(cibles_filtrees, cibles_radius[i]);
             }
-            // Confirme même si la zone est vide — le move s'applique quand même
-            obj_combat.confirmer_action("capacite", { move: move, cibles: cibles_filtrees });
-            actif = false; visible = false;
+            fin_ciblage(cibles_filtrees);
             break;
 
         case "zone":
@@ -198,9 +243,18 @@ if (confirmer) {
                 if (peut_se_cibler_soi(move, acteur_actuel_ref, cibles_zone[i]))
                     array_push(cibles_filtrees_zone, cibles_zone[i]);
             }
-            // Confirme même si la zone est vide
-            obj_combat.confirmer_action("capacite", { move: move, cibles: cibles_filtrees_zone });
-            actif = false; visible = false;
+            fin_ciblage(cibles_filtrees_zone);
+            break;
+
+        case "ligne":
+            var _camp_adv_l = ciblage_camp_adv();
+            var cibles_ligne = get_acteurs_en_ligne(curseur.slot, _camp_adv_l);
+            var cibles_filtrees_ligne = [];
+            for (var li = 0; li < array_length(cibles_ligne); li++) {
+                if (peut_se_cibler_soi(move, acteur_actuel_ref, cibles_ligne[li]))
+                    array_push(cibles_filtrees_ligne, cibles_ligne[li]);
+            }
+            fin_ciblage(cibles_filtrees_ligne);
             break;
     }
 }

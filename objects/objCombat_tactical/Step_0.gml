@@ -1,7 +1,7 @@
 // Create Event de objManagerCombat
 
 if(mob_peut_bouger && instance_exists(personnage1) && instance_exists(personnage2)){
-	if((!interface_fils.actif || interface_fils.tjrs_visible) && InputCheck(INPUT_VERB.PAUSE) &&  !menu_deja_activer && _enfant.actuel && interface_fils.timer_reset <=0){
+	if((!interface_fils.actif || interface_fils.tjrs_visible) && InputPressed(INPUT_VERB.PAUSE) &&  !menu_deja_activer && _enfant.actuel && interface_fils.timer_reset <=0){
 		interface_fils.activer();
 	}
 	if((personnage1.record || personnage2.record)){
