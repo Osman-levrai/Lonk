@@ -33,6 +33,10 @@ const Inspector = {
         { label: "Identité", fields: [
           { key: "id", type: "text", label: "Id unique (capture)" },
           { key: "creature", type: "ref", ref: "creatures.json", label: "Créature", preview: true },
+          { key: "_creature_link", type: "creature_link", label: "Édition créature" },
+        ]},
+        { label: "Overworld", fields: [
+          { key: "_mob_overworld", type: "mob_overworld", label: "Comportement & stats zone" },
         ]},
         { label: "Position", fields: [
           { key: "x", type: "number", label: "X" },
@@ -98,7 +102,7 @@ const Inspector = {
         { label: "Identité", fields: [
           { key: "nom", type: "lang", label: "Nom" },
           { key: "description", type: "lang", label: "Description" },
-          { key: "type", type: "enum", label: "Type", optionsFrom: "types" },
+          { key: "types", type: "creature_types", label: "Types (1–2)" },
           { key: "sprite", type: "sprite", label: "Sprite combat", preview: true },
           { key: "scale", type: "number", label: "Échelle", step: 0.5, min: 0.5, max: 8 },
         ]},
@@ -107,6 +111,13 @@ const Inspector = {
           { key: "moves", type: "reflist", ref: "moves.json", label: "Attaques" },
           { key: "talent", type: "ref", ref: "talents.json", label: "Talent", empty: true, emptyVal: "none" },
           { key: "taux_capture", type: "number", label: "Taux capture", step: 0.05, min: 0, max: 1 },
+        ]},
+        { label: "Overworld", fields: [
+          { key: "_sprites_ow", type: "sprites_ow", label: "Sprites directionnels" },
+          { key: "_ow_attack", type: "ow_attack", label: "Attaque overworld" },
+        ]},
+        { label: "Animations tour par tour", fields: [
+          { key: "_sprites_combat", type: "sprites_combat", label: "Sprites combat TB" },
         ]},
       ],
     },
@@ -141,6 +152,42 @@ const Inspector = {
         { label: "Terrain", fields: [
           { key: "terrain", type: "move_terrain", label: "Patch terrain", optional: true },
         ]},
+        { label: "Effets avancés (langage d'effets)", fields: [
+          { key: "effets", type: "effects_dsl", porteur: "move", label: "Quand / si / alors — le porteur est le lanceur (docs/14-effets.md)" },
+        ]},
+      ],
+    },
+    "scenarios.json": {
+      sections: [
+        { label: "Identité", fields: [
+          { key: "nom", type: "lang", label: "Nom" },
+          { key: "objectif", type: "lang", label: "Objectif (ce qu'on vérifie)" },
+        ]},
+        { label: "Camp joueur", fields: [
+          { key: "joueur.dresseur", type: "ref", ref: "dresseurs.json", label: "Dresseur", path: ["joueur", "dresseur"] },
+          { key: "joueur.equipe", type: "equipe", ref: "creatures.json", label: "Équipe (6 max)", path: ["joueur", "equipe"], max: 6 },
+        ]},
+        { label: "Camp ennemi", fields: [
+          { key: "ennemi.dresseur", type: "ref", ref: "dresseurs.json", label: "Dresseur", path: ["ennemi", "dresseur"] },
+          { key: "ennemi.equipe", type: "equipe", ref: "creatures.json", label: "Équipe (6 max)", path: ["ennemi", "equipe"], max: 6 },
+        ]},
+        { label: "Réglages", fields: [
+          { key: "mode", type: "enum", label: "Mode", options: [
+            { v: "p1_ia", l: "P1 vs IA" }, { v: "ia_p1", l: "IA vs P1" }, { v: "p1_p2", l: "Joueur vs joueur" },
+          ]},
+          { key: "ia_type", type: "enum", label: "IA", options: ["aleatoire", "agressive", "defensive"] },
+          { key: "ordre_equipes", type: "enum", label: "Ordre", options: ["statique", "dynamique"] },
+          { key: "graine", type: "number", label: "Graine aléatoire (-1 = au hasard)", min: -1, aide: "Même graine = mêmes jets (chance, IA) à chaque lancement." },
+          { key: "debug_combat", type: "bool", label: "Debug combat (F8) actif" },
+        ]},
+        { label: "Mécaniques (surcharge)", fields: [
+          { key: "_mecaniques", type: "scenario_mecaniques", label: "Laisser « défaut » = valeur du combat libre" },
+        ]},
+        { label: "État initial", fields: [
+          { key: "etat_initial", type: "json", rows: 10, defaut: [],
+            label: "Liste d'états à appliquer au début",
+            aide: "[{ \"camp\": \"joueur\"|\"ennemi\", \"slot\": 0 | \"dresseur\", \"talent\": \"id\", \"hp_pct\": 50, \"statuts\": [{\"id\":\"brulure\",\"tours\":3}], \"boosts\": {\"attaque\": 2} }]" },
+        ]},
       ],
     },
     "dresseurs.json": {
@@ -156,6 +203,9 @@ const Inspector = {
           { key: "stats", type: "stats", label: "Stats" },
           { key: "moves", type: "reflist", ref: "moves.json", label: "Attaques" },
           { key: "talent", type: "ref", ref: "talents.json", label: "Talent", empty: true, emptyVal: "none" },
+        ]},
+        { label: "Animations tour par tour", fields: [
+          { key: "_sprites_combat", type: "sprites_combat", label: "Sprites combat TB" },
         ]},
       ],
     },
@@ -188,6 +238,7 @@ const Inspector = {
       ],
     },
     "dialogues.json": { studio: true },
+    "acteurs.json": { studio: true, studioKey: "acteurs.json" },
     "cinematiques.json": {
       sections: [
         { label: "Identité", fields: [{ key: "nom", type: "lang", label: "Nom" }] },
@@ -227,6 +278,30 @@ const Inspector = {
     if (!this._el) return;
 
     const schema = kind === "entity" ? this.ENTITY[schemaKey] : this.DATA[schemaKey];
+    if (!schema && kind === "data") {
+      this._el.innerHTML = `<div class="insp-head"><h3>${schemaKey}</h3></div>
+        <p class="hint">Pas de formulaire dédié : édition JSON directe (sauvegarde auto si le JSON est valide).</p>
+        <textarea class="raw-json" style="min-height:420px"></textarea><div class="aide" id="raw-err"></div>`;
+      const ta = this._el.querySelector("textarea");
+      const err = this._el.querySelector("#raw-err");
+      ta.value = JSON.stringify(target, null, 2);
+      ta.oninput = () => {
+        try {
+          const v = JSON.parse(ta.value);
+          this._historyTick();
+          if (target && typeof target === "object" && !Array.isArray(target) && v && typeof v === "object" && !Array.isArray(v)) {
+            for (const k of Object.keys(target)) delete target[k];
+            Object.assign(target, v);
+          } else if (Array.isArray(target) && Array.isArray(v)) {
+            target.length = 0;
+            target.push(...v);
+          }
+          err.textContent = "";
+          onChange();
+        } catch (e) { err.textContent = "JSON invalide : " + e.message; }
+      };
+      return;
+    }
     if (!schema) {
       this._el.innerHTML = `<p class="vide">Schéma inconnu : ${schemaKey}</p>`;
       return;
@@ -238,7 +313,35 @@ const Inspector = {
       return;
     }
 
+    if (schema.studio && schemaKey === "acteurs.json") {
+      this._el.innerHTML = `<div class="insp-head"><h3>🎭 Acteur Studio</h3></div><div id="acteur-studio-root"></div>`;
+      ActeurEditor.render(document.getElementById("acteur-studio-root"), target, () => { this._historyTick(); onChange(); });
+      return;
+    }
+
+    if (schemaKey === "creatures.json" && target) this._normalizeCreature(target);
+
     this._render(schema);
+  },
+
+  _normalizeCreature(ent) {
+    const opts = Assets.manifest?.types?.length ? Assets.manifest.types : (Assets.DEFAULT_TYPES || ["OCEAN"]);
+    if (!ent.stats || typeof ent.stats !== "object" || Array.isArray(ent.stats)) {
+      ent.stats = { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 };
+    }
+    for (const k of ["hp", "attaque", "defense", "attaque_spe", "defense_spe", "vitesse"]) {
+      if (ent.stats[k] === undefined || ent.stats[k] === null) {
+        ent.stats[k] = (k === "hp") ? 100 : (k === "attaque_spe" || k === "defense_spe") ? 10 : 50;
+      }
+    }
+    if (!Array.isArray(ent.types)) {
+      if (typeof ent.type === "string" && ent.type) ent.types = [ent.type];
+      else if (Array.isArray(ent.type)) ent.types = ent.type.slice(0, 2);
+      else ent.types = [opts[0] || "OCEAN"];
+    }
+    ent.types = ent.types.filter(t => typeof t === "string" && t).slice(0, 2);
+    if (ent.types.length === 0) ent.types = [opts[0] || "OCEAN"];
+    ent.type = ent.types[0];
   },
 
   syncPosition(x, y) {
@@ -372,10 +475,13 @@ const Inspector = {
       case "sound": {
         inp = document.createElement("input");
         inp.type = "text"; inp.value = val ?? "";
-        inp.oninput = () => this._emit(f, inp.value, { reloadBg: f.key === "fond" });
+        const _pick = () => this._emit(f, inp.value, { reloadBg: f.key === "fond", rerender: f.preview });
+        inp.oninput = _pick;
         wrap.appendChild(inp);
-        Assets.mountAutocomplete(inp, f.type === "sound" ? "sounds" : "sprites", () => this._emit(f, inp.value, { reloadBg: f.key === "fond", rerender: f.preview }));
-        if (f.preview) this._onChange = this._onChange; // keep
+        Assets.mountAutocomplete(inp, f.type === "sound" ? "sounds" : "sprites", _pick);
+        if (f.type === "sprite") {
+          wrap.appendChild(Assets.mountSpriteBrowseButton(inp, _pick));
+        }
         return wrap;
       }
       case "ref": {
@@ -399,12 +505,76 @@ const Inspector = {
         wrap.appendChild(g);
         return wrap;
       }
+      case "creature_types": {
+        if (this._schemaKey === "creatures.json") this._normalizeCreature(this._target);
+        const opts = Assets.manifest?.types?.length ? Assets.manifest.types : (Assets.DEFAULT_TYPES || ["OCEAN"]);
+        if (!Array.isArray(this._target.types)) this._target.types = [opts[0] || "OCEAN"];
+        const host = document.createElement("div");
+        host.className = "creature-types-g";
+        const syncLegacy = () => {
+          this._target.type = this._target.types[0] || "";
+          this._historyTick();
+          this._onChange?.();
+        };
+        const draw = () => {
+          host.innerHTML = "";
+          const arr = this._target.types;
+          for (let i = 0; i < arr.length; i++) {
+            const row = document.createElement("div");
+            row.className = "creature-type-row";
+            const lab = document.createElement("span");
+            lab.className = "creature-type-lab";
+            lab.textContent = "Type " + (i + 1);
+            const sel = document.createElement("select");
+            sel.innerHTML = opts.map(t => `<option value="${t}" ${t === arr[i] ? "selected" : ""}>${t}</option>`).join("");
+            sel.onchange = () => { arr[i] = sel.value; syncLegacy(); };
+            row.append(lab, sel);
+            if (arr.length > 1) {
+              const rm = document.createElement("button");
+              rm.type = "button";
+              rm.className = "ghost mini";
+              rm.textContent = "Retirer";
+              rm.onclick = () => {
+                arr.splice(i, 1);
+                if (arr.length === 0) arr.push(opts[0] || "OCEAN");
+                this._historyTick();
+                this._onChange?.();
+                draw();
+              };
+              row.appendChild(rm);
+            }
+            host.appendChild(row);
+          }
+          if (arr.length < 2) {
+            const add = document.createElement("button");
+            add.type = "button";
+            add.className = "ghost mini";
+            add.textContent = "+ Ajouter un 2e type";
+            add.onclick = () => {
+              const next = opts.find(t => !arr.includes(t)) || opts[0] || "OCEAN";
+              arr.push(next);
+              syncLegacy();
+              draw();
+            };
+            host.appendChild(add);
+          }
+        };
+        draw();
+        wrap.appendChild(host);
+        return wrap;
+      }
       case "stats": {
-        if (!this._target.stats) this._target.stats = { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 };
+        if (!this._target.stats || typeof this._target.stats !== "object") {
+          this._target.stats = { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 };
+        }
         const g = document.createElement("div"); g.className = "stats-g";
+        const statLabels = {
+          hp: "PV", attaque: "Attaque", defense: "Défense",
+          attaque_spe: "Att. spé.", defense_spe: "Déf. spé.", vitesse: "Vitesse",
+        };
         for (const st of ["hp", "attaque", "defense", "attaque_spe", "defense_spe", "vitesse"]) {
           const c = document.createElement("div");
-          c.innerHTML = `<label>${st}</label>`;
+          c.innerHTML = `<label>${statLabels[st] || st}</label>`;
           const ni = document.createElement("input");
           ni.type = "number"; ni.value = this._target.stats[st] ?? 50;
           ni.oninput = () => { this._historyTick(); this._target.stats[st] = +ni.value; this._onChange?.(); };
@@ -422,6 +592,54 @@ const Inspector = {
       case "talent_effects":
         wrap.appendChild(this._effectList());
         return wrap;
+      case "effects_dsl": {
+        const arr = this._getArray(f);
+        const host = document.createElement("div");
+        EffectBuilder.mount(host, arr, () => { this._historyTick(); this._onChange?.(); }, { porteur: f.porteur || "move" });
+        wrap.appendChild(host);
+        return wrap;
+      }
+      case "json": {
+        const ta = document.createElement("textarea");
+        ta.className = "raw-json";
+        ta.style.minHeight = (f.rows || 8) * 18 + "px";
+        ta.value = JSON.stringify(this._get(this._target, f) ?? f.defaut ?? null, null, 2);
+        const err = document.createElement("div"); err.className = "aide";
+        ta.oninput = () => {
+          try {
+            const v = JSON.parse(ta.value);
+            this._historyTick();
+            this._set(this._target, f, v);
+            this._onChange?.();
+            err.textContent = "";
+          } catch (e) { err.textContent = "JSON invalide : " + e.message; }
+        };
+        wrap.append(ta, err);
+        if (f.aide) wrap.appendChild(Object.assign(document.createElement("div"), { className: "aide", textContent: f.aide }));
+        return wrap;
+      }
+      case "scenario_mecaniques": {
+        if (!this._target.mecaniques || typeof this._target.mecaniques !== "object") this._target.mecaniques = {};
+        const m = this._target.mecaniques;
+        const g = document.createElement("div");
+        for (const it of EffectBuilder.MECANIQUES) {
+          const row = document.createElement("label");
+          row.style.cssText = "display:flex;gap:8px;align-items:center;font-size:12px;margin:2px 0";
+          const sel = document.createElement("select");
+          const cur = m[it.key] === undefined ? "" : String(m[it.key]);
+          sel.innerHTML = [["", "défaut"], ["true", "activée"], ["false", "désactivée"]]
+            .map(([v, l]) => `<option value="${v}" ${v === cur ? "selected" : ""}>${l}</option>`).join("");
+          sel.onchange = () => {
+            this._historyTick();
+            if (sel.value === "") delete m[it.key]; else m[it.key] = sel.value === "true";
+            this._onChange?.();
+          };
+          row.append(sel, document.createTextNode(it.label));
+          g.appendChild(row);
+        }
+        wrap.appendChild(g);
+        return wrap;
+      }
       case "move_stat_effects":
         wrap.appendChild(this._moveStatEffects(f));
         return wrap;
@@ -442,6 +660,36 @@ const Inspector = {
         return wrap;
       case "cine_steps":
         wrap.appendChild(this._cineSteps());
+        return wrap;
+      case "sprites_ow":
+        wrap.appendChild(SpriteEditors.mountOw(this._target, () => {
+          this._historyTick();
+          this._onChange?.();
+        }));
+        return wrap;
+      case "ow_attack":
+        wrap.appendChild(SpriteEditors.mountOwAttack(this._target, () => {
+          this._historyTick();
+          this._onChange?.();
+        }, { hint: "Configuration attaque overworld par défaut de cette créature." }));
+        return wrap;
+      case "sprites_combat":
+        wrap.appendChild(SpriteEditors.mountCombat(this._target, () => {
+          this._historyTick();
+          this._onChange?.();
+        }));
+        return wrap;
+      case "mob_overworld":
+        wrap.appendChild(SpriteEditors.mountMobOverworld(this._target, () => {
+          this._historyTick();
+          this._onChange?.();
+        }));
+        return wrap;
+      case "creature_link":
+        wrap.appendChild(SpriteEditors.mountCreatureLink(this._target.creature, cid => {
+          if (!cid || !Core.files["creatures.json"]?.data?.[cid]) return;
+          UI.openDataEntry("creatures.json", cid);
+        }));
         return wrap;
       default:
         inp = document.createElement("input");
@@ -547,9 +795,20 @@ const Inspector = {
     ];
     const hooks = Assets.manifest.hooks || [];
 
+    const legacyHost = document.createElement("div");
+    const dslHost = document.createElement("div");
+    w.append(
+      Object.assign(document.createElement("div"), { className: "aide", textContent: "Effets simples (ancien format)" }),
+      legacyHost,
+      Object.assign(document.createElement("div"), { className: "aide", textContent: "Effets avancés — conditions / cibles / actions (docs/14-effets.md)", style: "margin-top:12px" }),
+      dslHost,
+    );
+    EffectBuilder.mount(dslHost, this._target.effets, () => { this._historyTick(); this._onChange?.(); }, { porteur: "talent" });
+
     const draw = () => {
-      w.innerHTML = "";
+      legacyHost.innerHTML = "";
       this._target.effets.forEach((ef, i) => {
+        if (EffectBuilder.isDsl(ef)) return;
         const b = document.createElement("div"); b.className = "sous";
         b.innerHTML = `<button type="button" class="danger mini x">×</button>`;
 
@@ -599,16 +858,16 @@ const Inspector = {
         }
 
         b.querySelector(".x").onclick = () => { this._target.effets.splice(i, 1); this._onChange?.(); draw(); };
-        w.appendChild(b);
+        legacyHost.appendChild(b);
       });
 
       const btn = document.createElement("button");
-      btn.type = "button"; btn.className = "sec mini"; btn.textContent = "+ Effet";
+      btn.type = "button"; btn.className = "sec mini"; btn.textContent = "+ Effet simple";
       btn.onclick = () => {
         this._target.effets.push({ hook: "IN_TERRAIN", action: "multiplicateur_stat", stat: "vitesse", valeur: 1.5, terrain_id: "" });
         this._onChange?.(); draw();
       };
-      w.appendChild(btn);
+      legacyHost.appendChild(btn);
     };
     draw();
     return w;

@@ -4,11 +4,15 @@
 const Core = {
   projectDir: null, dataDir: null, files: {}, dirty: {}, timers: {},
   dataFile: null, dataEntry: null, _recording: false,
+  _openingProject: false,
+  virtualMode: false,
+  virtualFiles: null,
 
   DATA_FILES: [
     "creatures.json", "moves.json", "dresseurs.json", "talents.json", "status.json",
     "terrain.json", "types.json",
-    "combats.json", "dialogues.json", "cinematiques.json", "zones.json",
+    "combats.json", "dialogues.json", "cinematiques.json", "acteurs.json", "zones.json",
+    "regles.json", "effects_registry.json", "scenarios.json",
   ],
 
   NAV: [
@@ -25,13 +29,28 @@ const Core = {
       { id: "combats.json", label: "Combats", icon: "⚔" },
     ]},
     { grp: "Narration", items: [
+      { id: "acteurs.json", label: "Acteurs", icon: "🎭" },
       { id: "dialogues.json", label: "Dialogues", icon: "💬" },
       { id: "cinematiques.json", label: "Cinématiques", icon: "🎬" },
+    ]},
+    { grp: "Labo", items: [
+      { id: "scenarios.json", label: "Scénarios de test", icon: "🧪" },
+      { id: "validator", label: "Validateur", icon: "✅" },
+      { id: "regles.json", label: "Règles", icon: "📐" },
+      { id: "effects_registry.json", label: "Registre d'effets", icon: "📚" },
     ]},
   ],
 
   SCHEMAS: {
-    "creatures.json": () => ({ nom: L(), description: L(), types: ["OCEAN"], sprite: "spr_sandbag_idle_sd", scale: 2, stats: { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 }, moves: [], talent: "none", taux_capture: 0.4 }),
+    "creatures.json": () => ({
+      nom: L(), description: L(), types: ["OCEAN"], sprite: "spr_sandbag_idle_sd", scale: 2,
+      scale_ow: 1,
+      sprites_ow: {},
+      ow_attack: { ...SpriteEditors?.OW_ATTACK_DEFAULTS || { damage: 10, portee: 52, hit_frame: 1, anim_speed: 0.3 } },
+      sprites_combat: { bg: { sprite: "", anchor: "acteur", x: 0, y: -30, scale: 2.4, alpha: 0.45 }, camera: { zoom: 1.32, zoom_impact: 1.52 }, hurt_sprites: [] },
+      stats: { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 },
+      moves: [], talent: "none", taux_capture: 0.4,
+    }),
     "moves.json": () => ({ nom: L(), description: L(), type: "OCEAN", categorie: "PHYSIQUE", attaque: 40, pp_max: 3, priorite: 0, range: "solo" }),
     "status.json": () => ({
       nom: L(),
@@ -63,11 +82,27 @@ const Core = {
         [0.5,1,1,2,2,1,0.5,2,0.5,2,1,0.5],
       ],
     }),
-    "dresseurs.json": () => ({ nom: L(), description: L(), types: ["OCEAN"], sprite: "spr_lucien_iddle_d", scale: 2, stats: { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 }, moves: [], talent: "none" }),
+    "dresseurs.json": () => ({
+      nom: L(), description: L(), types: ["OCEAN"], sprite: "spr_lucien_iddle_d", scale: 2,
+      sprites_combat: { bg: { sprite: "", anchor: "acteur", x: 0, y: -30, scale: 2.4, alpha: 0.45 }, camera: { zoom: 1.32, zoom_impact: 1.52 }, hurt_sprites: [] },
+      stats: { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 },
+      moves: [], talent: "none",
+    }),
     "talents.json": () => ({ nom: L(), description: L(), effets: [] }),
     "combats.json": () => ({ type: "dresseur", nom: L(), joueur: { dresseur: "dresseur_test", equipe: [] }, ennemi: { dresseur: "", equipe: [], creature: "" } }),
     "dialogues.json": () => ({ should_pause: true, is_cinematic: false, box: { x: 50, y: 400, w: 700, h: 120, sprite: "spr_box" }, casting: [], lignes: [] }),
+    "acteurs.json": () => ({
+      nom: "", sprite_dialogue: "", sprite_idle: "", son_defaut: "",
+      sons: [], sprites: [],
+    }),
     "cinematiques.json": () => ({ nom: L(), etapes: [] }),
+    "scenarios.json": () => ({
+      nom: L(), objectif: L(),
+      joueur: { dresseur: "dresseur_test", equipe: ["zouglou", "basilic"] },
+      ennemi: { dresseur: "hades", equipe: ["octolus", "pegase"] },
+      mode: "p1_ia", ia_type: "aleatoire", ordre_equipes: "statique",
+      graine: 1, debug_combat: true, mecaniques: {}, etat_initial: [],
+    }),
   },
 };
 
@@ -86,7 +121,16 @@ Core.markDirty = function(name) {
 };
 
 Core.save = async function(name) {
-  if (!this.dataDir || !this.files[name]) return;
+  if (!this.dataDir) {
+    if (this.virtualMode) {
+      const ok = await this.ensureWriteAccess();
+      if (!ok) {
+        UI.toast("Sauvegarde annulée — autorise l'accès au dossier du projet.", "err");
+        return;
+      }
+    } else return;
+  }
+  if (!this.files[name]) return;
   try {
     const fh = await this.dataDir.getFileHandle(name, { create: true });
     const w = await fh.createWritable();
@@ -141,20 +185,138 @@ Core.refreshAfterHistory = function(file) {
   }
 };
 
+Core.ensureWriteAccess = async function() {
+  if (this.dataDir) return true;
+  if (!window.showDirectoryPicker) return false;
+  try {
+    UI.setStatus("Choisis le dossier Lonk pour enregistrer…");
+    this.projectDir = await window.showDirectoryPicker({ mode: "readwrite", id: "lonk-game-project" });
+    const datafilesDir = await this.projectDir.getDirectoryHandle("datafiles");
+    this.dataDir = await datafilesDir.getDirectoryHandle("data");
+    this.virtualMode = false;
+    this.virtualFiles = null;
+    Assets.projectDir = this.projectDir;
+    Assets.virtualSpriteCache = new Map();
+    return true;
+  } catch (e) {
+    if (e?.name !== "AbortError") UI.toast(e?.message || String(e), "err");
+    return false;
+  }
+};
+
+Core.loadProjectFromFileList = async function(fileList) {
+  const files = [...fileList];
+  if (!files.length) return;
+
+  const hasData = this.DATA_FILES.some(f =>
+    files.some(file => {
+      const p = file.webkitRelativePath || "";
+      return p.endsWith(`/data/${f}`) || p.endsWith(`datafiles/data/${f}`);
+    })
+  );
+  if (!hasData) {
+    throw new Error("Aucun datafiles/data/*.json dans ce dossier. Sélectionne la racine Lonk (avec test.yyp).");
+  }
+
+  this.virtualMode = true;
+  this.virtualFiles = files;
+  this.projectDir = null;
+  this.dataDir = null;
+  Assets.projectDir = null;
+
+  for (const f of this.DATA_FILES) {
+    let data = {};
+    const match = files.find(file => {
+      const p = file.webkitRelativePath || "";
+      return p.endsWith(`/data/${f}`) || p.endsWith(`datafiles/data/${f}`);
+    });
+    if (match) {
+      try { data = JSON.parse(await match.text()); } catch { /* vide */ }
+    }
+    this.files[f] = { data };
+  }
+
+  await Assets.scanVirtualFiles(files);
+
+  const man = files.find(file => (file.webkitRelativePath || "").includes("lonk_manifest.json"));
+  if (man) {
+    try {
+      const parsed = JSON.parse(await man.text());
+      Assets.manifest = { ...(Assets.manifest || {}), ...parsed };
+    } catch { /* ignore */ }
+  }
+
+  const zones = this.files["zones.json"].data;
+  for (const rn of Assets.manifest?.rooms || []) {
+    if (!zones[rn]) zones[rn] = { note: "", ost: "", fond: "", largeur: 1366, hauteur: 768, sprites: [], mobs: [], dresseurs: [], pnj_ennemis: [], spawn_joueur: { x: 336, y: 279 } };
+  }
+
+  History.seedAll();
+  const rootLabel = (files[0].webkitRelativePath || "Projet").split("/")[0];
+  document.getElementById("project-name").textContent = rootLabel + " (classique)";
+  document.getElementById("btn-save").disabled = false;
+  UI.hideWelcome();
+  UI.renderNav();
+  UI.showView("rooms");
+  UI.setStatus("✓ Projet chargé (méthode classique) — " + rootLabel, true);
+  UI.toast("Projet ouvert. La sauvegarde demandera le dossier une fois.", "ok");
+};
+
+Core.openProjectFromFolderInput = function() {
+  const input = document.getElementById("proj-folder-fallback");
+  if (!input) return;
+  input.value = "";
+  try {
+    input.click();
+  } catch (e) {
+    UI.toast("Clique sur « méthode classique » ou « Classique » dans l'en-tête.", "info");
+  }
+};
+
+Core.bindFolderInput = function() {
+  const input = document.getElementById("proj-folder-fallback");
+  if (!input || input.dataset.bound) return;
+  input.dataset.bound = "1";
+  input.addEventListener("change", async () => {
+    if (!input.files?.length) return;
+    try {
+      UI.setStatus("Lecture du dossier…");
+      await Core.loadProjectFromFileList(input.files);
+    } catch (e) {
+      console.error(e);
+      UI.toast(e.message || String(e), "err");
+      UI.setStatus("Échec : " + (e.message || e));
+    } finally {
+      input.value = "";
+    }
+  });
+};
+
 Core.openProject = async function() {
+  if (Core._openingProject) {
+    UI.toast("Le sélecteur de dossier est déjà ouvert — termine ou annule-le.", "info");
+    return;
+  }
   if (!window.isSecureContext) {
     UI.showSecureContextHelp();
     return;
   }
   if (!window.showDirectoryPicker) {
-    UI.toast("Chrome ou Edge requis (File System Access API).", "err");
-    alert("Utilise Google Chrome ou Microsoft Edge.\n\nSafari/Firefox ne supportent pas l'ouverture de projet.");
+    UI.toast("Sélecteur moderne indisponible — clique « méthode classique ».", "info");
     return;
   }
 
+  Core._openingProject = true;
   try {
     UI.setStatus("Sélectionne le dossier racine du projet GameMaker…");
-    this.projectDir = await window.showDirectoryPicker({ mode: "readwrite" });
+    this.projectDir = await window.showDirectoryPicker({
+      mode: "readwrite",
+      id: "lonk-game-project",
+    });
+    this.virtualMode = false;
+    this.virtualFiles = null;
+    Assets.projectDir = this.projectDir;
+    Assets.virtualSpriteCache = new Map();
     UI.setStatus("Lecture de datafiles/data…");
 
     let datafilesDir;
@@ -173,10 +335,18 @@ Core.openProject = async function() {
       UI.setStatus("Ouverture annulée");
       return;
     }
+    const _msg = e?.message || String(e);
+    if (_msg.includes("File picker already active")) {
+      UI.toast("Sélecteur bloqué — utilise « Ouvrir dossier (méthode classique) ».", "info");
+      UI.setStatus("Sélecteur occupé — essaie la méthode classique");
+      return;
+    }
     console.error("openProject", e);
-    UI.toast(e.message || String(e), "err");
-    UI.setStatus("Échec : " + (e.message || e));
+    UI.toast(_msg, "err");
+    UI.setStatus("Échec : " + _msg);
     return;
+  } finally {
+    Core._openingProject = false;
   }
 
   try {
@@ -229,8 +399,10 @@ Core.renderDataForm = function() {
       <button type="button" class="ghost mini" id="btn-dup">Dupliquer</button>
       <button type="button" class="danger mini" id="btn-del-entry">Supprimer</button>
       <button type="button" class="ghost mini" id="btn-raw">JSON brut</button>
+      ${file === "scenarios.json" ? `<button type="button" class="primary mini" id="btn-test-scenario">▶ Tester dans le jeu</button>` : ""}
     </div>
     <div id="data-inspector"></div>`;
+  document.getElementById("btn-test-scenario")?.addEventListener("click", () => Core.launchScenario(key));
 
   const idInp = document.getElementById("entry-id");
   idInp.onchange = () => {
@@ -247,6 +419,28 @@ Core.renderDataForm = function() {
   const inspEl = document.getElementById("data-inspector");
   Inspector.mount(inspEl);
   Inspector.show(data[key], file, "data", () => Core.touch(file));
+};
+
+/** Écrit datafiles/_launch.json : le jeu (lancé depuis l'IDE, sandbox off) le lit au hub ou en combat
+ *  dans la demi-seconde, recharge les données et lance le scénario. Voir docs/14-effets.md. */
+Core.launchScenario = async function(id) {
+  if (!(await this.ensureWriteAccess())) return;
+  for (const name of Object.keys(this.dirty)) {
+    clearTimeout(this.timers[name]);
+    await this.save(name);
+  }
+  const pb = Validator.run().filter(r => r.level === "err" && r.file === "scenarios.json" && r.key === id);
+  if (pb.length) UI.toast("Scénario lancé avec " + pb.length + " erreur(s) — voir Validateur", "err");
+  try {
+    const datafiles = await this.projectDir.getDirectoryHandle("datafiles");
+    const fh = await datafiles.getFileHandle("_launch.json", { create: true });
+    const w = await fh.createWritable();
+    await w.write(JSON.stringify({ scenario: id, t: Date.now() }) + "\n");
+    await w.close();
+    UI.toast("▶ " + id + " envoyé au jeu (doit tourner depuis GameMaker)", "ok");
+  } catch (e) {
+    UI.toast("Lancement impossible : " + e.message, "err");
+  }
 };
 
 Core.toggleRaw = function() {
@@ -391,6 +585,25 @@ const UI = {
     UI.setStatus("⚠ Contexte non sécurisé — utilise le serveur local ci-dessous");
   },
 
+  setPickerBusy(_busy) {
+    /* ne pas désactiver les boutons — évite blocage si le sélecteur plante */
+  },
+
+  openDataEntry(file, key) {
+    if (!file || !key || !Core.files[file]?.data?.[key]) return;
+    document.querySelectorAll(".nav-item").forEach(n => {
+      n.classList.toggle("on", n.dataset.id === file);
+    });
+    this.currentView = file;
+    document.getElementById("view-rooms").classList.add("hidden");
+    document.getElementById("view-data").classList.remove("hidden");
+    Core.dataFile = file;
+    Core.dataEntry = key;
+    UI.renderEntryList();
+    Core.renderDataForm();
+    this.updateHistoryUI();
+  },
+
   renderNav() {
     const nav = document.getElementById("nav");
     nav.innerHTML = "";
@@ -433,6 +646,11 @@ const UI = {
     if (id === "types.json") {
       UI.renderTypesMatrixEditor();
       this.updateHistoryUI();
+      return;
+    }
+
+    if (id === "validator") {
+      Validator.render();
       return;
     }
 
@@ -637,9 +855,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.warn("manifest", e);
   }
 
-  const bindOpen = () => Core.openProject();
+  const bindOpen = () => {
+    if (Core._openingProject) return;
+    void Core.openProject();
+  };
   document.getElementById("btn-open").onclick = bindOpen;
   document.getElementById("btn-open2")?.addEventListener("click", bindOpen);
+  Core.bindFolderInput();
+
+  Assets.initSpritePicker();
 
   if (!window.isSecureContext) {
     UI.showSecureContextHelp();

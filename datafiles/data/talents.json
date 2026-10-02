@@ -215,5 +215,99 @@
         "terrain_id": ""
       }
     ]
+  },
+  "exemple_riposte": {
+    "nom": {
+      "fr": "Riposte (exemple DSL)",
+      "eng": "Riposte (DSL example)",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Quand il subit des dégâts : 30% de chance de brûler l'attaquant. Une fois par tour.",
+      "eng": "When hit: 30% chance to burn the attacker. Once per turn.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_DAMAGE_TAKEN",
+        "conditions": [
+          {
+            "type": "chance",
+            "pct": 30
+          }
+        ],
+        "cibles": "attaquant",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "brulure",
+            "tours": 2
+          }
+        ],
+        "limites": {
+          "par_tour": 1
+        },
+        "feedback": {
+          "popup": {
+            "fr": "Riposte !",
+            "eng": "Riposte!",
+            "jap": ""
+          }
+        }
+      }
+    ]
+  },
+  "exemple_achevement": {
+    "nom": {
+      "fr": "Achèvement (exemple DSL)",
+      "eng": "Finisher (DSL example)",
+      "jap": ""
+    },
+    "description": {
+      "fr": "+30% dégâts contre une cible sous 50% PV. Après un KO : +1 attaque.",
+      "eng": "+30% damage vs targets under 50% HP. After a KO: +1 attack.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_DAMAGE_DEALT",
+        "conditions": [
+          {
+            "type": "hp_sous",
+            "qui": "cible",
+            "pct": 50
+          }
+        ],
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "multiplicateur_degats",
+            "valeur": 1.3
+          }
+        ]
+      },
+      {
+        "hook": "ON_KO_DEALT",
+        "conditions": [],
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "boost_stat",
+            "stat": "attaque",
+            "valeur": 1
+          }
+        ],
+        "limites": {
+          "par_combat": 3
+        },
+        "feedback": {
+          "popup": {
+            "fr": "Achèvement !",
+            "eng": "Finisher!",
+            "jap": ""
+          }
+        }
+      }
+    ]
   }
 }

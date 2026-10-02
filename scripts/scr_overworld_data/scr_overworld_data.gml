@@ -164,6 +164,65 @@ function zone_popup(_texte, _x, _y, _col = c_white) {
     array_push(obj_zone.popups, { texte: _texte, x: _x, y: _y, col: _col, timer: 90 });
 }
 
+function __dialogue_acteur_def(_acteur_id) {
+    data_init();
+    if (_acteur_id == "" || _acteur_id == undefined) return undefined;
+    if (!is_struct(global.data_acteurs) || !variable_struct_exists(global.data_acteurs, _acteur_id)) return undefined;
+    return global.data_acteurs[$ _acteur_id];
+}
+
+/// @description Résout { sprite } ou { etiquette } vers un asset sprite.
+function dialogue_resoudre_sprite_ref(_acteur_def, _ref, _fallback = noone) {
+    if (_ref == undefined) return _fallback;
+    if (is_string(_ref)) {
+        var _s = asset_get_index(_ref);
+        return (_s != -1) ? _s : _fallback;
+    }
+    if (!is_struct(_ref)) return _fallback;
+    if (variable_struct_exists(_ref, "sprite") && is_string(_ref.sprite)) {
+        var _s2 = asset_get_index(_ref.sprite);
+        return (_s2 != -1) ? _s2 : _fallback;
+    }
+    if (variable_struct_exists(_ref, "etiquette") && is_struct(_acteur_def)
+        && variable_struct_exists(_acteur_def, "sprites") && is_array(_acteur_def.sprites)) {
+        var _sprites = _acteur_def.sprites;
+        for (var i = 0; i < array_length(_sprites); i++) {
+            if (_sprites[i].etiquette == _ref.etiquette) {
+                var _sn = _sprites[i].sprite;
+                var _s3 = asset_get_index(_sn);
+                return (_s3 != -1) ? _s3 : _fallback;
+            }
+        }
+    }
+    return _fallback;
+}
+
+function dialogue_vitesse_etiquette(_acteur_def, _ref, _fallback) {
+    if (!is_struct(_ref) || !variable_struct_exists(_ref, "etiquette") || !is_struct(_acteur_def)) return _fallback;
+    if (!variable_struct_exists(_acteur_def, "sprites") || !is_array(_acteur_def.sprites)) return _fallback;
+    var _sprites = _acteur_def.sprites;
+    for (var i = 0; i < array_length(_sprites); i++) {
+        if (_sprites[i].etiquette == _ref.etiquette && variable_struct_exists(_sprites[i], "vitesse"))
+            return real(_sprites[i].vitesse);
+    }
+    return _fallback;
+}
+
+function dialogue_son_id_vers_asset(_acteur_def, _son_id) {
+    if (_son_id == "" || _son_id == undefined || !is_struct(_acteur_def)) return -1;
+    if (!variable_struct_exists(_acteur_def, "sons") || !is_array(_acteur_def.sons)) return -1;
+    var _sons = _acteur_def.sons;
+    for (var i = 0; i < array_length(_sons); i++) {
+        if (_sons[i].id == _son_id) {
+            var _nom = _sons[i].sound;
+            var _idx = asset_get_index(_nom);
+            if (_idx != -1) return _idx;
+            return zone_sound_from_name(_nom);
+        }
+    }
+    return -1;
+}
+
 function __dialogue_resoudre_sprites(_d) {
     var _resoudre = function(_struct) {
         static _cles = ["idle_spr", "speak_spr", "bg_sprite", "sprite"];
@@ -174,12 +233,32 @@ function __dialogue_resoudre_sprites(_d) {
                 _struct[$ _cle] = (_spr != -1) ? _spr : noone;
             }
         }
+        if (variable_struct_exists(_struct, "parole") && is_struct(_struct.parole)
+            && variable_struct_exists(_struct.parole, "sprite") && is_string(_struct.parole.sprite)) {
+            var _ps = asset_get_index(_struct.parole.sprite);
+            _struct.parole.sprite = (_ps != -1) ? _ps : noone;
+        }
+        if (variable_struct_exists(_struct, "attente") && is_struct(_struct.attente)
+            && variable_struct_exists(_struct.attente, "sprite") && is_string(_struct.attente.sprite)) {
+            var _as = asset_get_index(_struct.attente.sprite);
+            _struct.attente.sprite = (_as != -1) ? _as : noone;
+        }
     };
     if (variable_struct_exists(_d, "casting")) {
         for (var i = 0; i < array_length(_d.casting); i++) _resoudre(_d.casting[i]);
     }
     if (variable_struct_exists(_d, "lignes")) {
-        for (var i = 0; i < array_length(_d.lignes); i++) _resoudre(_d.lignes[i]);
+        for (var j = 0; j < array_length(_d.lignes); j++) {
+            var _ln = _d.lignes[j];
+            _resoudre(_ln);
+            if (variable_struct_exists(_ln, "acteurs")) {
+                var _names = variable_struct_get_names(_ln.acteurs);
+                for (var a = 0; a < array_length(_names); a++) {
+                    var _ast = _ln.acteurs[$ _names[a]];
+                    if (is_struct(_ast)) _resoudre(_ast);
+                }
+            }
+        }
     }
     if (variable_struct_exists(_d, "box")) _resoudre(_d.box);
 }

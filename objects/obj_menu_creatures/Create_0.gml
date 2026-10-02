@@ -1,3 +1,4 @@
+// Ancien sous-menu. L'UI active est scr_combat_menu (docs/15-points-action-read.md).
 event_inherited();
 pause_le_jeu = false;
 nav_axes     = "vertical";

@@ -47,7 +47,27 @@ if (index >= 0 && index < nb_moves) {
         draw_text(col_x + 120, y_props + pio * detail_pas, props[pio][1]);
     }
 
+    if (combat_planning_global_active(obj_combat) && instance_exists(creature)) {
+        var y_planif = y_props + detail_pas * array_length(props) + 6;
+        combat_hud_titre_section(col_x, y_planif, "Ce tour / suivant");
+        y_planif += 22;
+        var _data = { move: move };
+        var _prio = combat_action_priority_from_type_data(creature, "capacite", _data);
+        draw_set_color(make_color_rgb(200, 220, 255));
+        draw_text(col_x, y_planif, "Exécution : priorité " + combat_planning_ui_format_prio(_prio));
+        y_planif += detail_pas;
+        if (combat_priorite_report_vitesse_active()) {
+            var _nm = combat_planning_ui_next_turn_mult(_prio);
+            draw_text(col_x, y_planif, "Prochain cycle planif. : vit × " + string_format(_nm, 1, 2));
+            y_planif += detail_pas;
+        }
+    }
+
     var y_effets = y_props + detail_pas * array_length(props) + 8;
+    if (combat_planning_global_active(obj_combat) && instance_exists(creature)) {
+        y_effets += 52;
+        if (combat_priorite_report_vitesse_active()) y_effets += detail_pas;
+    }
     combat_hud_titre_section(col_x, y_effets, "Effets");
     var y_eff = y_effets + 22;
     draw_set_color(c_white);

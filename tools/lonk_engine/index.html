@@ -32,6 +32,7 @@
 
   <div class="header-right">
     <button type="button" class="ghost" id="btn-open">Ouvrir projet…</button>
+    <label class="ghost file-picker-label mini" for="proj-folder-fallback" title="Sélecteur de dossier classique">Classique</label>
     <span id="statut">Sélectionne le dossier racine GameMaker</span>
   </div>
 </header>
@@ -42,6 +43,8 @@
     <h2>L'éditeur de contenu<br>pour <em>Lonk</em></h2>
     <p>Liberté GameMaker, accessibilité totale. Rooms, créatures, dialogues profonds, combats — tout modifiable visuellement avec aperçu live.</p>
     <button type="button" class="primary lg" id="btn-open2">Ouvrir le projet GameMaker</button>
+    <label class="ghost lg file-picker-label" id="btn-open-fallback" for="proj-folder-fallback" style="margin-top:10px">Ouvrir dossier (méthode classique)</label>
+    <p class="hint-sm" style="margin-top:12px;max-width:520px;margin-left:auto;margin-right:auto">Si rien ne s'ouvre : utilise <b>Chrome ou Edge</b> (pas l'aperçu intégré de l'IDE). Lance <code>./start_engine.sh</code> puis va sur <code>localhost:8765</code>. Sélectionne la racine <b>Lonk</b> (avec <code>test.yyp</code>).</p>
     <div id="secure-help" class="secure-help hidden">
       <strong>⚠ L'engine ne peut pas ouvrir de projet en double-clic (file://)</strong>
       <p>Lance dans le terminal (depuis le dossier <code>tools/</code>) :</p>
@@ -129,10 +132,27 @@
 </div>
 
 <div id="toast-stack"></div>
+<div id="sprite-picker-modal" class="sprite-picker-modal hidden" aria-hidden="true">
+  <div class="sprite-picker-backdrop"></div>
+  <div class="sprite-picker-panel">
+    <div class="sprite-picker-head">
+      <strong>Choisir un sprite</strong>
+      <button type="button" class="ghost mini" id="sprite-picker-close">×</button>
+    </div>
+    <input id="sprite-picker-search" type="text" placeholder="Filtrer spr_…" autocomplete="off">
+    <div id="sprite-picker-grid"></div>
+    <p class="spr-hint" id="sprite-picker-hint">Ouvre d'abord le projet pour voir les miniatures.</p>
+  </div>
+</div>
+<input type="file" id="proj-folder-fallback" webkitdirectory directory multiple class="file-input-offscreen" tabindex="-1">
 
+<script src="sprite-editors.js"></script>
 <script src="assets.js"></script>
 <script src="history.js"></script>
+<script src="acteur-editor.js"></script>
 <script src="dialogue-editor.js"></script>
+<script src="effect-builder.js"></script>
+<script src="validator.js"></script>
 <script src="inspector.js"></script>
 <script src="room-editor.js"></script>
 <script src="core.js"></script>

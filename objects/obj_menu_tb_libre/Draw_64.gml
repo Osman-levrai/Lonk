@@ -1,89 +1,59 @@
 if (!actif) exit;
 
-var gw = display_get_gui_width();
-var gh = display_get_gui_height();
+var gw = debug_menu_gw();
+var gh = debug_menu_gh();
+var _py = 120;
+var _py2 = debug_menu_content_bottom();
 
-combat_hud_fond_terrain();
-combat_hud_bandeau_haut("TOUR PAR TOUR LIBRE", "Composez vos équipes et choisissez le mode");
+debug_menu_draw_backdrop();
 
-var _phases = ["Équipe Joueur", "Équipe Ennemi", "Mode de jeu"];
-var _phase_col = (phase == 0) ? make_color_rgb(120, 200, 255) : make_color_rgb(90, 100, 130);
-var _phase_col2 = (phase == 1) ? make_color_rgb(255, 140, 120) : make_color_rgb(90, 100, 130);
-var _phase_col3 = (phase == 2) ? make_color_rgb(200, 255, 140) : make_color_rgb(90, 100, 130);
-
-draw_set_font(fnt_base);
-draw_set_halign(fa_center);
-draw_set_color(_phase_col);
-draw_text(gw * 0.5 - 180, 72, "① " + _phases[0]);
-draw_set_color(_phase_col2);
-draw_text(gw * 0.5, 72, "② " + _phases[1]);
-draw_set_color(_phase_col3);
-draw_text(gw * 0.5 + 180, 72, "③ " + _phases[2]);
+var _phase_names = [
+    "Composer l'équipe joueur",
+    "Composer l'équipe adverse",
+    "Mode & difficulté du bot",
+    "Gameplay — presets & options"
+];
+debug_menu_draw_header("Combat sur mesure", "Étape " + string(phase + 1) + " / 4 — " + _phase_names[phase]);
+debug_menu_draw_tabs(tab_labels, phase, gw * 0.5, 78, 10, phase_max);
 
 if (phase < 2) {
-    var _camp = camp_edit();
-    var _titre = (_camp == "joueur") ? "CAMP JOUEUR" : "CAMP ENNEMI";
-    var _border = (_camp == "joueur")
-        ? make_color_rgb(70, 130, 200)
-        : make_color_rgb(200, 90, 80);
+    var px_slots = gw * 0.03;
+    var pw_slots = gw * 0.28;
+    var px_cat = gw * 0.32;
+    var pw_cat = gw * 0.28;
+    var px_f = gw * 0.62;
+    var pw_f = gw * 0.35;
 
-    combat_hud_panel(24, 100, gw / 2 - 16, gh - 100, _border);
-    combat_hud_panel(gw / 2 + 16, 100, gw - 24, gh - 100, make_color_rgb(60, 80, 120));
+    var _slots = slot_labels();
+    debug_menu_panel(px_slots, _py, px_slots + pw_slots, _py2, (pane == "slots") ? "Équipe" : "Équipe");
+    debug_menu_draw_list(_slots, slot_focus, 0, px_slots, _py + 28, px_slots + pw_slots, _py2, 40);
 
-    draw_set_halign(fa_center);
-    draw_set_color(make_color_rgb(255, 230, 140));
-    draw_text(gw * 0.25, 112, _titre);
-    draw_text(gw * 0.75, 112, (liste_type() == "dresseur") ? "DRESSEURS" : "CRÉATURES");
+    var _cat = catalogue_lines();
+    debug_menu_panel(px_cat, _py, px_cat + pw_cat, _py2, (pane == "catalogue") ? "Catalogue" : "Catalogue");
+    var _dc = debug_menu_draw_list(_cat, catalogue_focus, catalogue_scroll, px_cat, _py + 28, px_cat + pw_cat, _py2, 34);
+    catalogue_scroll = _dc.scroll;
 
-    // Aperçu sprite
-    var _ptype = liste_type();
-    var _pid = (preview_id != "") ? preview_id : slot_id_actuel();
-    var _spr = combat_libre_sprite(_ptype, _pid);
-    if (_spr != -1 && sprite_exists(_spr)) {
-        var _px = gw * 0.25;
-        var _py = gh - 200;
-        draw_sprite_ext(_spr, 0, _px, _py, 2.5, 2.5, 0, c_white, 1);
-        draw_set_color(c_white);
-        draw_set_halign(fa_center);
-        draw_text(_px, _py + 56, combat_libre_nom(_ptype, _pid));
-        if (_ptype == "creature") {
-            draw_set_color(make_color_rgb(180, 200, 255));
-            draw_text(_px, _py + 76, combat_libre_type_aff(_pid));
-        }
-    }
+    var _ft = fiche_type_actuel();
+    data_fiche_draw(px_f, _py, px_f + pw_f, _py2, _ft.type, _ft.id, fiche_state);
 
-    draw_set_halign(fa_left);
-    draw_set_color(make_color_rgb(160, 170, 200));
-    draw_text(36, gh - 72, "Shift + ↑↓ : défiler la liste");
-
-    // Surbrillance du slot actif
-    if (phase < 2) {
-        var _sx = gui_x - 220;
-        var _sy = gui_y - 200 + slot_focus * 52;
-        draw_set_alpha(0.25);
-        draw_set_color(make_color_rgb(255, 220, 100));
-        draw_rectangle(_sx - 140, _sy - 22, _sx + 140, _sy + 22, false);
-        draw_set_alpha(1);
-    }
+    debug_menu_draw_footer("←→ équipe / catalogue · Fiche : clic texte long · Tab = Suivant");
+} else if (phase == 2) {
+    var ox1 = gw * 0.18;
+    var ox2 = gw * 0.82;
+    debug_menu_panel(ox1, 118, ox2, _py2, "Mode & bot");
+    debug_menu_form_draw(menu_form, phase2_menu_rows(), ox1, ox2, id);
+    debug_menu_draw_footer("↑↓ ligne · Entrée = modifier · Échap = retour · Dans sous-menu : ←→ ou ↑↓");
 } else {
-    combat_hud_panel(gw / 2 - 220, 100, gw / 2 + 220, gh - 100, make_color_rgb(90, 110, 160));
-    draw_set_halign(fa_center);
-    draw_set_color(make_color_rgb(255, 230, 140));
-    draw_text(gw / 2, 118, "MODE & INTELLIGENCE ARTIFICIELLE");
-
-    if (global.combat_libre.mode != "p1_p2") {
-        var _chl = combat_libre_libelle_camp(global.combat_libre.camp_humain);
-        draw_set_color(make_color_rgb(180, 220, 255));
-        draw_text(gw / 2, 148, "Vous contrôlez : " + string(variable_struct_get(_chl, global.langue)));
-    }
-
-    var _ml = combat_libre_libelle_mode(global.combat_libre.mode);
-    draw_set_color(c_white);
-    draw_text(gw / 2, gh - 120, "Mode : " + string(variable_struct_get(_ml, global.langue)));
-    if (global.combat_libre.mode != "p1_p2") {
-        var _il = combat_libre_libelle_ia(global.combat_libre.ia_type);
-        draw_text(gw / 2, gh - 92, "IA : " + string(variable_struct_get(_il, global.langue)));
-    }
+    var ox1 = gw * 0.18;
+    var ox2 = gw * 0.82;
+    debug_menu_panel(ox1, 118, ox2, _py2, "Gameplay");
+    debug_menu_form_draw(menu_form, phase3_menu_rows(), ox1, ox2, id);
+    ordre_preview_draw();
+    debug_menu_draw_footer("↑↓ section · Ordre dyn. : bouton « Ordre vitesse » · Suivant = lancer");
 }
 
-event_inherited();
+debug_menu_draw_nav_bar();
+var _nav = debug_menu_nav_button_layout();
+debug_menu_draw_button(_nav.prev.x1, _nav.prev.y1, _nav.prev.x2, _nav.prev.y2, "Précédent", false, true);
+var _next_lbl = (phase >= 3) ? "Lancer le combat" : "Suivant";
+debug_menu_draw_button(_nav.next.x1, _nav.next.y1, _nav.next.x2, _nav.next.y2, _next_lbl, true, true);

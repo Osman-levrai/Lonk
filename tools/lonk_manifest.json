@@ -176,7 +176,12 @@
     "GET_STATUT",
     "IN_TERRAIN",
     "ENTER_TERRAIN",
-    "LEAVE_TERRAIN"
+    "LEAVE_TERRAIN",
+    "ON_TURN_END",
+    "AFTER_ATTACK",
+    "ON_HIT_DEALT",
+    "ON_KO_DEALT",
+    "ON_DAMAGE_DEALT"
   ],
   "move_effect_ids": [
     "resurrection_enfer",

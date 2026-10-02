@@ -1,7 +1,7 @@
 if (!actif) exit;
 if (creature_ref == noone) exit;
 
-dessiner_fond_sous_menu();
+combat_hud_dessiner_scene([]);
 
 var c = creature_ref;
 
@@ -116,3 +116,5 @@ if (index >= 0 && index < nb_moves) {
         draw_text(col_x, y_eff, "Aucun");
     }
 }
+
+dessiner_boutons_gui();

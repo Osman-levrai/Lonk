@@ -1,4 +1,5 @@
 /// @description Hooks talents data-driven — extensions terrain / statuts.
+// Effets au nouveau format (conditions / cibles / actions) : voir docs/14-effets.md (scr_effects).
 
 /// @description Crée l'instance de talent depuis sa définition dans talents.json.
 function talent_create(_talent_id, _owner, _layer = "Instances") {
@@ -50,6 +51,11 @@ function talent_hook_from_string(_str) {
         case "IN_TERRAIN":                  return COMBAT_HOOK.IN_TERRAIN;
         case "ENTER_TERRAIN":               return COMBAT_HOOK.ENTER_TERRAIN;
         case "LEAVE_TERRAIN":               return COMBAT_HOOK.LEAVE_TERRAIN;
+        case "ON_TURN_END":                 return COMBAT_HOOK.ON_TURN_END;
+        case "AFTER_ATTACK":                return COMBAT_HOOK.AFTER_ATTACK;
+        case "ON_HIT_DEALT":                return COMBAT_HOOK.ON_HIT_DEALT;
+        case "ON_KO_DEALT":                 return COMBAT_HOOK.ON_KO_DEALT;
+        case "ON_DAMAGE_DEALT":             return COMBAT_HOOK.ON_DAMAGE_DEALT;
     }
     return -1;
 }
@@ -91,6 +97,11 @@ function __talent_on_hook(_hook, _acteur, _ctx) {
         case COMBAT_HOOK.ENTER_TERRAIN:
         case COMBAT_HOOK.LEAVE_TERRAIN:
         case COMBAT_HOOK.BEFORE_ATTACK:
+        case COMBAT_HOOK.ON_TURN_END:
+        case COMBAT_HOOK.AFTER_ATTACK:
+        case COMBAT_HOOK.ON_HIT_DEALT:
+        case COMBAT_HOOK.ON_KO_DEALT:
+        case COMBAT_HOOK.ON_DAMAGE_DEALT:
             if (_ctx.acteur != owner) return;
             break;
     }
@@ -101,7 +112,12 @@ function __talent_on_hook(_hook, _acteur, _ctx) {
     if (!variable_struct_exists(effets_par_hook, _key)) return;
 
     var _list = effets_par_hook[$ _key];
+    var _label = is_struct(nom) ? (nom[$ global.langue] ?? "Talent") : "Talent";
     for (var i = 0; i < array_length(_list); i++) {
+        if (effects_is_dsl(_list[i])) {
+            effects_run_entry(_list[i], _hook, _ctx, owner, _label, talent_id + "#" + string(_hook) + ":" + string(i));
+            continue;
+        }
         if (!__talent_effet_condition_ok(_list[i], _hook)) continue;
         __talent_appliquer_effet(_list[i], _ctx);
     }

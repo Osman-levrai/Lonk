@@ -2,55 +2,172 @@
   "intro_hades": {
     "should_pause": true,
     "is_cinematic": false,
-    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "box": {
+      "x": 50,
+      "y": 400,
+      "w": 700,
+      "h": 120,
+      "sprite": "spr_box"
+    },
     "casting": [
-      { "nom": "Hadès", "x": 600, "y": 250, "idle_spr": "spr_lucien_iddle_d", "speak_spr": "spr_lucien_iddle_d", "scale_x": 1 }
+      {
+        "acteur_id": "hades",
+        "nom": "Hadès",
+        "x": 600,
+        "y": 250,
+        "idle_spr": "spr_lucien_iddle_d",
+        "speak_spr": "spr_lucien_iddle_d",
+        "scale_x": 1
+      }
     ],
     "lignes": [
-      { "id": 0, "texte": { "fr": "Mortel... Tu oses pénétrer mon domaine ?", "eng": "Mortal... You dare enter my domain?", "jap": "" } },
-      { "id": 0, "texte": { "fr": "Voyons si tes créatures valent mieux que ton courage.", "eng": "Let's see if your creatures are worth more than your courage.", "jap": "" } }
+      {
+        "id": 0,
+        "texte": {
+          "fr": "Mortel... Tu oses pénétrer mon domaine ?",
+          "eng": "Mortal... You dare enter my domain?",
+          "jap": ""
+        },
+        "acteurs": {
+          "0": {}
+        }
+      },
+      {
+        "id": 0,
+        "texte": {
+          "fr": "Voyons si tes créatures valent mieux que ton courage.",
+          "eng": "Let's see if your creatures are worth more than your courage.",
+          "jap": ""
+        },
+        "acteurs": {}
+      }
     ]
   },
   "voyou_demande": {
     "should_pause": true,
-    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "box": {
+      "x": 50,
+      "y": 400,
+      "w": 700,
+      "h": 120,
+      "sprite": "spr_box"
+    },
     "casting": [],
     "lignes": [
-      { "id": 0, "texte": { "fr": "Hé toi ! On se bat ?", "eng": "Hey you! Wanna fight?", "jap": "" } }
+      {
+        "id": 0,
+        "texte": {
+          "fr": "Hé toi ! On se bat ?",
+          "eng": "Hey you! Wanna fight?",
+          "jap": ""
+        },
+        "acteurs": {}
+      }
     ],
     "fin": {
       "choix": [
-        { "label": { "fr": "Oui !", "eng": "Yes!", "jap": "" }, "action": "combat" },
-        { "label": { "fr": "Non merci", "eng": "No thanks", "jap": "" }, "action": "rien" }
+        {
+          "label": {
+            "fr": "Oui !",
+            "eng": "Yes!",
+            "jap": ""
+          },
+          "action": "combat"
+        },
+        {
+          "label": {
+            "fr": "Non merci",
+            "eng": "No thanks",
+            "jap": ""
+          },
+          "action": "rien"
+        }
       ]
-    }
+    },
+    "is_cinematic": false
   },
   "voyou_force": {
     "should_pause": true,
-    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "box": {
+      "x": 50,
+      "y": 400,
+      "w": 700,
+      "h": 120,
+      "sprite": "spr_box"
+    },
     "casting": [],
     "lignes": [
-      { "id": 0, "texte": { "fr": "Tu ne passeras pas !", "eng": "You shall not pass!", "jap": "" } }
+      {
+        "id": 0,
+        "texte": {
+          "fr": "Tu ne passeras pas !",
+          "eng": "You shall not pass!",
+          "jap": ""
+        },
+        "acteurs": {}
+      }
     ],
-    "fin": { "action": "combat_force" }
+    "fin": {
+      "action": "combat_force"
+    },
+    "is_cinematic": false
   },
   "voyou_victoire": {
     "should_pause": true,
-    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "box": {
+      "x": 50,
+      "y": 400,
+      "w": 700,
+      "h": 120,
+      "sprite": "spr_box"
+    },
     "casting": [],
     "lignes": [
-      { "id": 0, "texte": { "fr": "OK OK, tu es fort...", "eng": "Alright, you're strong...", "jap": "" } }
-    ]
+      {
+        "id": 0,
+        "texte": {
+          "fr": "OK OK, tu es fort...",
+          "eng": "Alright, you're strong...",
+          "jap": ""
+        },
+        "acteurs": {}
+      }
+    ],
+    "is_cinematic": false
   },
   "victoire_hades": {
     "should_pause": true,
     "is_cinematic": false,
-    "box": { "x": 50, "y": 400, "w": 700, "h": 120 },
+    "box": {
+      "x": 52,
+      "y": 400,
+      "w": 700,
+      "h": 120,
+      "sprite": "spr_box"
+    },
     "casting": [
-      { "nom": "Hadès", "x": 600, "y": 250, "idle_spr": "spr_lucien_iddle_d", "speak_spr": "spr_lucien_iddle_d", "scale_x": 1 }
+      {
+        "acteur_id": "hades",
+        "nom": "Hadès",
+        "x": 600,
+        "y": 250,
+        "idle_spr": "spr_lucien_iddle_d",
+        "speak_spr": "spr_lucien_iddle_d",
+        "scale_x": 1
+      }
     ],
     "lignes": [
-      { "id": 0, "texte": { "fr": "Impossible... Vaincu par un mortel...", "eng": "Impossible... Defeated by a mortal...", "jap": "" } }
+      {
+        "id": 0,
+        "texte": {
+          "fr": "Impossible... Vaincu par un mortel...",
+          "eng": "Impossible... Defeated by a mortal...",
+          "jap": ""
+        },
+        "acteurs": {
+          "0": {}
+        }
+      }
     ]
   }
 }

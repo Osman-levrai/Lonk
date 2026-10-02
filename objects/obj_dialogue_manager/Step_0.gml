@@ -24,8 +24,13 @@ var _confirm_key = (InputCheck(INPUT_VERB.ACCEPT));
 // 2. GESTION DU TYPEWRITER (Machine à écrire)
 is_speaking = (char_index < string_length(dialogue_complet));
 
-// --- Animation Portrait et Box (Tourne toujours) ---
-portrait_frame += (is_speaking ? 0.2 : 0.05); 
+// Animation par acteur
+for (var _ai = 0; _ai < array_length(actors_on_screen); _ai++) {
+    var _a = actors_on_screen[_ai];
+    var _parle = (_ai == current_speaker_index && is_speaking);
+    var _spd = _parle ? _a.vitesse_parole : _a.vitesse_attente;
+    _a.anim_frame += _spd;
+}
 box_frame += 0.1;
 actor_bg_frame += 0.1;
 
@@ -34,33 +39,30 @@ if (is_speaking) {
 
     while (string_char_at(dialogue_complet, char_index + 1) == "[") {
         var _end_tag = string_pos_ext("]", dialogue_complet, char_index + 1);
-        if (_end_tag > 0) char_index = _end_tag; // On saute tout le tag
-        else break; // Sécurité si tag mal fermé
+        if (_end_tag > 0) char_index = _end_tag;
+        else break;
     }
 
-    // B. Avancer le texte
     char_timer++;
-    if (char_timer >= 1) { 
+    if (char_timer >= char_delay) { 
         char_timer = 0;
         char_index++;
+        if (char_index > 0 && audio_exists(sound_typing) && !audio_is_playing(sound_typing)) {
+            audio_play_sound(sound_typing, 1, false);
+        }
     }
 
-    // C. Gestion du SKIP MANUEL
-    // On regarde si la ligne a "no_skip"
     var _line_data = dialogue_data.lignes[dialogue_index];
     var _forbid_skip = variable_struct_exists(_line_data, "no_skip") ? _line_data.no_skip : false;
 
-    // Si on appuie sur espace ET qu'on a le droit de skip
     if (_confirm_key && !_forbid_skip) {
-        char_index = string_length(dialogue_complet); // On finit instantanément
+        char_index = string_length(dialogue_complet);
     }
 
 } else {
-    // QUAND LE TEXTE EST FINI...
     
     var _passer_la_suite = false;
 
-    // A. Timer Automatique (Cinématique)
     if (line_duration > 0) {
         line_timer++;
         if (line_timer >= line_duration) {
@@ -68,9 +70,6 @@ if (is_speaking) {
         }
     }
 
-    // B. Input Manuel (Sauf si le timer force l'attente, optionnel)
-    // Ici, on autorise le joueur à passer même s'il y a un timer (plus ergonomique)
-    // Si tu veux bloquer le joueur pendant le timer, retire "|| _confirm_key"
     if (_confirm_key || _passer_la_suite) {
         dialogue_index++;
         InputVerbConsume(INPUT_VERB.ACCEPT)

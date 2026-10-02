@@ -71,7 +71,7 @@ if (retour || (_souris_ok && mouse_check_button_pressed(mb_right))) {
     actif   = false;
     visible = false;
     depth   = 0;
-    obj_combat.menu_capacites.refresh_boutons();
+    combat_menu_ouvrir(obj_combat, "capacites");
     exit;
 }
 

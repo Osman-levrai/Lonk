@@ -1,3 +1,4 @@
+// Ancien sous-menu. L'UI active est scr_combat_menu (docs/15-points-action-read.md).
 event_inherited();
 pause_le_jeu = false;
 nav_axes     = "vertical";
@@ -22,21 +23,7 @@ function refresh_boutons() {
     gui_x = col_cx;
     gui_y = y_liste;
 
-    // Détermine qui agit : créature ou dresseur
-    var etape        = obj_combat.sequence[obj_combat.sequence_index];
-    var est_dresseur = (etape == "dresseur");
-    var equipe_active = (obj_combat.tour_actuel == "joueur")
-        ? obj_combat.equipe_joueur
-        : obj_combat.equipe_ennemi;
-
-    if (est_dresseur) {
-        creature = (obj_combat.tour_actuel == "joueur")
-            ? obj_combat.dresseur_joueur
-            : obj_combat.dresseur_ennemie;
-    } else {
-        var idx = get_creature_index(etape);
-        creature = combat_get_creature(obj_combat.tour_actuel, idx);
-    }
+    creature = obj_combat.combat_get_acteur_planification();
 
     if (!instance_exists(creature)) {
         activer_sous_menu();
