@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_combat_lien",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_combat_lien",
+  "parent":{
+    "name":"Turn Based combat",
+    "path":"folders/Scripts/Turn Based combat.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

@@ -6,6 +6,7 @@ function scr_draw_terrain(_surlignage) {
     var gw = display_get_gui_width();
     var gh = display_get_gui_height();
 
+    combat_hud_draw_terrain_zones();
     combat_terrain_draw();
 
     var _ctrl = instance_find(obj_turnBasedController, 0);
@@ -136,7 +137,13 @@ function combat_draw_acteur_terrain(_info, _surlignage, _gw, _gh, _ctrl) {
         }
     }
 
-    combat_statuts_draw_sous_acteur(acteur, pos.x, _bar_y + 52);
+    var _y_statuts = _bar_y + 52;
+    if (combat_pa_affiche_pour(acteur)) {
+        combat_pa_draw_jauge(acteur, pos.x, _bar_y + 52);
+        _y_statuts += 20;
+    }
+    combat_statuts_draw_sous_acteur(acteur, pos.x, _y_statuts);
+    combat_read_draw_feedback(acteur, pos.x, pos.y - demi_h);
 
     if (variable_instance_exists(acteur, "vfx_damage_timer") && acteur.vfx_damage_timer > 0) {
         var _alpha = clamp(acteur.vfx_damage_timer / 40, 0, 1);

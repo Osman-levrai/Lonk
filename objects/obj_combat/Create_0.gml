@@ -19,6 +19,8 @@ tour_actuel = "joueur";
 // On génère la séquence dynamiquement dans init_sequence()
 sequence      = []; // ex: ["creature", "dresseur", "creature"]
 sequence_index = 0;
+planning_global = [];
+planning_global_index = 0;
 
 // Stockage des actions
 actions_joueur = [];
@@ -85,6 +87,49 @@ function init_sequence() {
             array_push(sequence, "creature:1");
         }
     }
+
+    // Ordre dynamique : tri par vitesse à la résolution (resolve_turn), pas en planification.
+}
+
+/// @description Réordonne sequence[] du camp courant par vitesse finale (planification).
+function combat_init_sequence_sort_by_speed() {
+    if (array_length(sequence) <= 1) return;
+    var _entries = [];
+    for (var i = 0; i < array_length(sequence); i++) {
+        var _key = sequence[i];
+        var _acteur = noone;
+        if (_key == "dresseur") {
+            _acteur = (tour_actuel == "joueur") ? dresseur_joueur : dresseur_ennemie;
+        } else if (string_pos("creature", _key) > 0) {
+            _acteur = combat_get_creature(tour_actuel, get_creature_index(_key));
+        }
+        if (!instance_exists(_acteur)) continue;
+        var _vit = 0;
+        if (variable_instance_exists(_acteur, "vitesse")) {
+            var _terrain_ready = variable_instance_exists(_acteur, "case_")
+                && (variable_instance_exists(_acteur, "slot") || variable_instance_exists(_acteur, "slot_visual"));
+            _vit = _terrain_ready ? get_final_stat(_acteur, "vitesse") : real(_acteur.vitesse);
+        }
+        array_push(_entries, {
+            key: _key,
+            vit: _vit,
+            acteur: _acteur
+        });
+    }
+    var _n = array_length(_entries);
+    for (var a = 0; a < _n - 1; a++) {
+        for (var b = 0; b < _n - a - 1; b++) {
+            if (_entries[b].vit < _entries[b + 1].vit) {
+                var _tmp = _entries[b];
+                _entries[b] = _entries[b + 1];
+                _entries[b + 1] = _tmp;
+            }
+        }
+    }
+    sequence = [];
+    for (var k = 0; k < _n; k++) {
+        array_push(sequence, _entries[k].key);
+    }
 }
 
 /// nb_actives = slots terrain (2). Les créatures manquantes laissent un slot vide.
@@ -94,6 +139,10 @@ function combat_sync_nb_actives() {
 
 // Appelé par les sous-menus quand une action est confirmée
 function combat_get_acteur_planification() {
+    if (combat_planning_global_active(id)) {
+        return combat_planning_queue_current_acteur(id);
+    }
+
     var dresseur_actif = (tour_actuel == "joueur") ? dresseur_joueur : dresseur_ennemie;
     if (array_length(sequence) == 0 || sequence_index >= array_length(sequence)) return noone;
 
@@ -107,6 +156,10 @@ function combat_get_acteur_planification() {
 
 function combat_apres_entree_sequence() {
     mode_switch_ko = false;
+    if (combat_planning_use_global()) {
+        obj_turnBasedController.tours_fini = true;
+        return;
+    }
     if (sequence_index >= array_length(sequence)) {
         sequence_index = 0;
         if (tour_actuel == "joueur") {
@@ -128,25 +181,50 @@ function combat_passer_tour_acteur() {
 
 /// @description Créature active KO : switch obligatoire ou passage automatique.
 function combat_gerer_acteur_ko_planification() {
-    if (!combat_camp_est_humain(tour_actuel) || array_length(sequence) == 0) return false;
-    if (sequence_index < 0 || sequence_index >= array_length(sequence)) return false;
-
-    var etape = sequence[sequence_index];
     var _acteur = noone;
+    var _camp = tour_actuel;
+    var _etape_creature = false;
 
-    if (etape == "dresseur") {
-        _acteur = (tour_actuel == "joueur") ? dresseur_joueur : dresseur_ennemie;
-    } else if (string_pos("creature", etape) > 0) {
-        _acteur = combat_get_creature(tour_actuel, get_creature_index(etape));
+    if (combat_planning_global_active(id)) {
+        _acteur = combat_planning_queue_current_acteur(id);
+        _camp = get_actor_team(_acteur);
+        for (var ci = 0; ci < nb_actives; ci++) {
+            if (combat_get_creature(_camp, ci) == _acteur) {
+                _etape_creature = true;
+                break;
+            }
+        }
+        if (!combat_camp_est_humain(_camp)) return false;
+    } else {
+        if (!combat_camp_est_humain(tour_actuel) || array_length(sequence) == 0) return false;
+        if (sequence_index < 0 || sequence_index >= array_length(sequence)) return false;
+
+        var etape = sequence[sequence_index];
+        if (etape == "dresseur") {
+            _acteur = (tour_actuel == "joueur") ? dresseur_joueur : dresseur_ennemie;
+        } else if (string_pos("creature", etape) > 0) {
+            _acteur = combat_get_creature(tour_actuel, get_creature_index(etape));
+            _etape_creature = true;
+        }
+        _camp = tour_actuel;
     }
 
     if (!instance_exists(_acteur) || combat_acteur_est_vivant(_acteur)) return false;
 
-    if (combat_reserve_vivante_disponible(tour_actuel) && string_pos("creature", etape) > 0) {
+    if (combat_reserve_vivante_disponible(_camp) && _etape_creature) {
         mode_switch_ko = true;
-        slot_switch_ko = get_creature_index(etape);
-        actif = false;
-        menu_creatures.refresh_switch_ko(slot_switch_ko);
+        slot_switch_ko = -1;
+        for (var si = 0; si < nb_actives; si++) {
+            if (combat_get_creature(_camp, si) == _acteur) {
+                slot_switch_ko = si;
+                break;
+            }
+        }
+        menu_page = "switch_ko";
+        menu_focus = "page";
+        menu_i_page = 0;
+        menu_hit_racine = -1;
+        menu_hit_page = -1;
         return true;
     }
 
@@ -156,9 +234,15 @@ function combat_gerer_acteur_ko_planification() {
 
 /// @description Switch immédiat après KO (terrain + planification du remplaçant).
 function combat_switch_ko_immediat(_out_idx, _in_idx) {
-    var _ko = combat_get_creature(tour_actuel, _out_idx);
+    var _camp_sw = tour_actuel;
+    if (combat_planning_global_active(id)) {
+        _camp_sw = get_actor_team(combat_planning_queue_current_acteur(id));
+    }
+    tour_actuel = _camp_sw;
+    var _ko = combat_get_creature(_camp_sw, _out_idx);
     if (!instance_exists(_ko)) {
-        combat_passer_tour_acteur();
+        if (combat_planning_global_active(id)) combat_planning_skip_current(id);
+        else combat_passer_tour_acteur();
         return;
     }
 
@@ -182,38 +266,37 @@ function combat_switch_ko_immediat(_out_idx, _in_idx) {
 }
 
 function annuler_avertissement() {
-    if (instance_exists(menu_avertissement)) {
-        menu_avertissement.annuler();
+    if (menu_page == "avertissement") {
+        combat_menu_appliquer_echap(id, "annuler");
+        return;
     }
+    if (instance_exists(menu_avertissement)) menu_avertissement.annuler();
 }
 
 function confirmer_action(_type, _data, _forcer = false, _menu_source = noone) {
     if (!_forcer) {
         var _acteur = combat_get_acteur_planification();
         var _txt = combat_action_avertissement_texte(_acteur, _type, _data);
-        if (_txt != "" && instance_exists(menu_avertissement)) {
-            menu_avertissement.ouvrir(_txt, _type, _data, _menu_source);
+        if (_txt != "") {
+            menu_warn_retour = menu_page;
+            menu_warn_texte = _txt;
+            menu_warn_type = _type;
+            menu_warn_data = _data;
+            menu_page = "avertissement";
+            menu_focus = "page";
+            menu_i_page = 0;
+            menu_hit_page = -1;
             return;
         }
     }
 
-    var equipe_active  = (tour_actuel == "joueur") ? equipe_joueur  : equipe_ennemi;
-    var actions_active = (tour_actuel == "joueur") ? actions_joueur : actions_ennemi;
-    var dresseur_actif = (tour_actuel == "joueur") ? dresseur_joueur : dresseur_ennemie;
-
-    // Identifie qui vient d'agir
-    var etape = sequence[sequence_index];
-    var acteur = noone;
-
-    if (string_pos("creature", etape) > 0) {
-        var idx = get_creature_index(etape);
-        acteur = combat_get_creature((tour_actuel == "joueur") ? "joueur" : "ennemi", idx);
-    } else {
-        acteur = dresseur_actif;
-    }
+    var acteur = combat_get_acteur_planification();
+    var _camp_act = instance_exists(acteur) ? get_actor_team(acteur) : tour_actuel;
+    tour_actuel = _camp_act;
 
     if (!instance_exists(acteur)) {
-        combat_passer_tour_acteur();
+        if (combat_planning_global_active(id)) combat_planning_skip_current(id);
+        else combat_passer_tour_acteur();
         exit;
     }
 
@@ -227,11 +310,32 @@ function confirmer_action(_type, _data, _forcer = false, _menu_source = noone) {
         exit;
     }
 
-    array_push(actions_active, {
+    // Actions bonus d'une read (points potentiels)
+    if (combat_read_confirmer_bonus(id, acteur, _type, _data)) {
+        mode_switch_ko = false;
+        exit;
+    }
+
+    if (!combat_pa_peut_payer(acteur, _type, _data)) {
+        combat_pa_popup_insuffisant(acteur, _type, _data);
+        activer();
+        exit;
+    }
+
+    if (combat_planning_global_active(id)) {
+        combat_planning_commit_action(id, acteur, _type, _data);
+        mode_switch_ko = false;
+        exit;
+    }
+
+    var _act_plan = {
         acteur      : acteur,
         type_action : _type,
         data        : _data
-    });
+    };
+    combat_action_payer(_act_plan);
+    var actions_active = (_camp_act == "joueur") ? actions_joueur : actions_ennemi;
+    array_push(actions_active, _act_plan);
 
     mode_switch_ko = false;
     sequence_index++;
@@ -274,9 +378,68 @@ b_changer.texte    = { fr: "Changer",     eng: "Switch",    jap: "こうたい" 
 b_changer.x_offset = 0;
 b_changer.y_offset = 0;
 
-array_push(boutons, b_capacites);   // index 0
-array_push(boutons, b_deplacement); // index 1
-array_push(boutons, b_changer);     // index 2
+b_capacites.action_id   = "capacites";
+b_deplacement.action_id = "deplacement";
+b_changer.action_id     = "changer";
+
+array_push(boutons, b_capacites);
+array_push(boutons, b_deplacement);
+array_push(boutons, b_changer);
+
+// Boutons du menu dynamique (voir combat_menu_construire, docs/15-points-action-read.md)
+var __creer_bouton_menu = function(_action_id, _texte) {
+    var _b = instance_create_layer(0, 0, "Instances", bouton_parent);
+    _b.sprite_index    = spr_rpg_proto_menu;
+    _b.sprite_initial  = spr_rpg_proto_menu;
+    _b.sprite_hover    = spr_rpg_proto_menu_hover;
+    _b.sprite_selected = spr_rpg_proto_menu_clicked;
+    _b.texte     = _texte;
+    _b.x_offset  = 0;
+    _b.y_offset  = 0;
+    _b.action_id = _action_id;
+    _b.read_cible = noone;
+    return _b;
+};
+bouton_pool = {
+    capacites   : b_capacites,
+    deplacement : b_deplacement,
+    changer     : b_changer,
+    capturer    : noone,
+    read        : __creer_bouton_menu("read",     { fr: "Read",     eng: "Read",  jap: "よみ" }),
+    passer      : __creer_bouton_menu("passer",   { fr: "Passer",   eng: "Pass",  jap: "パス" }),
+    terminer    : __creer_bouton_menu("terminer", { fr: "Terminer", eng: "Done",  jap: "おわり" })
+};
+boutons_cibles_read = [];
+for (var _rc = 0; _rc < nb_actives_max; _rc++) {
+    array_push(boutons_cibles_read, __creer_bouton_menu("read_cible", { fr: "Read", eng: "Read", jap: "よみ" }));
+}
+
+// Points d'action (Lien) + Read
+pa_camp = { joueur: 1, ennemi: 1 };
+read_etat = "";
+read_cible = noone;
+read_data = undefined;
+read_dresseur = noone;
+read_potentiel_restant = 0;
+souris_verrou = false;
+forcer_dessin_boutons = false;
+
+// Menu dessiné (scr_combat_menu) — une colonne racine + une page
+menu_page = "";
+menu_focus = "racine";
+menu_i_racine = 0;
+menu_i_page = 0;
+menu_hit_racine = -1;
+menu_hit_page = -1;
+menu_creature_index = 0;
+menu_resume_ref = noone;
+menu_note = "";
+menu_warn_type = "";
+menu_warn_data = {};
+menu_warn_texte = "";
+menu_warn_retour = "";
+menu_items_racine = [];
+menu_items_page = [];
 
 // Bouton Capturer — uniquement en combat sauvage
 if (type_combat == "sauvage") {
@@ -288,7 +451,9 @@ if (type_combat == "sauvage") {
     b_capturer.texte    = { fr: "Capturer", eng: "Catch", jap: "つかまえる" };
     b_capturer.x_offset = 0;
     b_capturer.y_offset = 0;
-    array_push(boutons, b_capturer); // index 3
+    b_capturer.action_id = "capturer";
+    bouton_pool.capturer = b_capturer;
+    array_push(boutons, b_capturer);
 }
 
 // Empile les choix de haut en bas (index 0 en haut)
@@ -326,6 +491,11 @@ desactiver_boutons = function() {
 
 desactiver_boutons_clean = function() {
     for (var i = 0; i < array_length(boutons); i++) instance_destroy(boutons[i]);
+    var _pk = variable_struct_get_names(bouton_pool);
+    for (var p = 0; p < array_length(_pk); p++) {
+        if (instance_exists(bouton_pool[$ _pk[p]])) instance_destroy(bouton_pool[$ _pk[p]]);
+    }
+    for (var r = 0; r < array_length(boutons_cibles_read); r++) instance_destroy(boutons_cibles_read[r]);
     boutons = [];
     index = 0;
     actif = false;
@@ -334,6 +504,13 @@ desactiver_boutons_clean = function() {
 };
 
 activer = function() {
+    menu_page = "";
+    menu_focus = "racine";
+    menu_i_racine = 0;
+    menu_i_page = 0;
+    menu_hit_racine = -1;
+    menu_hit_page = -1;
+    combat_menu_construire(id);
     actif = true;
     visible = true;
     image_alpha = 1;
@@ -345,6 +522,8 @@ activer = function() {
     entree_bloquee = 0;
     pause_grace = 0;
     input_attente_relachement = InputCheck(INPUT_VERB.ACCEPT);
+    mouse_attente_relachement = device_mouse_check_button(0, mb_left);
+    if (mouse_attente_relachement) input_attente_relachement = true;
     mouse_last_x = device_mouse_x_to_gui(0);
     mouse_last_y = device_mouse_y_to_gui(0);
     reset_boutons_sprites();
@@ -353,9 +532,17 @@ activer = function() {
 
     mode_switch_ko = false;
 
-    // Menu ancré sous l'acteur courant (après init_sequence)
-    if (is_array(sequence) && array_length(sequence) > 0 && sequence_index < array_length(sequence)) {
+    // Menu ancré sous l'acteur courant
+    if (combat_planning_global_active(id)
+    || (is_array(sequence) && array_length(sequence) > 0 && sequence_index < array_length(sequence))) {
         var _info = get_acteur_actuel(id);
+        // Prédiction de read : l'interface s'ouvre sous la créature lue
+        if (read_etat == "prediction" && instance_exists(read_cible)) {
+            var _tous = get_tous_acteurs();
+            for (var _ti = 0; _ti < array_length(_tous); _ti++) {
+                if (_tous[_ti].acteur == read_cible) { _info = _tous[_ti]; break; }
+            }
+        }
         if (instance_exists(_info.acteur)) {
             var _gw = display_get_gui_width();
             var _gh = display_get_gui_height();
@@ -373,7 +560,8 @@ activer = function() {
 };
 
 cacher_menu_principal = function() {
-    actif = false;
+    // Le menu dessiné reste actif : la colonne racine doit rester cliquable.
+    souris_verrou = device_mouse_check_button(0, mb_left);
 };
 
 menu_enfant_actif = function() {
@@ -383,12 +571,47 @@ menu_enfant_actif = function() {
         var m = _menus[i];
         if (instance_exists(m) && m.actif) return true;
     }
+    if (instance_exists(menu_creatures) && variable_instance_exists(menu_creatures, "menu_actions")) {
+        var _ma = menu_creatures.menu_actions;
+        if (instance_exists(_ma) && _ma.actif) return true;
+        if (instance_exists(_ma) && variable_instance_exists(_ma, "menu_resume")
+        && instance_exists(_ma.menu_resume) && _ma.menu_resume.actif) return true;
+    }
     return false;
 };
 
 combat_annuler_derniere_intention = function() {
-    if (array_length(actions_joueur) == 0) return false;
-    array_pop(actions_joueur);
+    // Étapes de read sans action poussée : retour au menu du dresseur
+    if (read_etat == "cible" || read_etat == "prediction") {
+        combat_read_reset_etat(id);
+        return true;
+    }
+    var _arr = (tour_actuel == "ennemi") ? actions_ennemi : actions_joueur;
+    var _len = array_length(_arr);
+
+    // Read en cours : on dépile une action bonus, puis la read elle-même
+    if (read_etat == "bonus") {
+        if (_len == 0) { combat_read_reset_etat(id); return true; }
+        var _last = _arr[_len - 1];
+        array_pop(_arr);
+        combat_pa_rembourser(id, _last);
+        if (_last.type_action == "read") {
+            if (instance_exists(_last.acteur)) _last.acteur.pa_potentiel = undefined;
+            combat_read_reset_etat(id);
+        }
+        return true;
+    }
+
+    if (_len == 0 || combat_planning_global_active(id)) return false;
+
+    // Annule toutes les actions de l'acteur précédent (read + bonus compris)
+    var _who = _arr[_len - 1].acteur;
+    while (array_length(_arr) > 0 && _arr[array_length(_arr) - 1].acteur == _who) {
+        var _a = array_pop(_arr);
+        combat_pa_rembourser(id, _a);
+        if (_a.type_action == "read" && instance_exists(_a.acteur)) _a.acteur.pa_potentiel = undefined;
+    }
+    combat_read_reset_etat(id);
     sequence_index = max(0, sequence_index - 1);
     return true;
 };

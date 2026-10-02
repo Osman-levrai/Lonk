@@ -1,29 +1,8 @@
 // obj_turnBasedController — Draw 64 Event
 
-// --- Écran de fin de combat ---
+// --- Écran de fin (voir docs/03-combat.md) ---
 if (etat_combat == "FIN") {
-    var _gw = display_get_gui_width();
-    var _gh = display_get_gui_height();
-
-    draw_set_alpha(0.8);
-    draw_set_color(c_black);
-    draw_rectangle(0, 0, _gw, _gh, false);
-    draw_set_alpha(1.0);
-
-    draw_set_font(fnt_base);
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_middle);
-    var _titre = "DÉFAITE...";
-    var _col = c_red;
-    if (combat_resultat == "victoire")     { _titre = "VICTOIRE !";  _col = c_yellow; }
-    else if (combat_resultat == "capture") { _titre = "CAPTURÉ !";   _col = c_aqua; }
-    draw_set_color(_col);
-    draw_text(_gw / 2, _gh * 0.42, _titre);
-
-    draw_set_color(c_white);
-    draw_text(_gw / 2, _gh * 0.55, "Appuyez sur ACCEPTER pour continuer");
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_top);
+    combat_fin_draw(combat_fin_modele_combat());
     exit;
 }
 
@@ -64,4 +43,9 @@ for (var i = 0; i < array_length(_all_fx); i++) {
     draw_sprite_ext(_spr, _frame, _p.x + _off_x, _p.y + _off_y - 42, 1, 1, 0, c_white, 1);
 }
 
+combat_ordre_egalite_draw(id);
+combat_ordre_hud_draw();
+combat_planning_ui_draw();
 combat_debug_draw();
+combat_debug_draw_hud_badge();
+data_toast_draw();

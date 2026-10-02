@@ -37,8 +37,14 @@ function combat_terrain_cell_couvre(_patch, _case, _slot) {
 
 function combat_acteur_case_slot(_acteur) {
     if (!instance_exists(_acteur)) return { case_: -1, slot: -1 };
-    var _slot = variable_instance_exists(_acteur, "slot_visual") ? _acteur.slot_visual : _acteur.slot;
-    return { case_: _acteur.case_, slot: _slot };
+    var _case = variable_instance_exists(_acteur, "case_") ? _acteur.case_ : -1;
+    var _slot = -1;
+    if (variable_instance_exists(_acteur, "slot_visual")) {
+        _slot = _acteur.slot_visual;
+    } else if (variable_instance_exists(_acteur, "slot")) {
+        _slot = _acteur.slot;
+    }
+    return { case_: _case, slot: _slot };
 }
 
 function combat_acteur_dans_terrain_id(_acteur, _terrain_id) {
@@ -208,6 +214,7 @@ function combat_terrains_fin_tour() {
 }
 
 function combat_terrain_draw() {
+    if (!combat_test_graphique_active("terrain_visuel", true)) return;
     if (!instance_exists(obj_combat)) return;
     combat_terrain_init();
     if (array_length(obj_combat.combat_terrain_patches) == 0) return;

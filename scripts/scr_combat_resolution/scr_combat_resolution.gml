@@ -191,6 +191,11 @@ function _hook_method_name(_hook) {
         case COMBAT_HOOK.IN_TERRAIN: return "in_terrain";
         case COMBAT_HOOK.ENTER_TERRAIN: return "enter_terrain";
         case COMBAT_HOOK.LEAVE_TERRAIN: return "leave_terrain";
+        case COMBAT_HOOK.ON_TURN_END: return "on_turn_end";
+        case COMBAT_HOOK.AFTER_ATTACK: return "after_attack";
+        case COMBAT_HOOK.ON_HIT_DEALT: return "on_hit_dealt";
+        case COMBAT_HOOK.ON_KO_DEALT: return "on_ko_dealt";
+        case COMBAT_HOOK.ON_DAMAGE_DEALT: return "on_damage_dealt";
     }
     return "";
 }
@@ -325,7 +330,7 @@ function apply_combat_boost(_target, _boost_var, _delta, _source, _reason_text) 
 
     combat_debug_log_boost(_target, _boost_var, _applied, _reason_text);
 
-    var _spr = (_applied > 0) ? spr_test_buff : spr_test_debuff;
+    var _spr = (_applied > 0) ? combat_acteur_boost_sprite(_target) : spr_test_debuff;
     var _label = (_applied > 0) ? "Boost" : "Malus";
     var _nom = obj_combat.langue_get(_target.name);
     var _msg = _nom + " : " + _label;
@@ -337,9 +342,384 @@ function apply_combat_boost(_target, _boost_var, _delta, _source, _reason_text) 
     return _applied;
 }
 
-/// @function resolve_turn() — Prépare la file d'attente
+/// @description Priorité + vitesse finale sur une action (mutate le struct).
+function combat_action_apply_priority_speed(_act) {
+    if (!is_struct(_act) || !variable_struct_exists(_act, "acteur")) return;
+    var _ctx_turn_start = { action: _act };
+    if (instance_exists(_act.acteur)) {
+        emit_combat_hook(COMBAT_HOOK.ON_TURN_START, _act.acteur, _ctx_turn_start);
+    }
+
+    var base_priority = 0;
+    if (_act.type_action == "capture") {
+        base_priority = regle_get("priorites_actions.capture", 4);
+    } else if (_act.type_action == "switch") {
+        base_priority = regle_get("priorites_actions.switch", 6);
+    } else if (_act.type_action == "deplacement") {
+        base_priority = regle_get("priorites_actions.deplacement", 2);
+    } else if (_act.type_action == "capacite" && is_struct(_act.data)
+        && variable_struct_exists(_act.data, "move")
+        && variable_instance_exists(_act.data.move, "priorite")) {
+        base_priority = _act.data.move.priorite + combat_trigger_get_priority_for_action(_act);
+    }
+    _act.priority = base_priority;
+    _act.vitesse  = instance_exists(_act.acteur) ? combat_planning_vitesse_effective(_act.acteur) : 0;
+}
+
+function combat_actions_tie_equal(_a, _b) {
+    if (!is_struct(_a) || !is_struct(_b)) return false;
+    var _pa = variable_struct_exists(_a, "priority") ? _a.priority : 0;
+    var _pb = variable_struct_exists(_b, "priority") ? _b.priority : 0;
+    var _va = variable_struct_exists(_a, "vitesse") ? _a.vitesse : 0;
+    var _vb = variable_struct_exists(_b, "vitesse") ? _b.vitesse : 0;
+    return (_pa == _pb) && (abs(_va - _vb) < 0.001);
+}
+
+/// @description true si _a doit passer APRÈS _b dans la file (donc on swap pour mettre _b avant _a).
+function combat_action_should_act_after(_a, _b) {
+    if (_a.priority < _b.priority) return true;
+    if (_a.priority > _b.priority) return false;
+    if (_a.vitesse < _b.vitesse) return true;
+    if (_a.vitesse > _b.vitesse) return false;
+    var _ia = variable_struct_exists(_a, "tie_order_index") ? _a.tie_order_index : 0;
+    var _ib = variable_struct_exists(_b, "tie_order_index") ? _b.tie_order_index : 0;
+    return _ia > _ib;
+}
+
+function combat_sort_actions_turn_order(_actions) {
+    var _n = array_length(_actions);
+    for (var i = 0; i < _n - 1; i++) {
+        for (var j = 0; j < _n - i - 1; j++) {
+            var _a = _actions[j];
+            var _b = _actions[j + 1];
+            if (combat_action_should_act_after(_a, _b)) {
+                _actions[j] = _b;
+                _actions[j + 1] = _a;
+            }
+        }
+    }
+}
+
+function combat_find_tie_groups(_actions) {
+    var _groups = [];
+    var _n = array_length(_actions);
+    if (_n < 2) return _groups;
+    var _start = 0;
+    for (var i = 1; i < _n; i++) {
+        if (!combat_actions_tie_equal(_actions[i - 1], _actions[i])) {
+            var _cnt = i - _start;
+            if (_cnt >= 2) array_push(_groups, { start: _start, count: _cnt });
+            _start = i;
+        }
+    }
+    var _cnt_end = _n - _start;
+    if (_cnt_end >= 2) array_push(_groups, { start: _start, count: _cnt_end });
+    return _groups;
+}
+
+function combat_order_compute_ranks(_actions) {
+    var _n = array_length(_actions);
+    var _ranks = array_create(_n, 1);
+    var _rank = 1;
+    for (var i = 0; i < _n; i++) {
+        if (i > 0 && !combat_actions_tie_equal(_actions[i - 1], _actions[i])) {
+            _rank = i + 1;
+        }
+        _ranks[i] = _rank;
+    }
+    return _ranks;
+}
+
+function combat_shuffle_array(_arr) {
+    var _n = array_length(_arr);
+    for (var i = _n - 1; i > 0; i--) {
+        var _j = irandom(i);
+        var _tmp = _arr[i];
+        _arr[i] = _arr[_j];
+        _arr[_j] = _tmp;
+    }
+    return _arr;
+}
+
+// =============================================================================
+// Ordre d'exécution (statique vs dynamique, ex-aequo, empilement terrain)
+// Spécification complète : docs/09-combat-ordre-dynamique.md
+// =============================================================================
+
+function combat_resolve_tie_groups_random(_actions) {
+    var _groups = combat_find_tie_groups(_actions);
+    for (var g = 0; g < array_length(_groups); g++) {
+        combat_ordre_tie_group_shuffle(_actions, _groups[g].start, _groups[g].count);
+    }
+}
+
+/// Slot terrain : 0 = créature haute, 1 = dresseur, 2 = créature basse (voir get_tous_acteurs).
+function combat_acteur_terrain_slot_info(_acteur) {
+    if (!instance_exists(_acteur)) return { equipe: "", slot: -1 };
+    var _equipe = get_actor_team(_acteur);
+    var _pos = combat_acteur_case_slot(_acteur);
+    if (_equipe != "" && _pos.slot >= 0) return { equipe: _equipe, slot: _pos.slot };
+    var _all = get_tous_acteurs();
+    for (var i = 0; i < array_length(_all); i++) {
+        if (_all[i].acteur == _acteur || _all[i].acteur.id == _acteur.id) {
+            return { equipe: _all[i].equipe, slot: _all[i].slot };
+        }
+    }
+    return { equipe: _equipe, slot: _pos.slot };
+}
+
+function combat_acteurs_empiles_meme_camp(_acteur_a, _acteur_b) {
+    var _ia = combat_acteur_terrain_slot_info(_acteur_a);
+    var _ib = combat_acteur_terrain_slot_info(_acteur_b);
+    if (_ia.equipe == "" || _ia.equipe != _ib.equipe) return false;
+    if (_ia.slot < 0 || _ib.slot < 0) return false;
+    return _ia.slot != _ib.slot;
+}
+
+/// Choix manuel uniquement si au moins deux acteurs du groupe sont empilés verticalement (même camp).
+function combat_ordre_group_requires_manual_choice(_actions, _start, _count) {
+    if (_count < 2) return false;
+    for (var i = 0; i < _count; i++) {
+        for (var j = i + 1; j < _count; j++) {
+            var _ai = _actions[_start + i].acteur;
+            var _aj = _actions[_start + j].acteur;
+            if (combat_acteurs_empiles_meme_camp(_ai, _aj)) return true;
+        }
+    }
+    return false;
+}
+
+/// Index stable avant tirage / choix humain : camp puis slot terrain (0=haut, 1=dresseur, 2=bas).
+function combat_ordre_tie_index_for_action(_act) {
+    if (!is_struct(_act) || !instance_exists(_act.acteur)) return 9999;
+    var _info = combat_acteur_terrain_slot_info(_act.acteur);
+    var _team = 2;
+    if (_info.equipe == "joueur") _team = 0;
+    else if (_info.equipe == "ennemi") _team = 1;
+    var _slot = (_info.slot >= 0) ? _info.slot : 9;
+    return _team * 10 + _slot;
+}
+
+function combat_ordre_tie_group_shuffle(_actions, _start, _count) {
+    if (_count < 2) return;
+    var _slice = [];
+    for (var k = 0; k < _count; k++) array_push(_slice, _actions[_start + k]);
+    _slice = combat_shuffle_array(_slice);
+    for (var k2 = 0; k2 < _count; k2++) {
+        _actions[_start + k2] = _slice[k2];
+        _actions[_start + k2].tie_resolved_by = "alea";
+        _actions[_start + k2].debug_tie_random = "tirage aléatoire après planification";
+    }
+}
+
+function combat_ordre_group_has_human(_actions, _start, _count) {
+    for (var i = 0; i < _count; i++) {
+        var _act = _actions[_start + i];
+        if (!is_struct(_act) || !instance_exists(_act.acteur)) continue;
+        var _camp = get_actor_team(_act.acteur);
+        if (_camp != "" && combat_camp_est_humain(_camp)) return true;
+    }
+    return false;
+}
+
+function combat_ordre_egalite_decider_camp(_actions, _start, _count) {
+    for (var i = 0; i < _count; i++) {
+        var _act = _actions[_start + i];
+        if (!instance_exists(_act.acteur)) continue;
+        var _camp = get_actor_team(_act.acteur);
+        if (_camp == "joueur" && combat_camp_est_humain("joueur")) return "joueur";
+    }
+    for (var j = 0; j < _count; j++) {
+        var _act2 = _actions[_start + j];
+        if (!instance_exists(_act2.acteur)) continue;
+        var _camp2 = get_actor_team(_act2.acteur);
+        if (_camp2 == "ennemi" && combat_camp_est_humain("ennemi")) return "ennemi";
+    }
+    return "";
+}
+
+function combat_ordre_egalite_collect_stacked(_actions, _start, _count) {
+    var _out = [];
+    for (var i = 0; i < _count; i++) {
+        var _ai = _actions[_start + i].acteur;
+        for (var j = 0; j < _count; j++) {
+            if (i == j) continue;
+            if (combat_acteurs_empiles_meme_camp(_ai, _actions[_start + j].acteur)) {
+                array_push(_out, _actions[_start + i]);
+                break;
+            }
+        }
+    }
+    return _out;
+}
+
+function combat_ordre_egalite_apply_group(_actions, _start, _ordered_local) {
+    for (var i = 0; i < array_length(_ordered_local); i++) {
+        _actions[_start + i] = _ordered_local[i];
+    }
+}
+
+/// Réordonne seulement les acteurs empilés dans un bloc ex-aequo (les autres gardent leur place).
+function combat_ordre_egalite_apply_stacked_order(_actions, _start, _count, _ordered_subset) {
+    var _n = array_length(_ordered_subset);
+    if (_n < 2 || _count < 2) return;
+    var _slice = [];
+    for (var i = 0; i < _count; i++) array_push(_slice, _actions[_start + i]);
+    var _positions = [];
+    for (var s = 0; s < _n; s++) {
+        for (var k = 0; k < _count; k++) {
+            if (_slice[k].acteur == _ordered_subset[s].acteur) {
+                array_push(_positions, k);
+                break;
+            }
+        }
+    }
+    array_sort(_positions, true);
+    for (var o = 0; o < _n; o++) {
+        _slice[_positions[o]] = _ordered_subset[o];
+    }
+    for (var i2 = 0; i2 < _count; i2++) _actions[_start + i2] = _slice[i2];
+}
+
+function combat_ordre_finalize_turn(_ctrl, _actions) {
+    if (!instance_exists(_ctrl)) return;
+    combat_debug_log_turn_order(_actions);
+    combat_ordre_hud_set_queue(_actions);
+    _ctrl.actions_queue = _actions;
+    _ctrl.etat_combat = "RESOLVING";
+    _ctrl.tours_fini = false;
+    _ctrl.ordre_egalite_waiting_human = false;
+    _ctrl.ordre_egalite_local = [];
+}
+
+function combat_ordre_egalite_start_current_group(_ctrl) {
+    if (!instance_exists(_ctrl)) return;
+    var _actions = _ctrl.ordre_egalite_actions;
+    var _groups = _ctrl.ordre_egalite_groups;
+    if (_ctrl.ordre_egalite_gi >= array_length(_groups)) {
+        combat_ordre_finalize_turn(_ctrl, _actions);
+        return;
+    }
+    var _g = _groups[_ctrl.ordre_egalite_gi];
+    _ctrl.ordre_egalite_group_start = _g.start;
+    _ctrl.ordre_egalite_group_count = _g.count;
+    _ctrl.ordre_egalite_local = combat_ordre_egalite_collect_stacked(_actions, _g.start, _g.count);
+    _ctrl.ordre_egalite_focus = 0;
+
+    if (array_length(_ctrl.ordre_egalite_local) < 2) {
+        combat_ordre_tie_group_shuffle(_actions, _g.start, _g.count);
+        _ctrl.ordre_egalite_gi++;
+        combat_ordre_egalite_start_current_group(_ctrl);
+        return;
+    }
+
+    var _has_human = false;
+    for (var hi = 0; hi < array_length(_ctrl.ordre_egalite_local); hi++) {
+        var _camp = get_actor_team(_ctrl.ordre_egalite_local[hi].acteur);
+        if (_camp != "" && combat_camp_est_humain(_camp)) {
+            _has_human = true;
+            break;
+        }
+    }
+
+    if (_has_human) {
+        _ctrl.ordre_egalite_waiting_human = true;
+        var _st = _ctrl.ordre_egalite_group_start;
+        var _cnt = array_length(_ctrl.ordre_egalite_local);
+        var _pseudo = array_create(_cnt);
+        for (var pi_ = 0; pi_ < _cnt; pi_++) _pseudo[pi_] = _ctrl.ordre_egalite_local[pi_];
+        _ctrl.ordre_egalite_decider_camp = combat_ordre_egalite_decider_camp(_pseudo, 0, _cnt);
+        combat_cam_reset(_ctrl);
+        return;
+    }
+
+    combat_ordre_tie_group_shuffle(_actions, _g.start, _g.count);
+    _ctrl.ordre_egalite_gi++;
+    combat_ordre_egalite_start_current_group(_ctrl);
+}
+
+function combat_ordre_egalite_confirm_human(_ctrl) {
+    if (!instance_exists(_ctrl) || !_ctrl.ordre_egalite_waiting_human) return;
+    var _actions = _ctrl.ordre_egalite_actions;
+    var _st = _ctrl.ordre_egalite_group_start;
+    for (var i = 0; i < array_length(_ctrl.ordre_egalite_local); i++) {
+        _ctrl.ordre_egalite_local[i].tie_resolved_by = "humain";
+    }
+    var _gc = _ctrl.ordre_egalite_group_count;
+    if (array_length(_ctrl.ordre_egalite_local) < _gc) {
+        combat_ordre_egalite_apply_stacked_order(_actions, _st, _gc, _ctrl.ordre_egalite_local);
+    } else {
+        combat_ordre_egalite_apply_group(_actions, _st, _ctrl.ordre_egalite_local);
+    }
+    _ctrl.ordre_egalite_waiting_human = false;
+    _ctrl.ordre_egalite_gi++;
+    combat_ordre_egalite_start_current_group(_ctrl);
+}
+
+function combat_ordre_egalite_begin(_ctrl, _actions) {
+    if (!instance_exists(_ctrl) || !combat_ordre_dynamique_active()) return false;
+    var _all_groups = combat_find_tie_groups(_actions);
+    if (array_length(_all_groups) <= 0) return false;
+
+    var _manual = [];
+    for (var g = 0; g < array_length(_all_groups); g++) {
+        var _g = _all_groups[g];
+        if (combat_ordre_group_requires_manual_choice(_actions, _g.start, _g.count)) {
+            array_push(_manual, _g);
+        } else {
+            combat_ordre_tie_group_shuffle(_actions, _g.start, _g.count);
+        }
+    }
+    if (array_length(_manual) <= 0) return false;
+
+    _ctrl.ordre_egalite_actions = _actions;
+    _ctrl.ordre_egalite_groups = _manual;
+    _ctrl.ordre_egalite_gi = 0;
+    _ctrl.ordre_egalite_waiting_human = false;
+    _ctrl.ordre_egalite_local = [];
+    _ctrl.etat_combat = "ORDRE_EGALITE";
+    _ctrl.tours_fini = false;
+    if (instance_exists(obj_combat)) obj_combat.actif = false;
+    combat_debug_log("Ordre dynamique : choix empilé (groupe " + string(array_length(_manual)) + ")", COMBAT_DBG_CAT_ORDER);
+    combat_ordre_egalite_start_current_group(_ctrl);
+    return true;
+}
+
+/// @description Pourquoi _first agit avant _second dans la file triée.
+function combat_order_explain_first_before_second(_first, _second) {
+    var _fn = combat_debug_actor_name(_first.acteur);
+    var _sn = combat_debug_actor_name(_second.acteur);
+    if (_first.priority > _second.priority) {
+        return _fn + " avant " + _sn + " : priorité " + string(_first.priority)
+            + " > " + string(_second.priority) + " (" + combat_debug_priority_info(_first).reason + ")";
+    }
+    if (_first.priority == _second.priority && _first.vitesse > _second.vitesse) {
+        return _fn + " avant " + _sn + " : même priorité (" + string(_first.priority)
+            + "), plus rapide (" + string(_first.vitesse) + " > " + string(_second.vitesse) + ")";
+    }
+    if (_first.priority == _second.priority && abs(_first.vitesse - _second.vitesse) < 0.001) {
+        if (variable_struct_exists(_first, "tie_resolved_by")) {
+            switch (_first.tie_resolved_by) {
+                case "humain": return _fn + " avant " + _sn + " : égalité — choix du joueur";
+                case "alea": return _fn + " avant " + _sn + " : égalité — tirage aléatoire";
+            }
+        }
+        return _fn + " avant " + _sn + " : égalité de vitesse (même rang)";
+    }
+    return _fn + " avant " + _sn + " : priorité " + string(_first.priority)
+        + ", vit " + string(_first.vitesse) + " vs " + string(_second.vitesse);
+}
+
+function combat_should_log_turn_order() {
+    return combat_debug_active() || combat_ordre_dynamique_active();
+}
+
+/// @function resolve_turn() — Prépare la file d'attente (voir docs/09-combat-ordre-dynamique.md)
 function resolve_turn() {
-    var _combat = obj_turnBasedController.combat;
+    var _ctrl = obj_turnBasedController;
+    if (_ctrl.etat_combat == "ORDRE_EGALITE") return;
+
+    var _combat = _ctrl.combat;
     if (!instance_exists(_combat)) return;
     
     show_debug_message("--- DÉBUT RÉSOLUTION ---");
@@ -357,67 +737,25 @@ function resolve_turn() {
     for (var i = 0; i < array_length(_combat.actions_ennemi); i++) {
         array_push(all_actions, _combat.actions_ennemi[i]);
     }
+
+    // Reads : verdict + retrait des reads / passes / bonus de read ratée (scr_combat_lien)
+    all_actions = combat_read_resoudre(all_actions);
     
     if (array_length(all_actions) == 0) {
         show_debug_message("!!! ERREUR : Aucune action trouvée dans la file d'attente !!!");
     }
     
-    // 1. Calcul de priorité et vitesse pour chaque action
     for (var i = 0; i < array_length(all_actions); i++) {
-        var act = all_actions[i];
-        var _ctx_turn_start = {
-            action: act
-        };
-        emit_combat_hook(COMBAT_HOOK.ON_TURN_START, act.acteur, _ctx_turn_start);
-
-        var base_priority = 0;
-        if (act.type_action == "capture") {
-            base_priority = 4; // La capture se joue avant tout le reste
-        } else if (act.type_action == "switch") {
-            base_priority = 3;
-        } else if (act.type_action == "deplacement") {
-            base_priority = 2;
-        } else if (act.type_action == "capacite" && variable_instance_exists(act.data.move, "priorite")) {
-            base_priority = act.data.move.priorite + combat_trigger_get_priority_for_action(act);
-        }
-        act.priority = base_priority;
-        act.vitesse  = get_final_stat(act.acteur, "vitesse");
+        combat_action_apply_priority_speed(all_actions[i]);
+        all_actions[i].tie_order_index = combat_ordre_tie_index_for_action(all_actions[i]);
     }
-    
-    // 2. Tri : Priorité > Vitesse > Aléatoire
-    //    (Bubble sort car GML array_sort exige -1/0/1 strict et ne gère pas le random)
+    combat_sort_actions_turn_order(all_actions);
     var _n = array_length(all_actions);
-    for (var i = 0; i < _n - 1; i++) {
-        for (var j = 0; j < _n - i - 1; j++) {
-            var _a = all_actions[j];
-            var _b = all_actions[j + 1];
-            
-            var _swap = false;
-            if (_a.priority < _b.priority) {
-                _swap = true;                     // B est plus prioritaire
-            } else if (_a.priority == _b.priority) {
-                if (_a.vitesse < _b.vitesse) {
-                    _swap = true;                 // B est plus rapide
-                } else if (_a.vitesse == _b.vitesse) {
-                    _swap = (random(1) < 0.5);
-                    if (_swap) {
-                        _b.debug_tie_random = "gagne le tirage aléatoire (50%)";
-                        _a.debug_tie_random = "perd le tirage aléatoire (50%)";
-                    } else {
-                        _a.debug_tie_random = "gagne le tirage aléatoire (50%)";
-                        _b.debug_tie_random = "perd le tirage aléatoire (50%)";
-                    }
-                }
-            }
-            
-            if (_swap) {
-                all_actions[j]     = _b;
-                all_actions[j + 1] = _a;
-            }
-        }
+
+    if (combat_ordre_dynamique_active()) {
+        combat_debug_log("Ordre dynamique : file triée (" + string(_n) + " action(s))", COMBAT_DBG_CAT_ORDER);
     }
-    
-    // 3. Log de l'ordre final pour debug
+
     show_debug_message("--- ORDRE DE RÉSOLUTION ---");
     for (var i = 0; i < _n; i++) {
         var _act = all_actions[i];
@@ -426,13 +764,13 @@ function resolve_turn() {
             + "  prio=" + string(_act.priority)
             + "  vit="  + string(_act.vitesse));
     }
-    
-    combat_debug_log_turn_order(all_actions);
 
-    // On passe en mode résolution pas-à-pas
-    obj_turnBasedController.actions_queue = all_actions;
-    obj_turnBasedController.etat_combat = "RESOLVING";
-    obj_turnBasedController.tours_fini = false;
+    if (combat_ordre_egalite_begin(_ctrl, all_actions)) return;
+
+    if (!combat_ordre_dynamique_active()) {
+        combat_resolve_tie_groups_random(all_actions);
+    }
+    combat_ordre_finalize_turn(_ctrl, all_actions);
 }
 
 /// @function apply_action_logic(_action) — Applique réellement les effets
@@ -475,6 +813,9 @@ function apply_action_logic(_action) {
             }
             combat_apply_non_offensif(move, acteur, cibles);
             handle_custom_move_effects(move, acteur, cibles);
+            var _ctx_after_no = { action: _action, acteur: acteur, move: move, cibles: cibles };
+            emit_combat_hook(COMBAT_HOOK.AFTER_ATTACK, acteur, _ctx_after_no);
+            effects_run_move(move, COMBAT_HOOK.AFTER_ATTACK, _ctx_after_no, acteur);
             return;
         }
         
@@ -578,6 +919,18 @@ function apply_action_logic(_action) {
                 combat_debug_log("Talent Pion sacrificiel : " + string(_dmg_av2) + " → " + string(degats), COMBAT_DBG_CAT_TALENT);
             }
 
+            var _ctx_dmg_dealt = {
+                action: _action,
+                acteur: acteur,
+                attaquant: acteur,
+                cible: cible,
+                move: move,
+                damage: degats
+            };
+            emit_combat_hook(COMBAT_HOOK.ON_DAMAGE_DEALT, acteur, _ctx_dmg_dealt);
+            effects_run_move(move, COMBAT_HOOK.ON_DAMAGE_DEALT, _ctx_dmg_dealt, acteur);
+            degats = max(0, _ctx_dmg_dealt.damage);
+
             var _ctx_dmg_taken = {
                 action: _action,
                 attaquant: acteur,
@@ -601,14 +954,36 @@ function apply_action_logic(_action) {
             }
             
             cible.hp = max(0, cible.hp - degats);
-            combat_acteur_apply_damage_vfx(cible, degats);
+            combat_acteur_apply_damage_vfx(cible, degats, combat_acteur_impact_hold_frames(acteur, _move_eff));
 
             combat_apply_vampirisme(move, acteur, degats);
 
             combat_statut_recoil_attaque(acteur, degats);
 
+            var _ctx_hit = {
+                action: _action,
+                acteur: acteur,
+                attaquant: acteur,
+                cible: cible,
+                move: move,
+                damage: degats
+            };
+            emit_combat_hook(COMBAT_HOOK.ON_HIT_DEALT, acteur, _ctx_hit);
+            effects_run_move(move, COMBAT_HOOK.ON_HIT_DEALT, _ctx_hit, acteur);
+
             if (cible.hp <= 0) {
                 notify_death_hooks(cible, acteur, _action);
+                var _ctx_ko = {
+                    action: _action,
+                    acteur: acteur,
+                    attaquant: acteur,
+                    cible: cible,
+                    dead: cible,
+                    move: move,
+                    damage: degats
+                };
+                emit_combat_hook(COMBAT_HOOK.ON_KO_DEALT, acteur, _ctx_ko);
+                effects_run_move(move, COMBAT_HOOK.ON_KO_DEALT, _ctx_ko, acteur);
             }
 
             combat_apply_move_status_effects(move, acteur, cible);
@@ -623,6 +998,10 @@ function apply_action_logic(_action) {
         // --- EFFETS DE MOVES SPÉCIAUX ---
         handle_custom_move_effects(move, acteur, cibles);
         combat_talent_roi_des_dieux_apres_attaque(acteur, cibles, _action);
+
+        var _ctx_after = { action: _action, acteur: acteur, move: move, cibles: cibles };
+        emit_combat_hook(COMBAT_HOOK.AFTER_ATTACK, acteur, _ctx_after);
+        effects_run_move(move, COMBAT_HOOK.AFTER_ATTACK, _ctx_after, acteur);
 
     } else if (_action.type_action == "deplacement") {
         if (combat_debug_active()) {

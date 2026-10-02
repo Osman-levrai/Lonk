@@ -1,11 +1,29 @@
 // obj_turnBasedController — Step Event
 
+// F9 : quitter le combat et revenir au hub debug (Home), à tout moment.
+if (keyboard_check_pressed(vk_f9)) {
+    combat_quitter_vers_hub();
+    exit;
+}
+
 combat_debug_handle_input();
+data_reload_handle_input();
+scenario_handle_input();
+scenario_poll_launch();
+combat_ordre_egalite_step(id);
+combat_ordre_hud_step();
 combat_cam_update(id);
 
-// --- Combat terminé : on attend la validation du joueur pour quitter ---
+// --- Combat terminé : Continuer valide le résultat, Hub (ou F9) abandonne ---
 if (etat_combat == "FIN") {
-    if (InputPressed(INPUT_VERB.ACCEPT)) {
+    var _fin_geom = combat_fin_geom(true, false);
+    if (debug_menu_button_hit(_fin_geom.hub.x1, _fin_geom.hub.y1, _fin_geom.hub.x2, _fin_geom.hub.y2, true)) {
+        combat_quitter_vers_hub();
+        exit;
+    }
+    var _fin_go = InputPressed(INPUT_VERB.ACCEPT)
+        || debug_menu_button_hit(_fin_geom.continuer.x1, _fin_geom.continuer.y1, _fin_geom.continuer.x2, _fin_geom.continuer.y2, true);
+    if (_fin_go) {
         global.combat_dernier_resultat = combat_resultat;
 
         // Marque le dresseur overworld comme vaincu (mémoire persistante)
@@ -36,6 +54,7 @@ for (var _fx_i = 0; _fx_i < array_length(_all_for_fx); _fx_i++) {
 }
 
 if (tours_fini && !combat_placement_terrain_en_attente()) {
+    tours_fini = false;
     show_debug_message("--- TOURS FINI : Lancement résolution ---");
     resolve_turn();
 }
@@ -48,11 +67,16 @@ if (combat_placement_terrain_en_attente()) {
 }
 
 if (!_debug_freeze) switch (etat_combat) {
-    
+
+    case "ORDRE_EGALITE":
+        break;
+
     case "RETARGET":
         break;
 
     case "RESOLVING":
+        if (combat_fin_couper(id)) break;
+
         if (array_length(talent_actions_queue) > 0) {
             current_action = array_shift(talent_actions_queue);
             current_text = current_action.text;
@@ -85,18 +109,16 @@ if (!_debug_freeze) switch (etat_combat) {
             current_action = noone;
             current_text = "";
 
-            // --- Condition de victoire / défaite (KO d'un dresseur) ---
-            // (on préserve un résultat déjà posé, ex: "capture")
-            if (combat_resultat == "") combat_resultat = combat_check_fin();
-            if (combat_resultat != "") {
-                etat_combat = "FIN";
-                break;
-            }
+            if (combat_fin_couper(id)) break;
 
             // --- Remplace les créatures actives KO par des réservistes vivantes ---
             combat_remplacer_ko();
 
             combat_statuts_fin_tour();
+            effects_fin_de_tour();
+            if (combat_fin_couper(id)) break;
+
+            combat_pa_debut_tour();
 
             etat_combat = "PLANNING";
             combat_debug_on_turn_end();
@@ -146,7 +168,9 @@ if (!_debug_freeze) switch (etat_combat) {
             timer_resolution = 45 / global.animation_speed;
         } else if (current_action.type_action == "deplacement") {
             combat_vfx_start_action(id, current_action.acteur, undefined, [], "deplacement");
-            combat_dash_vis_prepare(id, current_action.acteur);
+            combat_dash_vis_prepare(id, current_action.acteur, "dash_in_start", "dash");
+            id.dash_sub_phase = 0;
+            id.dash_sub_timer = combat_acteur_dash_phase_start_frames(current_action.acteur);
             current_text = _nom + " se déplace...";
             etat_combat = "ANIM_MOVE_SIMPLE";
             timer_resolution = combat_frames_to_timer(
@@ -206,7 +230,9 @@ if (!_debug_freeze) switch (etat_combat) {
             target_x_offset = (_tx + (_dir * _dist_stop)) - _p_orig.x;
             target_y_offset = _ty - _p_orig.y;
 
-            combat_dash_vis_prepare(id, _acteur);
+            combat_dash_vis_prepare(id, _acteur, "dash_attack_start", "dash");
+            id.dash_sub_phase = 0;
+            id.dash_sub_timer = combat_acteur_dash_phase_start_frames(_acteur);
             etat_combat = "ANIM_DASH";
             var _dist_dash = point_distance(0, 0, target_x_offset, target_y_offset);
             timer_resolution = combat_frames_to_timer(
@@ -220,7 +246,15 @@ if (!_debug_freeze) switch (etat_combat) {
         combat_vfx_follow_acteur(id);
         var _acteur = current_action.acteur;
         if (current_action.type_action == "capacite") {
-            combat_dash_vis_step(id, _acteur);
+            if (dash_sub_phase == 0) {
+                dash_sub_timer -= 1;
+                if (dash_sub_timer <= 0) {
+                    dash_sub_phase = 1;
+                    combat_dash_vis_prepare(id, _acteur, "dash_attack_run", "dash");
+                }
+            } else {
+                combat_dash_vis_step(id, _acteur);
+            }
         }
         var _prog_d = (id.move_timer_initial > 0)
             ? clamp(1 - timer_resolution / id.move_timer_initial, 0, 1) : 1;
@@ -240,7 +274,9 @@ if (!_debug_freeze) switch (etat_combat) {
                 }
                 if (!sprite_exists(_spr_atk)) {
                     etat_combat = "ANIM_HIT";
-                    timer_resolution = 25 / global.animation_speed;
+                    timer_resolution = combat_frames_to_timer(
+                        max(4, combat_acteur_impact_hold_frames(_acteur, current_action.data.move))
+                    );
                     break;
                 }
                 var _nb_frames = max(1, sprite_get_number(_spr_atk));
@@ -255,8 +291,11 @@ if (!_debug_freeze) switch (etat_combat) {
                 etat_combat = "ANIM_ATTACK";
             } else {
                 apply_action_logic(current_action);
+                if (combat_fin_couper(id)) break;
                 etat_combat = "ANIM_HIT";
-                timer_resolution = 25 / global.animation_speed;
+                timer_resolution = combat_frames_to_timer(
+                    max(4, combat_acteur_impact_hold_frames(_acteur, current_action.data.move))
+                );
             }
         }
         break;
@@ -280,6 +319,7 @@ if (!_debug_freeze) switch (etat_combat) {
         if (!anim_hit_applied && _frame_aff >= anim_hit_frame) {
             apply_action_logic(current_action);
             anim_hit_applied = true;
+            if (combat_fin_couper(id)) break;
             combat_cam_punch_impact(id, vfx_cam_zoom_impact);
             var _cbs = current_action.data.cibles;
             for (var _hi = 0; _hi < array_length(_cbs); _hi++) {
@@ -295,7 +335,8 @@ if (!_debug_freeze) switch (etat_combat) {
 
         if (anim_attack_frame > _maxf) {
             etat_combat = "ANIM_HIT";
-            timer_resolution = 25 / global.animation_speed;
+            var _hold = combat_acteur_impact_hold_frames(_atk, current_action.data.move);
+            timer_resolution = combat_frames_to_timer(max(4, _hold));
         }
         break;
 
@@ -311,12 +352,24 @@ if (!_debug_freeze) switch (etat_combat) {
         timer_resolution -= 1;
         if (timer_resolution <= 0) {
             etat_combat = "ANIM_RETURN";
+            dash_sub_phase = 0;
+            dash_sub_timer = combat_acteur_dash_phase_start_frames(current_action.acteur);
+            combat_dash_vis_prepare(id, current_action.acteur, "dash_back_start", "dash");
         }
         break;
 
     case "ANIM_RETURN":
         combat_vfx_follow_acteur(id);
         var _acteur = current_action.acteur;
+        if (dash_sub_phase == 0) {
+            dash_sub_timer -= 1;
+            if (dash_sub_timer <= 0) {
+                dash_sub_phase = 1;
+                combat_dash_vis_prepare(id, _acteur, "dash_back_run", "dash");
+            }
+        } else if (dash_sub_phase == 1) {
+            combat_dash_vis_step(id, _acteur);
+        }
         if (instance_exists(_acteur) && sprite_exists(id.anim_attack_sprite)) {
             var _rf = max(0, sprite_get_number(id.anim_attack_sprite) - 1);
             combat_atk_vis_set(id, _acteur, id.anim_attack_sprite, clamp(floor(anim_attack_frame), 0, _rf));
@@ -325,6 +378,14 @@ if (!_debug_freeze) switch (etat_combat) {
         _acteur.y_offset = lerp(_acteur.y_offset, 0, 0.15 * global.animation_speed);
         
         if (point_distance(_acteur.x_offset, _acteur.y_offset, 0, 0) < 3) {
+            if (dash_sub_phase == 1) {
+                dash_sub_phase = 2;
+                combat_dash_vis_prepare(id, _acteur, "dash_back_arrive", "dash");
+                dash_sub_timer = combat_acteur_dash_phase_start_frames(_acteur);
+            } else if (dash_sub_phase == 2) {
+                dash_sub_timer -= 1;
+                if (dash_sub_timer > 0) break;
+            }
             _acteur.x_offset = 0; _acteur.y_offset = 0;
             combat_vfx_end_action(id);
             etat_combat = "RESOLVING";
@@ -335,7 +396,15 @@ if (!_debug_freeze) switch (etat_combat) {
         combat_vfx_follow_acteur(id);
         var _acteur = current_action.acteur;
         if (current_action.type_action == "deplacement" && id.dash_vis_acteur == _acteur) {
-            combat_dash_vis_step(id, _acteur);
+            if (dash_sub_phase == 0) {
+                dash_sub_timer -= 1;
+                if (dash_sub_timer <= 0) {
+                    dash_sub_phase = 1;
+                    combat_dash_vis_prepare(id, _acteur, "dash_in_run", "dash");
+                }
+            } else {
+                combat_dash_vis_step(id, _acteur);
+            }
             var _prog_m = (id.move_timer_initial > 0)
                 ? clamp(1 - timer_resolution / id.move_timer_initial, 0, 1) : 1;
             _acteur.x_offset = target_x_offset * _prog_m;
@@ -347,8 +416,17 @@ if (!_debug_freeze) switch (etat_combat) {
         
         timer_resolution -= 1;
         if (timer_resolution <= 0) {
+            if (current_action.type_action == "deplacement" && dash_sub_phase == 1) {
+                combat_dash_vis_prepare(id, _acteur, "dash_in_arrive", "dash");
+                dash_sub_phase = 2;
+                dash_sub_timer = combat_acteur_dash_phase_start_frames(_acteur);
+                timer_resolution = dash_sub_timer;
+                id.move_timer_initial = timer_resolution;
+                break;
+            }
             apply_action_logic(current_action);
             _acteur.x_offset = 0; _acteur.y_offset = 0;
+            if (combat_fin_couper(id)) break;
             if (current_action.type_action == "deplacement") {
                 combat_dash_vis_end(id, _acteur, true);
             }

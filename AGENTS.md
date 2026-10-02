@@ -1,0 +1,152 @@
+# Lonk — guide pour humains et agents IA
+
+**Lonk** est un RPG type Pokémon en **GameMaker** (projet `test.yyp`), avec overworld, dialogues data-driven, combats au tour par tour sur grille, talents, statuts, terrain et triggers.
+
+Ce fichier est la **porte d’entrée** : lis-le avant toute modification. Le détail est dans `docs/`.
+
+## Règles de travail (impératif)
+
+1. **Ne pas supprimer** des mécaniques ou sections d’outils existantes sans demande explicite — **ajouter / étendre / corriger** en priorité (rétrocompat JSON et GML).
+2. **Source de vérité gameplay** : `datafiles/data/*.json` chargés par `data_init()` dans `scripts/scr_creatures_data/scr_creatures_data.gml`.
+3. **Ne pas dupliquer** la logique combat : talents → `scr_talents`, effets de coups → `scr_move_effects`, résolution → `scr_combat_resolution`, triggers → `scr_combat_triggers`.
+4. **Langues** : champs `{ fr, eng, jap }` via helper `L()` côté engine ; en jeu `global.langue` (souvent `"fr"`).
+5. **Commits** : uniquement si l’utilisateur le demande.
+6. **Documentation (obligatoire pour le prochain dev / agent)** : toute feature ou contrat gameplay non trivial doit être **écrite ou mise à jour** dans `docs/` (fichier dédié si le sujet le mérite, sinon section dans `02` / `03`). Ajoute un lien dans ce `AGENTS.md` et dans `docs/README.md`. En tête de script GML concerné, renvoie vers le doc (`// voir docs/…`). Ne te fie pas au seul historique de chat.
+
+## Carte rapide du dépôt
+
+| Zone | Rôle |
+|------|------|
+| `datafiles/data/` | Toutes les BDD JSON du jeu |
+| `scripts/scr_*` | Logique métier (hors plugin Input) |
+| `objects/obj_*` | Instances (combat, dialogue, overworld, menus) |
+| `tools/lonk_engine/` | Éditeur web (hors runtime GM) — voir `docs/07-engine.md` |
+| `tools/lonk_manifest.json` | Index sprites/sons/rooms pour l’engine |
+| `docs/` | Documentation technique détaillée |
+
+## Flux principaux
+
+```
+Overworld (zones.json)
+  → PNJ / dresseur / mob → dialogue_lancer(id) ou combat
+  → obj_dialogue_manager (texte riche, acteurs, choix)
+  → obj_cinematique (étapes : dialogue, combat, message, OST…)
+
+Combat TB
+  → global.combat_id + combats.json
+  → obj_turnBasedController (planning → résolution)
+  → scr_combat_resolution + hooks talents + move_effects + triggers
+```
+
+## Fichiers JSON (liste)
+
+| Fichier | Contenu |
+|---------|---------|
+| `creatures.json` | Stats, moves, talent, sprites OW/combat |
+| `moves.json` | Attaques, `effect_id`, `effets_triggers`, statuts |
+| `talents.json` | Effets déclaratifs + `hook` |
+| `status.json` | Statuts + modifs stats |
+| `terrain.json` | Cases terrain combat |
+| `types.json` | Matrice d’efficacité |
+| `dresseurs.json` | Profils dresseur (équipe, sprite combat) |
+| `combats.json` | Rencontres (joueur / ennemi) |
+| `zones.json` | Rooms OW : fond, OST, mobs, PNJ, spawn |
+| `dialogues.json` | Casting, lignes, `fin.choix` / `fin.action` |
+| `acteurs.json` | Registre acteurs dialogue (sons, sprites étiquetés) |
+| `cinematiques.json` | Scripts multi-étapes |
+| `regles.json` | Chiffres du design (priorités, Lien, Lecture, ruées) — `regle_get()` |
+| `effects_registry.json` | Catalogue du langage d'effets (hooks, conditions, cibles, actions) |
+| `scenarios.json` | Combats de test reproductibles (graine, état initial) |
+
+## Scripts GML à connaître
+
+| Script | Rôle |
+|--------|------|
+| `scr_creatures_data` | `data_init`, création créatures/dresseurs depuis JSON |
+| `scr_overworld_data` | Zones, dialogues, cinématiques, `dialogue_from_json` |
+| `scr_text_engine` | `draw_text_rich` (tags couleur, shake, wave…) |
+| `scr_creature_sprites` / `scr_combat_vfx` | Animations combat (dash phases, hurt aléatoire…) |
+| `scr_combat_resolution` | Ordre des actions, dégâts, switch, déplacement |
+| `scr_combat_status` | Application statuts |
+| `scr_move_effects` | `effect_id` custom (combo héroïque, reprise volée…) |
+| `scr_combat_triggers` | Marqueurs persistants sur `effets_triggers` des moves |
+| `scr_talents` | `talent_create`, hooks `COMBAT_HOOK.*` |
+| `scr_effects` | Moteur d'effets data-driven (conditions / cibles / actions) pour talents et moves |
+| `scr_scenarios` | Scénarios de test : lancement, état initial, F6, `_launch.json` |
+| `scr_combat_lien` | Points d'action (Lien), coûts, Read du dresseur |
+| `scr_combat_menu` | Menu de planification : colonne racine + pages (souris, clavier) |
+| `scr_combat_debug` | Console debug combat (F8, F4…) |
+| `scr_combat_ai` | IA ennemie |
+| `scr_combat_terrain` | Placement / talents terrain |
+
+## Objets clés
+
+| Objet | Rôle |
+|-------|------|
+| `obj_turnBasedController` | Machine à états combat TB |
+| `obj_combat` | Contexte combat, langue, liste triggers |
+| `obj_dialogue_manager` | Dialogue à l’écran |
+| `obj_cinematique` | Enchaînement d’étapes |
+| `obj_zone` | OST, popups zone |
+| `obj_menu_ciblage` | Visée cases / placement terrain (talent marin) |
+| `obj_pnj_*` / `obj_dresseur_ow` / `obj_mob_ow` | Entités overworld |
+
+## Menus debug (démarrage)
+
+- **Hub** : `obj_menu_Home` (room `Home`) — au lancement, aperçu de l'écran de fin (Entrée / Échap → hub), puis overworld, combat sur mesure, raccourcis
+- **Combat libre** : `obj_menu_tb_libre` + `scr_combat_libre` + `scr_debug_menu`
+- **Overworld test** : `test_tiled` via `debug_menu_start_overworld()`
+- Doc : `docs/08-debug-menus.md`
+
+## Debug combat (en combat)
+
+- **Activer** : F8, `, Ctrl+D
+- **Quitter vers le hub** : F9 (même en plein combat)
+- **Panneau** : F4 (masquer sans désactiver)
+- **Pause** résolution : Espace
+- **Défilement** : PgUp/PgDn, molette
+- **Données** : F5 recharge les JSON (aussi au hub), F6 relance le dernier scénario
+- Détail : `docs/06-debug.md`
+
+## Extension typique (checklist)
+
+1. Donnée JSON + entrée dans `data_init` si nouveau fichier
+2. Résolution assets (`asset_get_index`) au chargement si strings
+3. Hook ou `effect_id` plutôt qu’un `if` dispersé dans le controller
+4. Log `combat_debug_log` pour les chemins combat
+5. Mettre à jour `docs/02-data-json.md`, `docs/03-combat.md` ou un doc thématique (`docs/09-…`) si le contrat change
+6. Vérifier que `docs/README.md` et la liste ci-dessous mentionnent le nouveau doc
+
+## Documentation complète
+
+- [Index](docs/README.md)
+- [Architecture](docs/01-architecture.md)
+- [Données JSON](docs/02-data-json.md)
+- [Combat](docs/03-combat.md)
+- [Overworld & dialogues](docs/04-overworld-dialogue.md)
+- [Comment étendre](docs/05-extending.md)
+- [Debug combat F8](docs/06-debug.md)
+- [Menus debug hub](docs/08-debug-menus.md)
+- [Lonk Engine (outil)](docs/07-engine.md)
+- [Ordre dynamique combat](docs/09-combat-ordre-dynamique.md)
+- [UI priorité planification](docs/10-combat-planning-ui.md)
+- [Vision & roadmap mécaniques / outils](docs/11-vision-roadmap.md)
+- [Plan global modifications & vision](docs/12-plan-global-modifications.md)
+- [Moteur d'effets, règles, F5, scénarios (G0)](docs/14-effets.md)
+- [Points d'action, Read et menu de combat](docs/15-points-action-read.md)
+- [Lonk Studio — outil ultime (effets, sprites, IA, labo)](docs/13-lonk-studio-plan.md)
+
+## Contexte récent (à ne pas oublier)
+
+- **Lockpin** : talent `maitrise_type` (STAB ×1,2), moves `combo_heroique`, `inversement_heroique`, `reprise_de_volee`, statuts `mouvement_inverse`, `reprise_volee` — logique dans `scr_move_effects` + `scr_combat_resolution`.
+- **Acteurs dialogue** : `acteurs.json` + casting `acteur_id` + overrides par ligne `lignes[].acteurs`.
+- **Sprites combat** : structure `sprites_combat` (dash par phases, hurt list, boost…) — `scr_creature_sprites`, `scr_combat_vfx`.
+- **Triggers** : `effets_triggers` sur moves, runtime `scr_combat_triggers`.
+- **Fix ciblage terrain** : `obj_menu_ciblage` — relâchement input en mode `terrain_place`.
+- **G0 (fondations)** : nouveau format d'effets (`actions[]`) pour talents/moves via `scr_effects` ; hooks `ON_TURN_END`, `ON_DAMAGE_DEALT`, `ON_HIT_DEALT`, `ON_KO_DEALT`, `AFTER_ATTACK` ; `regles.json` ; sandbox off + F5 recharge ; scénarios (hub, F6, bouton Tester) ; validateur — `docs/14-effets.md`. Décisions : ordre du dresseur = 1 Lien, pas de Finish.
+- **Points d'action / Read** : chaque action coûte des points (`regles.json → lien.cout_*`, +1/tour, max 3), flags debug `points_action`, `read`, `points_action_partages` ; read du dresseur = prédiction → 2 actions potentielles annulées si ratée — `docs/15-points-action-read.md`.
+- **Menu combat** : une seule UI (`scr_combat_menu`), colonne gauche toujours cliquable, pages à droite, Échap recule, **F9** revient au hub — `docs/15-points-action-read.md`.
+- **Ordre dynamique** : planif globale `scr_combat_planning` (vitesse, tous camps) ; résolution `resolve_turn` + `ORDRE_EGALITE` ; mécanique option `priorite_report_vitesse` — `docs/09-combat-ordre-dynamique.md`.
+- **Écran de fin** : `combat_fin_couper` dès le K.O. ou la capture (les actions suivantes ne jouent pas). Carte `combat_fin_draw` (camps, PV, Continuer / Menu debug). Au lancement de `Home`, le même écran en aperçu — `docs/03-combat.md`, `docs/08-debug-menus.md`.
+- **Choix d'ordre** : panneau dans le couloir entre les zones, sans voile — `docs/09-combat-ordre-dynamique.md`.
+- **Caméra** : zoom 1,72 sur la créature du tour, dézoom 1,12 si déplacement, trois plans au repos (`defile`, `mob`, `tour`). Le plan `mob` cadre un vivant des **deux** camps (case terrain, camps alternés) — `docs/03-combat.md`. Menus collés à cette créature ; page Déplacement = cercles sur les cases + Annuler en bas — `docs/15-points-action-read.md`.

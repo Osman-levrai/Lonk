@@ -11,11 +11,29 @@
 // créer les instances de jeu correspondantes.
 // ============================================================
 
+/// @description Dossier source des données. En lancement depuis l'IDE (Run/Debug), si le sandbox
+/// est désactivé, on lit directement `datafiles/` du projet : l'engine écrit là et F5 recharge
+/// sans recompiler. Sinon (build exporté, sandbox actif) : fichiers inclus. Voir docs/14-effets.md §Rechargement.
+function data_source_dir() {
+    static _dir = undefined;
+    if (_dir != undefined) return _dir;
+    _dir = "";
+    if (GM_build_type == "run") {
+        var _proj = filename_dir(GM_project_filename) + "/datafiles/";
+        if (file_exists(_proj + "data/moves.json")) _dir = _proj;
+    }
+    show_debug_message("[DATA] Source : " + (_dir == "" ? "fichiers inclus" : _dir));
+    return _dir;
+}
+
 /// @description Charge un fichier JSON inclus dans le projet et retourne son contenu.
 /// @param {string} _path Chemin relatif du fichier (ex: "data/moves.json")
 /// @returns {struct|undefined} Le struct issu du JSON, ou undefined si introuvable
 function data_load_json(_path) {
-    var _buffer = buffer_load(_path);
+    var _src = data_source_dir();
+    var _buffer = -1;
+    if (_src != "" && file_exists(_src + _path)) _buffer = buffer_load(_src + _path);
+    if (_buffer == -1) _buffer = buffer_load(_path);
     if (_buffer == -1) {
         show_debug_message("[DATA] Fichier introuvable : " + _path);
         return undefined;
@@ -35,7 +53,8 @@ function data_load_json(_path) {
 /// @description Charge toutes les bases de données du jeu (une seule fois).
 /// @returns {undefined}
 function data_init() {
-    if (variable_global_exists("data_moves")) return;
+    if (variable_global_exists("data_loaded") && global.data_loaded) return;
+    global.data_loaded = true;
     global.data_moves     = data_load_json("data/moves.json");
     global.data_status    = data_load_json("data/status.json");
     global.data_creatures = data_load_json("data/creatures.json");
@@ -45,10 +64,155 @@ function data_init() {
     global.data_zones        = data_load_json("data/zones.json");
     global.data_dialogues    = data_load_json("data/dialogues.json");
     global.data_cinematiques = data_load_json("data/cinematiques.json");
+    global.data_acteurs      = data_load_json("data/acteurs.json");
     global.data_terrain      = data_load_json("data/terrain.json");
     global.data_types        = data_load_json("data/types.json");
+    global.data_regles           = data_load_json("data/regles.json") ?? {};
+    global.data_effects_registry = data_load_json("data/effects_registry.json") ?? {};
+    global.data_scenarios        = data_load_json("data/scenarios.json") ?? {};
     if (!variable_global_exists("ow_equipe")) global.ow_equipe = [];
     if (!variable_global_exists("ow_dresseur")) global.ow_dresseur = "dresseur_test";
+    data_validate();
+}
+
+/// @description Relit tous les JSON (F5). Les instances déjà créées (créatures, moves en combat)
+/// gardent leurs valeurs : relancer le combat / scénario pour tout appliquer.
+function data_reload() {
+    global.data_loaded = false;
+    data_init();
+    var _n = array_length(global.data_validation);
+    var _msg = "Données rechargées" + (_n > 0 ? " — " + string(_n) + " problème(s), voir sortie" : "");
+    data_toast(_msg);
+    show_debug_message("[DATA] " + _msg);
+}
+
+function data_reload_handle_input() {
+    if (keyboard_check_pressed(vk_f5)) data_reload();
+}
+
+function data_toast(_texte) {
+    global.data_toast_texte = string(_texte);
+    global.data_toast_timer = 150;
+}
+
+/// @description Affiche le toast data (à appeler dans un Draw GUI).
+function data_toast_draw() {
+    if (!variable_global_exists("data_toast_timer") || global.data_toast_timer <= 0) return;
+    global.data_toast_timer--;
+    var _a = min(1, global.data_toast_timer / 30);
+    var _w = display_get_gui_width();
+    draw_set_alpha(0.85 * _a);
+    draw_set_color(c_black);
+    var _tw = string_width(global.data_toast_texte) + 24;
+    draw_rectangle(_w * 0.5 - _tw * 0.5, 8, _w * 0.5 + _tw * 0.5, 36, false);
+    draw_set_alpha(_a);
+    draw_set_color(c_yellow);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_text(_w * 0.5, 22, global.data_toast_texte);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+/// @description Lit une règle dans regles.json par chemin pointé ("lien.depart").
+function regle_get(_chemin, _defaut) {
+    data_init();
+    var _cur = global.data_regles;
+    var _parts = string_split(_chemin, ".");
+    for (var i = 0; i < array_length(_parts); i++) {
+        if (!is_struct(_cur) || !variable_struct_exists(_cur, _parts[i])) return _defaut;
+        _cur = _cur[$ _parts[i]];
+    }
+    return _cur ?? _defaut;
+}
+
+/// @description Vérifie les références croisées des JSON. Résultat dans global.data_validation
+/// (tableau de chaînes) et sortie debug. N'arrête jamais le jeu.
+function data_validate() {
+    global.data_validation = [];
+    var _err = global.data_validation;
+
+    var _check_moves = function(_err, _owner, _list) {
+        if (!is_array(_list) || !is_struct(global.data_moves)) return;
+        for (var i = 0; i < array_length(_list); i++) {
+            if (!variable_struct_exists(global.data_moves, _list[i])) {
+                array_push(_err, _owner + " : move inconnu « " + string(_list[i]) + " »");
+            }
+        }
+    };
+
+    if (is_struct(global.data_creatures)) {
+        var _ck = variable_struct_get_names(global.data_creatures);
+        for (var i = 0; i < array_length(_ck); i++) {
+            var _c = global.data_creatures[$ _ck[i]];
+            if (!is_struct(_c)) continue;
+            _check_moves(_err, "creatures." + _ck[i], _c[$ "moves"]);
+            var _tal = _c[$ "talent"];
+            if (is_string(_tal) && _tal != "" && _tal != "none" && is_struct(global.data_talents) && !variable_struct_exists(global.data_talents, _tal)) {
+                array_push(_err, "creatures." + _ck[i] + " : talent inconnu « " + _tal + " »");
+            }
+        }
+    }
+
+    if (is_struct(global.data_dresseurs)) {
+        var _dk = variable_struct_get_names(global.data_dresseurs);
+        for (var i = 0; i < array_length(_dk); i++) {
+            var _eq = global.data_dresseurs[$ _dk[i]][$ "equipe"];
+            if (!is_array(_eq)) continue;
+            for (var j = 0; j < array_length(_eq); j++) {
+                var _cid = is_struct(_eq[j]) ? (_eq[j][$ "creature"] ?? _eq[j][$ "id"]) : _eq[j];
+                if (is_string(_cid) && _cid != "" && !variable_struct_exists(global.data_creatures, _cid)) {
+                    array_push(_err, "dresseurs." + _dk[i] + " : créature inconnue « " + _cid + " »");
+                }
+            }
+        }
+    }
+
+    var _check_effets = function(_err, _owner, _effets) {
+        if (!is_array(_effets)) return;
+        for (var i = 0; i < array_length(_effets); i++) {
+            if (!effects_is_dsl(_effets[i])) continue;
+            var _pb = effects_validate_entry(_effets[i]);
+            for (var k = 0; k < array_length(_pb); k++) array_push(_err, _owner + "[" + string(i) + "] : " + _pb[k]);
+        }
+    };
+
+    if (is_struct(global.data_talents)) {
+        var _tk = variable_struct_get_names(global.data_talents);
+        for (var i = 0; i < array_length(_tk); i++) {
+            _check_effets(_err, "talents." + _tk[i], global.data_talents[$ _tk[i]][$ "effets"]);
+        }
+    }
+    if (is_struct(global.data_moves)) {
+        var _mk = variable_struct_get_names(global.data_moves);
+        for (var i = 0; i < array_length(_mk); i++) {
+            _check_effets(_err, "moves." + _mk[i], global.data_moves[$ _mk[i]][$ "effets"]);
+        }
+    }
+
+    if (is_struct(global.data_scenarios)) {
+        var _sk = variable_struct_get_names(global.data_scenarios);
+        for (var i = 0; i < array_length(_sk); i++) {
+            var _s = global.data_scenarios[$ _sk[i]];
+            var _camps = ["joueur", "ennemi"];
+            for (var c = 0; c < 2; c++) {
+                var _camp = _s[$ _camps[c]];
+                if (!is_struct(_camp)) continue;
+                var _eq = _camp[$ "equipe"];
+                if (!is_array(_eq)) continue;
+                for (var j = 0; j < array_length(_eq); j++) {
+                    if (_eq[j] == "") continue;
+                    if (!variable_struct_exists(global.data_creatures, _eq[j])) {
+                        array_push(_err, "scenarios." + _sk[i] + "." + _camps[c] + " : créature inconnue « " + string(_eq[j]) + " »");
+                    }
+                }
+            }
+        }
+    }
+
+    for (var i = 0; i < array_length(_err); i++) show_debug_message("[VALIDATION] " + _err[i]);
 }
 
 /// @description Convertit un nom de type JSON (ex: "OCEAN") vers l'enum TYPE.
@@ -77,6 +241,53 @@ function data_type_from_string(_str) {
     return TYPE.NOTHING;
 }
 
+/// @description Libellé affichage des types ("OCEAN / HEROIQUE") depuis données JSON créature/dresseur.
+function data_creature_types_label(_data) {
+    if (!is_struct(_data)) return "";
+    if (variable_struct_exists(_data, "types") && is_array(_data.types)) {
+        var _n = array_length(_data.types);
+        if (_n <= 0) return "";
+        var _out = string(_data.types[0]);
+        for (var i = 1; i < _n; i++) {
+            _out += " / " + string(_data.types[i]);
+        }
+        return _out;
+    }
+    if (variable_struct_exists(_data, "type")) {
+        if (is_string(_data.type) && _data.type != "") return _data.type;
+        if (is_array(_data.type) && array_length(_data.type) > 0) {
+            var _out2 = string(_data.type[0]);
+            for (var j = 1; j < array_length(_data.type); j++) {
+                _out2 += " / " + string(_data.type[j]);
+            }
+            return _out2;
+        }
+    }
+    return "";
+}
+
+/// @description Corps texte fiche : les 6 stats sur des lignes distinctes.
+function data_fiche_format_stats_body(_stats) {
+    if (!is_struct(_stats)) return "";
+    var _rows = [
+        ["PV", "hp"],
+        ["Attaque", "attaque"],
+        ["Défense", "defense"],
+        ["Att. spé.", "attaque_spe"],
+        ["Déf. spé.", "defense_spe"],
+        ["Vitesse", "vitesse"]
+    ];
+    var _lines = "";
+    for (var i = 0; i < array_length(_rows); i++) {
+        var _label = _rows[i][0];
+        var _key = _rows[i][1];
+        var _val = variable_struct_exists(_stats, _key) ? string(_stats[$ _key]) : "—";
+        if (_lines != "") _lines += "\n";
+        _lines += _label + " : " + _val;
+    }
+    return _lines;
+}
+
 /// @description Lit un tableau de types depuis le JSON (types[] ou type legacy).
 function data_types_from_json(_data) {
     var _arr = [];
@@ -85,7 +296,13 @@ function data_types_from_json(_data) {
             array_push(_arr, data_type_from_string(_data.types[i]));
         }
     } else if (variable_struct_exists(_data, "type")) {
-        array_push(_arr, data_type_from_string(_data.type));
+        if (is_array(_data.type)) {
+            for (var j = 0; j < array_length(_data.type); j++) {
+                array_push(_arr, data_type_from_string(_data.type[j]));
+            }
+        } else {
+            array_push(_arr, data_type_from_string(_data.type));
+        }
     }
     if (array_length(_arr) == 0) array_push(_arr, TYPE.NOTHING);
     return _arr;
@@ -185,6 +402,7 @@ function move_create(_move_id, _layer = "Instances") {
     if (variable_struct_exists(_data, "terrain_tours")) _move.terrain_tours = _data.terrain_tours;
     if (variable_struct_exists(_data, "vampirisme_pct")) _move.vampirisme_pct = _data.vampirisme_pct;
     if (variable_struct_exists(_data, "effets_dispel")) _move.effets_dispel = _data.effets_dispel;
+    _move.effets = (variable_struct_exists(_data, "effets") && is_array(_data.effets)) ? _data.effets : [];
 
     var _legacy_stats = [
         ["boost_attaque",     "luck_b_attaque",     "attaque"],

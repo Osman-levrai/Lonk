@@ -1,6 +1,7 @@
 // ============================================================
 // scr_combat_camera — Caméra virtuelle GUI (zoom + suivi TB)
-// Le fond HUD reste fixe ; seule la couche combat est transformée.
+// Fond uni = combat_hud_fond_terrain ; zones/séparateur = combat_hud_draw_terrain_zones (transformées).
+// voir docs/03-combat.md (caméra d'action et dérive au repos)
 // ============================================================
 
 /// @description Position monde GUI d'un acteur (case + offsets).
@@ -41,12 +42,272 @@ function combat_cam_transform_pos(_wx, _wy) {
     };
 }
 
-/// @description Interpolation fluide du focus et du zoom.
+/// @description Une animation de coup tient déjà la caméra.
+function combat_cam_en_action(_ctrl) {
+    if (!instance_exists(_ctrl)) return false;
+    if (instance_exists(_ctrl.vfx_acteur)) return true;
+    return string_pos("ANIM_", _ctrl.etat_combat) == 1;
+}
+
+/// @description Page Déplacement ouverte : la vue doit montrer les cases.
+function combat_cam_page_deplacement() {
+    return instance_exists(obj_combat)
+        && variable_instance_exists(obj_combat, "menu_page")
+        && obj_combat.menu_page == "deplacement";
+}
+
+/// @description Visée d'une capacité (la grille doit rester lisible).
+function combat_cam_ciblage_ouvert() {
+    return instance_exists(obj_combat)
+        && variable_instance_exists(obj_combat, "menu_ciblage")
+        && instance_exists(obj_combat.menu_ciblage)
+        && obj_combat.menu_ciblage.actif
+        && obj_combat.menu_ciblage.mode_ciblage == "planning";
+}
+
+/// @description Créature dont c'est le tour de choisir.
+function combat_cam_plan_acteur() {
+    if (!instance_exists(obj_combat)) return noone;
+    return obj_combat.combat_get_acteur_planification();
+}
+
+/// @description Le repos ne joue qu'en planification, hors visée et hors déplacement.
+function combat_cam_idle_autorise(_ctrl) {
+    if (!instance_exists(_ctrl) || _ctrl.etat_combat != "PLANNING") return false;
+    if (combat_cam_en_action(_ctrl)) return false;
+    if (combat_placement_terrain_en_attente()) return false;
+    if (combat_cam_page_deplacement()) return false;
+    if (combat_cam_ciblage_ouvert()) return false;
+    return true;
+}
+
+/// @description Souris, clic ou touche : le joueur est là.
+function combat_cam_joueur_actif(_ctrl) {
+    var _mx = device_mouse_x_to_gui(0);
+    var _my = device_mouse_y_to_gui(0);
+    var _moved = point_distance(_mx, _my, _ctrl.cam_mouse_x, _ctrl.cam_mouse_y) > 6;
+    _ctrl.cam_mouse_x = _mx;
+    _ctrl.cam_mouse_y = _my;
+    if (_moved) return true;
+    if (mouse_check_button(mb_left) || mouse_check_button(mb_right)) return true;
+    if (keyboard_check(vk_anykey)) return true;
+    return false;
+}
+
+/// @description Combattants vivants, case de terrain comprise (les deux camps).
+function combat_cam_vivants() {
+    combat_sync_acteurs_terrain();
+    var _liste = get_tous_acteurs();
+    var _viv = [];
+    for (var i = 0; i < array_length(_liste); i++) {
+        var _a = _liste[i].acteur;
+        if (!instance_exists(_a)) continue;
+        if (variable_instance_exists(_a, "hp") && _a.hp <= 0) continue;
+        array_push(_viv, {
+            acteur: _a,
+            case_: _liste[i].case_,
+            slot: _liste[i].slot,
+            camp: _liste[i].equipe
+        });
+    }
+    return _viv;
+}
+
+/// @description Camp du prochain gros plan. Les deux camps vivants alternent.
+/// Premier plan : l'autre camp que la créature qui choisit, pour ne pas recadrer le zoom du tour.
+function combat_cam_mob_camp(_a_joueur, _a_ennemi, _dernier, _plan_camp) {
+    if (_a_joueur && _a_ennemi) {
+        if (_dernier == "joueur") return "ennemi";
+        if (_dernier == "ennemi") return "joueur";
+        if (_plan_camp == "joueur") return "ennemi";
+        if (_plan_camp == "ennemi") return "joueur";
+        return (irandom(1) == 0) ? "joueur" : "ennemi";
+    }
+    if (_a_ennemi) return "ennemi";
+    return "joueur";
+}
+
+/// @description Choisit l'un des trois plans de repos : defile, mob, tour.
+function combat_cam_idle_choisir(_ctrl) {
+    var _modes = ["defile", "mob", "tour"];
+    var _pick = _modes[irandom(array_length(_modes) - 1)];
+    if (_pick == _ctrl.cam_idle_mode) {
+        var _idx = _ctrl.cam_idle_i;
+        if (_idx < 0) _idx = 0;
+        _pick = _modes[(_idx + 1) mod 3];
+    }
+    _ctrl.cam_idle_mode = _pick;
+    _ctrl.cam_idle_i = (_ctrl.cam_idle_mode == "defile") ? 0 : ((_ctrl.cam_idle_mode == "mob") ? 1 : 2);
+    _ctrl.cam_idle_t = 0;
+    if (_ctrl.cam_idle_mode == "mob") {
+        _ctrl.cam_idle_hold = 3.8;
+        combat_cam_idle_mob(_ctrl);
+    } else if (_ctrl.cam_idle_mode == "tour") {
+        _ctrl.cam_idle_hold = 9;
+    } else {
+        _ctrl.cam_idle_hold = 8;
+    }
+}
+
+/// @description Gros plan sur un combattant vivant, case réelle, camp qui change.
+function combat_cam_idle_mob(_ctrl) {
+    var _viv = combat_cam_vivants();
+    var _gw = display_get_gui_width();
+    var _gh = display_get_gui_height();
+    _ctrl.cam_idle_bx = _gw * 0.5;
+    _ctrl.cam_idle_by = _gh * 0.48;
+    if (array_length(_viv) <= 0) return;
+
+    var _aj = false;
+    var _ae = false;
+    for (var i = 0; i < array_length(_viv); i++) {
+        if (_viv[i].camp == "ennemi") _ae = true;
+        else _aj = true;
+    }
+    var _plan = combat_cam_plan_acteur();
+    var _plan_camp = "";
+    if (instance_exists(_plan)) _plan_camp = get_actor_team(_plan);
+    var _dernier = variable_instance_exists(_ctrl, "cam_idle_camp") ? _ctrl.cam_idle_camp : "";
+    var _camp = combat_cam_mob_camp(_aj, _ae, _dernier, _plan_camp);
+
+    var _pool = [];
+    for (var j = 0; j < array_length(_viv); j++) {
+        if (_viv[j].camp == _camp) array_push(_pool, _viv[j]);
+    }
+    if (array_length(_pool) <= 0) _pool = _viv;
+
+    var _garde = _pool;
+    var _prec = variable_instance_exists(_ctrl, "cam_idle_acteur") ? _ctrl.cam_idle_acteur : noone;
+    if (array_length(_pool) > 1) {
+        var _filtre = [];
+        for (var k = 0; k < array_length(_pool); k++) {
+            if (_pool[k].acteur != _prec) array_push(_filtre, _pool[k]);
+        }
+        if (array_length(_filtre) > 0) _garde = _filtre;
+    }
+    var _choix = _garde[irandom(array_length(_garde) - 1)];
+    _ctrl.cam_idle_camp = _choix.camp;
+    _ctrl.cam_idle_acteur = _choix.acteur;
+    var _p = get_pos_terrain_case(_choix.case_, _choix.slot, _gw, _gh);
+    var _ox = variable_instance_exists(_choix.acteur, "x_offset") ? _choix.acteur.x_offset : 0;
+    var _oy = variable_instance_exists(_choix.acteur, "y_offset") ? _choix.acteur.y_offset : 0;
+    _ctrl.cam_idle_bx = _p.x + _ox;
+    _ctrl.cam_idle_by = _p.y + _oy - 8;
+}
+
+/// @description Applique le plan de repos en cours.
+function combat_cam_idle_appliquer(_ctrl) {
+    if (!combat_test_graphique_active("camera_zoom", true)) {
+        combat_cam_vue_large(_ctrl, 1);
+        return;
+    }
+    var _gw = display_get_gui_width();
+    var _gh = display_get_gui_height();
+    var _u = 0;
+    if (_ctrl.cam_idle_hold > 0) _u = clamp(_ctrl.cam_idle_t / _ctrl.cam_idle_hold, 0, 1);
+
+    if (_ctrl.cam_idle_mode == "mob") {
+        var _w = current_time / 1000;
+        _ctrl.cam_tx = _ctrl.cam_idle_bx + sin(_w * 0.55) * 10;
+        _ctrl.cam_ty = _ctrl.cam_idle_by + cos(_w * 0.4) * 6;
+        _ctrl.cam_tz = 1.88;
+    } else if (_ctrl.cam_idle_mode == "tour") {
+        var _ang = _u * pi * 2;
+        _ctrl.cam_tx = _gw * 0.5 + cos(_ang) * (_gw * 0.22);
+        _ctrl.cam_ty = _gh * 0.5 + sin(_ang) * (_gh * 0.12);
+        _ctrl.cam_tz = 1.16;
+    } else {
+        _ctrl.cam_tx = lerp(_gw * 0.12, _gw * 0.88, _u);
+        _ctrl.cam_ty = _gh * 0.48 + sin(_u * pi * 2) * (_gh * 0.06);
+        _ctrl.cam_tz = 1.55;
+    }
+}
+
+/// @description Vue large (déplacement, ou retour neutre).
+function combat_cam_vue_large(_ctrl, _zoom = 1.12) {
+    if (!instance_exists(_ctrl)) return;
+    var _gw = display_get_gui_width();
+    var _gh = display_get_gui_height();
+    _ctrl.cam_tx = _gw * 0.5;
+    _ctrl.cam_ty = _gh * 0.5;
+    _ctrl.cam_tz = _zoom;
+}
+
+/// @description Zoom du tour en cours : créature, visée, ou déplacement.
+function combat_cam_appliquer_tour(_ctrl) {
+    if (!combat_test_graphique_active("camera_zoom", true)) {
+        combat_cam_vue_large(_ctrl, 1);
+        return;
+    }
+    if (combat_cam_page_deplacement() || combat_placement_terrain_en_attente()) {
+        combat_cam_vue_large(_ctrl, 1.12);
+        return;
+    }
+    var _act = combat_cam_plan_acteur();
+    if (combat_cam_ciblage_ouvert()) {
+        if (instance_exists(_act)) combat_cam_focus_acteur(_ctrl, _act, 1.28, get_actor_team(_act));
+        else combat_cam_vue_large(_ctrl, 1.2);
+        return;
+    }
+    if (instance_exists(_act)) combat_cam_focus_acteur(_ctrl, _act, 1.72, get_actor_team(_act));
+}
+
+/// @description Interpolation fluide du focus et du zoom. Au repos, dérive cinématique.
 function combat_cam_update(_ctrl) {
     if (!instance_exists(_ctrl)) return;
-    var _en_action = instance_exists(_ctrl.vfx_acteur);
-    var _spd  = (_en_action ? 0.10 : 0.14) * global.animation_speed;
-    var _zspd = (_en_action ? 0.055 : 0.10) * global.animation_speed;
+
+    var _dt = delta_time / 1000000;
+    if (_dt <= 0 || _dt > 0.1) _dt = 1 / 60;
+
+    if (combat_cam_en_action(_ctrl)) {
+        _ctrl.cam_idle_on = false;
+        _ctrl.cam_idle_ms = 0;
+    } else if (_ctrl.etat_combat == "PLANNING") {
+        var _actif = combat_cam_joueur_actif(_ctrl);
+        if (!combat_cam_idle_autorise(_ctrl)) {
+            _ctrl.cam_idle_on = false;
+            _ctrl.cam_idle_ms = 0;
+            combat_cam_appliquer_tour(_ctrl);
+        } else if (_actif) {
+            _ctrl.cam_idle_on = false;
+            _ctrl.cam_idle_ms = 0;
+            combat_cam_appliquer_tour(_ctrl);
+        } else {
+            _ctrl.cam_idle_ms += _dt;
+            if (!_ctrl.cam_idle_on && _ctrl.cam_idle_ms >= 2.6) {
+                _ctrl.cam_idle_on = true;
+                _ctrl.cam_idle_t = 0;
+                _ctrl.cam_idle_hold = 0;
+            }
+            if (_ctrl.cam_idle_on) {
+                _ctrl.cam_idle_t += _dt;
+                if (_ctrl.cam_idle_hold <= 0 || _ctrl.cam_idle_t >= _ctrl.cam_idle_hold) {
+                    combat_cam_idle_choisir(_ctrl);
+                    _ctrl.cam_idle_t = 0;
+                }
+                combat_cam_idle_appliquer(_ctrl);
+            } else {
+                combat_cam_appliquer_tour(_ctrl);
+            }
+        }
+    } else if (_ctrl.cam_idle_on) {
+        _ctrl.cam_idle_on = false;
+        _ctrl.cam_idle_ms = 0;
+    }
+
+    var _en_action = combat_cam_en_action(_ctrl);
+    var _spd = 0.14 * global.animation_speed;
+    var _zspd = 0.10 * global.animation_speed;
+    if (_en_action) {
+        _spd = 0.10 * global.animation_speed;
+        _zspd = 0.055 * global.animation_speed;
+    } else if (_ctrl.cam_idle_on) {
+        _spd = 0.03 * global.animation_speed;
+        _zspd = 0.035 * global.animation_speed;
+    } else {
+        _spd = 0.065 * global.animation_speed;
+        _zspd = 0.04 * global.animation_speed;
+    }
     _ctrl.cam_x = lerp(_ctrl.cam_x, _ctrl.cam_tx, _spd);
     _ctrl.cam_y = lerp(_ctrl.cam_y, _ctrl.cam_ty, _spd);
     _ctrl.cam_zoom = lerp(_ctrl.cam_zoom, _ctrl.cam_tz, _zspd);
@@ -60,6 +321,11 @@ function combat_cam_reset(_ctrl, _instant = false) {
     _ctrl.cam_tx = _gw * 0.5;
     _ctrl.cam_ty = _gh * 0.5;
     _ctrl.cam_tz = 1;
+    _ctrl.cam_idle_on = false;
+    _ctrl.cam_idle_ms = 0;
+    _ctrl.cam_idle_mode = "";
+    _ctrl.cam_idle_camp = "";
+    _ctrl.cam_idle_acteur = noone;
     if (_instant) {
         _ctrl.cam_x = _ctrl.cam_tx;
         _ctrl.cam_y = _ctrl.cam_ty;
@@ -67,12 +333,16 @@ function combat_cam_reset(_ctrl, _instant = false) {
     }
 }
 
-/// @description Cadre un acteur (centre caméra sur lui + zoom).
-function combat_cam_focus_acteur(_ctrl, _acteur, _zoom = 1.38) {
+/// @description Cadre un acteur. _camp décale le cadre pour laisser le menu sur le côté extérieur.
+function combat_cam_focus_acteur(_ctrl, _acteur, _zoom = 1.38, _camp = "") {
     if (!instance_exists(_ctrl) || !instance_exists(_acteur)) return;
     var _p = combat_cam_acteur_pos(_acteur);
-    _ctrl.cam_tx = _p.x;
-    _ctrl.cam_ty = _p.y - 10;
+    var _gw = display_get_gui_width();
+    var _biais = 0;
+    if (_camp == "joueur") _biais = _gw * 0.10 / max(_zoom, 1);
+    else if (_camp == "ennemi") _biais = -_gw * 0.10 / max(_zoom, 1);
+    _ctrl.cam_tx = _p.x - _biais;
+    _ctrl.cam_ty = _p.y - 8;
     _ctrl.cam_tz = _zoom;
 }
 
@@ -120,7 +390,7 @@ function combat_cam_draw_vignette() {
     if (!instance_exists(_ctrl) || _ctrl.cam_zoom <= 1.02) return;
     var _gw = display_get_gui_width();
     var _gh = display_get_gui_height();
-    var _intens = clamp((_ctrl.cam_zoom - 1) * 0.4, 0, 0.5);
+    var _intens = clamp((_ctrl.cam_zoom - 1) * 0.22, 0, 0.22);
     draw_set_alpha(_intens);
     draw_set_color(c_black);
     draw_rectangle(0, 0, _gw, _gh, false);

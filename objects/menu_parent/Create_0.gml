@@ -220,12 +220,60 @@ function retour_arriere() {
     if (pause_ferme_menu) quitter();
 }
 
+/// @description Taille et centre GUI d'un bouton (même calcul pour le dessin et la souris).
+function bouton_taille(_i) {
+    var b = boutons[_i];
+    if (!instance_exists(b)) return { w: 0, h: 0, cx: 0, cy: 0, ok: false, texte: "" };
+
+    var texte_resolu = resoudre_texte(b);
+    var has_text = (texte_resolu != "");
+    if (variable_instance_exists(b, "font")) draw_set_font(b.font);
+    else draw_set_font(fnt_base);
+
+    var _spr_ref = (variable_instance_exists(b, "sprite_initial") && sprite_exists(b.sprite_initial))
+        ? b.sprite_initial : b.sprite_index;
+    var w_final = 0;
+    var h_final = 0;
+    if (b.largeur_fixe != -1) w_final = b.largeur_fixe;
+    else if (has_text) w_final = string_width_ext(texte_resolu, b.sep_texte, b.largeur_max_texte) + (b.padding_x * 2);
+    else w_final = sprite_get_width(_spr_ref);
+
+    if (b.hauteur_fixe != -1) h_final = b.hauteur_fixe;
+    else if (has_text) h_final = string_height_ext(texte_resolu, b.sep_texte, b.largeur_max_texte) + (b.padding_y * 2);
+    else h_final = sprite_get_height(_spr_ref);
+
+    return {
+        w: w_final, h: h_final,
+        cx: gui_x + b.x_offset, cy: gui_y + b.y_offset,
+        ok: true, texte: texte_resolu
+    };
+}
+
+/// @description Rectangle de survol (taille du bouton + marge).
+function bouton_rect(_i, _pad = 8) {
+    var t = bouton_taille(_i);
+    return {
+        x1: t.cx - t.w / 2 - _pad, y1: t.cy - t.h / 2 - _pad,
+        x2: t.cx + t.w / 2 + _pad, y2: t.cy + t.h / 2 + _pad,
+        ok: t.ok
+    };
+}
+
+/// @description Index du bouton sous le curseur, ou -1. Le dernier dessiné (dessus) gagne.
+function bouton_sous_souris(_mx, _my) {
+    var _hit = -1;
+    for (var i = 0; i < array_length(boutons); i++) {
+        if (!instance_exists(boutons[i])) continue;
+        var r = bouton_rect(i, 8);
+        if (r.ok && point_in_rectangle(_mx, _my, r.x1, r.y1, r.x2, r.y2)) _hit = i;
+    }
+    return _hit;
+}
+
 /// @description Boutons du menu — toujours au-dessus des panneaux HUD.
 dessiner_boutons_gui = function() {
-    if (!actif && !tjrs_visible) return;
-
-    var base_x = gui_x;
-    var base_y = gui_y;
+    var _force = variable_instance_exists(id, "forcer_dessin_boutons") && forcer_dessin_boutons;
+    if (!actif && !tjrs_visible && !_force) return;
 
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
@@ -234,43 +282,24 @@ dessiner_boutons_gui = function() {
         var b = boutons[i];
         if (!instance_exists(b)) continue;
 
-        var pos_x = base_x + b.x_offset;
-        var pos_y = base_y + b.y_offset;
+        var t = bouton_taille(i);
+        if (!t.ok) continue;
+        var pos_x = t.cx;
+        var pos_y = t.cy;
+        var _sel = (index == i);
 
-        var texte_resolu = resoudre_texte(b);
-        var has_text     = (texte_resolu != "");
-
-        if (variable_instance_exists(b, "font")) draw_set_font(b.font);
-        else draw_set_font(-1);
-
-        var w_target = 0;
-        var h_target = 0;
-
-        if (b.largeur_fixe != -1) {
-            w_target = b.largeur_fixe;
-        } else if (has_text) {
-            w_target = string_width_ext(texte_resolu, b.sep_texte, b.largeur_max_texte) + (b.padding_x * 2);
-        } else {
-            w_target = sprite_get_width(b.sprite_index);
+        var _spr = (variable_instance_exists(b, "sprite_initial") && sprite_exists(b.sprite_initial))
+            ? b.sprite_initial : b.sprite_index;
+        if (_sel && variable_instance_exists(b, "sprite_hover") && sprite_exists(b.sprite_hover)) {
+            _spr = b.sprite_hover;
         }
+        b.sprite_index = _spr;
 
-        if (b.hauteur_fixe != -1) {
-            h_target = b.hauteur_fixe;
-        } else if (has_text) {
-            h_target = string_height_ext(texte_resolu, b.sep_texte, b.largeur_max_texte) + (b.padding_y * 2);
-        } else {
-            h_target = sprite_get_height(b.sprite_index);
-        }
-
-        var spr_w   = sprite_get_width(b.sprite_index);
-        var spr_h   = sprite_get_height(b.sprite_index);
-        var scale_x = (spr_w > 0) ? (w_target / spr_w) : 1;
-        var scale_y = (spr_h > 0) ? (h_target / spr_h) : 1;
-
-        if (index == i) {
-            scale_x *= 1.06;
-            scale_y *= 1.06;
-        }
+        var _pulse = _sel ? (1.05 + sin(current_time / 160) * 0.045) : 1;
+        var spr_w = sprite_get_width(_spr);
+        var spr_h = sprite_get_height(_spr);
+        var scale_x = ((spr_w > 0) ? (t.w / spr_w) : 1) * _pulse;
+        var scale_y = ((spr_h > 0) ? (t.h / spr_h) : 1) * _pulse;
 
         var _half_w = (spr_w * scale_x) / 2;
         var _half_h = (spr_h * scale_y) / 2;
@@ -280,20 +309,21 @@ dessiner_boutons_gui = function() {
         draw_rectangle(pos_x - _half_w + 3, pos_y - _half_h + 4, pos_x + _half_w + 3, pos_y + _half_h + 4, false);
         draw_set_alpha(1);
 
-        if (index == i) {
-            draw_set_alpha(0.35);
+        if (_sel) {
+            draw_set_alpha(0.35 + sin(current_time / 160) * 0.12);
             draw_set_color(make_color_rgb(255, 215, 80));
             draw_rectangle(pos_x - _half_w - 5, pos_y - _half_h - 5, pos_x + _half_w + 5, pos_y + _half_h + 5, false);
             draw_set_alpha(1);
         }
 
-        draw_sprite_ext(b.sprite_index, b.image_index, pos_x, pos_y, scale_x, scale_y, 0, c_white, 1);
+        draw_sprite_ext(_spr, b.image_index, pos_x, pos_y, scale_x, scale_y, 0, c_white, 1);
 
-        if (has_text) {
+        if (t.texte != "") {
             var _col = variable_instance_exists(b, "text_color") ? b.text_color : c_white;
+            if (variable_instance_exists(b, "font")) draw_set_font(b.font);
             draw_text_ext_color(
                 pos_x, pos_y,
-                texte_resolu,
+                t.texte,
                 b.sep_texte, b.largeur_max_texte,
                 _col, _col, _col, _col, 1
             );

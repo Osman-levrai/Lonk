@@ -46,8 +46,17 @@ function combat_continuer_planification_camp(_combat) {
 /// @description Début d'un cycle de planification (tour 1 ou après résolution).
 function combat_demarrer_planification(_combat) {
     combat_statuts_activer_pending();
+    combat_read_reset_etat(_combat);
     _combat.tour_actuel = "joueur";
     _combat.sequence_index = 0;
+    _combat.planning_global = [];
+    _combat.planning_global_index = 0;
+
+    if (combat_planning_use_global()) {
+        combat_planning_start_global(_combat);
+        return;
+    }
+
     _combat.actions_joueur = [];
     _combat.actions_ennemi = [];
     _combat.init_sequence();
@@ -346,6 +355,20 @@ function get_acteur_actuel(_combat_inst = noone) {
     var equipe_active  = (_c.tour_actuel == "joueur") ? _c.equipe_joueur  : _c.equipe_ennemi;
     var dresseur_actif = (_c.tour_actuel == "joueur") ? _c.dresseur_joueur : _c.dresseur_ennemie;
     var cases_active   = (_c.tour_actuel == "joueur") ? _c.cases_joueur   : _c.cases_ennemi;
+
+    if (combat_planning_global_active(_c)) {
+        var _act = combat_planning_queue_current_acteur(_c);
+        if (!instance_exists(_act)) {
+            return { acteur: noone, case_: 0, slot: 0 };
+        }
+        var _all = get_tous_acteurs();
+        for (var gi = 0; gi < array_length(_all); gi++) {
+            if (_all[gi].acteur == _act) {
+                return { acteur: _act, case_: _all[gi].case_, slot: _all[gi].slot };
+            }
+        }
+        return { acteur: _act, case_: _act.case_, slot: 0 };
+    }
 
     if (!is_array(_c.sequence) || array_length(_c.sequence) == 0
     || _c.sequence_index < 0 || _c.sequence_index >= array_length(_c.sequence)) {

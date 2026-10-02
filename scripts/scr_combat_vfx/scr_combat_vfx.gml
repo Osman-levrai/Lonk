@@ -7,11 +7,13 @@ function creature_combat_vfx_defaults() {
     return {
         attack_sprite   : "",
         hit_frame       : 2,
+        impact_hold_frames : 25,
         anim_speed      : 1,
         dash_sprite          : "",
         dash_anim_speed      : 1,
         dash_move_frames     : 36,
         dash_approach_frames : 14,
+        dash_phase_start_frames : 4,
         hurt_sprite          : "",
         hurt_duration   : 24,
         bg_sprite       : "",
@@ -33,12 +35,18 @@ function combat_acteur_vfx_config(_acteur, _move = undefined) {
     var _sc = combat_acteur_sprites_combat(_acteur);
     if (_sc != undefined) {
         if (variable_struct_exists(_sc, "attack"))         _cfg.attack_sprite   = _sc.attack;
+        if (variable_struct_exists(_sc, "attack_phys"))    _cfg.attack_sprite   = _sc.attack_phys;
         if (variable_struct_exists(_sc, "hit_frame"))      _cfg.hit_frame       = _sc.hit_frame;
+        if (variable_struct_exists(_sc, "hit_frame_phys")) _cfg.hit_frame       = _sc.hit_frame_phys;
+        if (variable_struct_exists(_sc, "impact_hold_frames")) _cfg.impact_hold_frames = _sc.impact_hold_frames;
+        if (variable_struct_exists(_sc, "impact_hold_frames_phys")) _cfg.impact_hold_frames = _sc.impact_hold_frames_phys;
         if (variable_struct_exists(_sc, "anim_speed"))     _cfg.anim_speed      = _sc.anim_speed;
         if (variable_struct_exists(_sc, "dash"))             _cfg.dash_sprite     = _sc.dash;
+        if (variable_struct_exists(_sc, "dash_attack_run")) _cfg.dash_sprite     = _sc.dash_attack_run;
         if (variable_struct_exists(_sc, "dash_anim_speed"))  _cfg.dash_anim_speed      = _sc.dash_anim_speed;
         if (variable_struct_exists(_sc, "dash_move_frames"))     _cfg.dash_move_frames     = _sc.dash_move_frames;
         if (variable_struct_exists(_sc, "dash_approach_frames")) _cfg.dash_approach_frames = _sc.dash_approach_frames;
+        if (variable_struct_exists(_sc, "dash_phase_start_frames")) _cfg.dash_phase_start_frames = _sc.dash_phase_start_frames;
         if (variable_struct_exists(_sc, "hurt"))             _cfg.hurt_sprite     = _sc.hurt;
         if (variable_struct_exists(_sc, "hurt_duration"))    _cfg.hurt_duration   = _sc.hurt_duration;
         if (variable_struct_exists(_sc, "bg")) {
@@ -176,6 +184,7 @@ function combat_vfx_bg_world_pos(_ctrl, _anchor, _offset_x, _offset_y) {
 /// @description Prépare caméra + config (le fond VFX démarre à l'attaque).
 function combat_vfx_start_action(_ctrl, _acteur, _move, _cibles, _type = "capacite") {
     if (!instance_exists(_ctrl)) return;
+    if (!combat_test_graphique_active("vfx_anim", true) && !combat_test_graphique_active("camera_zoom", true)) return;
     var _cfg = creature_combat_vfx_config(_acteur, _move);
     _ctrl.vfx_acteur = _acteur;
     _ctrl.vfx_cibles = _cibles;
@@ -185,17 +194,23 @@ function combat_vfx_start_action(_ctrl, _acteur, _move, _cibles, _type = "capaci
     _ctrl.anim_frame_accum = 0;
     _ctrl.vfx_cam_zoom = _cfg.cam_zoom;
     _ctrl.vfx_cam_zoom_impact = _cfg.cam_zoom_impact;
+    if (_type == "deplacement") {
+        _ctrl.vfx_cam_zoom = 1.12;
+        _ctrl.vfx_cam_zoom_impact = 1.12;
+    }
 
     combat_vfx_stop_bg(_ctrl);
     combat_atk_vis_clear(_ctrl);
 
-    var _zoom = (_type == "deplacement") ? max(1.15, _cfg.cam_zoom - 0.1) : _cfg.cam_zoom;
+    var _zoom = (_type == "deplacement") ? 1.12 : _cfg.cam_zoom;
+    if (!combat_test_graphique_active("camera_zoom", true)) _zoom = 1;
+    _ctrl.vfx_cam_zoom = _zoom;
     var _spr_atk = combat_acteur_attack_sprite(_acteur, _move);
     _ctrl.anim_attack_sprite = sprite_exists(_spr_atk) ? _spr_atk : -1;
-    _ctrl.anim_hit_frame = _cfg.hit_frame;
+    _ctrl.anim_hit_frame = combat_acteur_hit_frame_for_move(_acteur, _move);
     if (_ctrl.anim_attack_sprite != -1) {
         var _nf = sprite_get_number(_ctrl.anim_attack_sprite);
-        _ctrl.anim_hit_frame = clamp(_cfg.hit_frame, 0, max(0, _nf - 1));
+        _ctrl.anim_hit_frame = clamp(_ctrl.anim_hit_frame, 0, max(0, _nf - 1));
     }
 
     // Vue d'ensemble → cible : le lerp caméra fait le zoom doucement
@@ -239,27 +254,42 @@ function combat_atk_vis_clear(_ctrl) {
     _ctrl.atk_vis_subimg = 0;
 }
 
-/// @description Démarre le swap idle → sprite de dash (frame 0).
-function combat_dash_vis_prepare(_ctrl, _acteur) {
+/// @description Démarre le swap idle → sprite de dash (frame 0) avec clé de phase optionnelle.
+function combat_dash_vis_prepare(_ctrl, _acteur, _phase_key = "", _legacy_key = "dash") {
     if (!instance_exists(_acteur)) return;
-    var _spr = combat_acteur_dash_sprite(_acteur);
+    var _spr = (_phase_key != "")
+        ? combat_acteur_dash_sprite_phase(_acteur, _phase_key, _legacy_key)
+        : combat_acteur_dash_sprite(_acteur);
     if (!sprite_exists(_spr)) return;
     combat_acteur_swap_sprite(_acteur, _spr, 0);
     if (instance_exists(_ctrl)) {
         _ctrl.dash_vis_acteur = _acteur;
         _ctrl.dash_frame = 0;
         _ctrl.dash_frame_accum = 0;
+        _ctrl.dash_phase_key = _phase_key;
         var _cfg = combat_acteur_vfx_config(_acteur, _ctrl.vfx_move_ref);
         _ctrl.dash_anim_speed = max(0.15, _cfg.dash_anim_speed);
     }
+}
+
+/// @description Sprite dash courant (phase ou legacy).
+function combat_dash_vis_current_sprite(_ctrl, _acteur) {
+    if (!instance_exists(_acteur)) return -1;
+    if (instance_exists(_ctrl) && variable_instance_exists(_ctrl, "dash_phase_key")
+    && is_string(_ctrl.dash_phase_key) && _ctrl.dash_phase_key != "") {
+        var _s = combat_acteur_dash_sprite_phase(_acteur, _ctrl.dash_phase_key, "dash");
+        if (sprite_exists(_s)) return _s;
+    }
+    return combat_acteur_dash_sprite(_acteur);
 }
 
 /// @description Avance l'animation de dash sur l'acteur (uniquement si dash actif).
 function combat_dash_vis_step(_ctrl, _acteur) {
     if (!instance_exists(_acteur) || !instance_exists(_ctrl)) return;
     if (_ctrl.dash_vis_acteur != _acteur) return;
-    var _spr = combat_acteur_dash_sprite(_acteur);
+    var _spr = combat_dash_vis_current_sprite(_ctrl, _acteur);
     if (!sprite_exists(_spr)) return;
+    if (_acteur.sprite_index != _spr) _acteur.sprite_index = _spr;
     var _maxf = max(0, sprite_get_number(_spr) - 1);
     if (_maxf <= 0) return;
 
@@ -281,6 +311,7 @@ function combat_dash_vis_end(_ctrl, _acteur, _restore_idle = true) {
         _ctrl.dash_vis_acteur = noone;
         _ctrl.dash_frame = 0;
         _ctrl.dash_frame_accum = 0;
+        _ctrl.dash_phase_key = "";
     }
 }
 
@@ -290,6 +321,7 @@ function combat_dash_vis_handoff_attaque(_ctrl) {
     _ctrl.dash_vis_acteur = noone;
     _ctrl.dash_frame = 0;
     _ctrl.dash_frame_accum = 0;
+    _ctrl.dash_phase_key = "";
 }
 
 /// @description Démarre le swap idle → sprite d'attaque (frame 0).

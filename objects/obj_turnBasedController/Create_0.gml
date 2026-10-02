@@ -8,6 +8,8 @@ if (!variable_global_exists("combat_ia_joueur")) global.combat_ia_joueur = false
 if (!variable_global_exists("combat_ia_ennemi")) global.combat_ia_ennemi = true;
 if (!variable_global_exists("combat_ia_type"))   global.combat_ia_type   = "aleatoire";
 if (!variable_global_exists("combat_camp_humain")) global.combat_camp_humain = "joueur";
+if (!variable_global_exists("combat_ordre_dynamique")) global.combat_ordre_dynamique = false;
+combat_ordre_hud_reset();
 
 // --- Construction du combat ---
 var _setup;
@@ -36,11 +38,11 @@ combat.dresseur_ennemie = dresseur_ennemie
 combat.equipe_ennemi = equipe_ennemi;
 
 combat.combat_sync_nb_actives();
-combat.init_sequence();
 
 // Les acteurs TB sont dessinés en GUI — masqués dans la room
 combat_prepare_acteurs_tb(_setup);
 combat_sync_acteurs_terrain();
+combat.init_sequence();
 
 // --- Initialisation visuelle (flip sprites pour le terrain GUI) ---
 var i;
@@ -71,7 +73,16 @@ tours_fini = false;
 global.animation_speed = 1.0; 
 actions_queue = [];
 talent_actions_queue = [];
-etat_combat = "PLANNING"; // "PLANNING", "RESOLVING", "ANIMATING", "FIN"
+ordre_egalite_actions = [];
+ordre_egalite_groups = [];
+ordre_egalite_gi = 0;
+ordre_egalite_local = [];
+ordre_egalite_focus = 0;
+ordre_egalite_waiting_human = false;
+ordre_egalite_group_start = 0;
+ordre_egalite_group_count = 0;
+ordre_egalite_decider_camp = "";
+etat_combat = "PLANNING"; // "PLANNING", "ORDRE_EGALITE", "RESOLVING", ...
 current_action = noone;
 current_text = "";
 timer_resolution = 0;
@@ -83,6 +94,9 @@ dash_vis_acteur = noone;
 dash_frame = 0;
 dash_frame_accum = 0;
 dash_anim_speed = 1;
+dash_phase_key = "";
+dash_sub_phase = 0;
+dash_sub_timer = 0;
 move_timer_initial = 0;
 
 // --- Caméra virtuelle GUI ---
@@ -95,6 +109,18 @@ cam_tx = cam_x;
 cam_ty = cam_y;
 cam_tz = 1;
 cam_shake = 0;
+cam_idle_on = false;
+cam_idle_mode = "";
+cam_idle_ms = 0;
+cam_idle_t = 0;
+cam_idle_hold = 0;
+cam_idle_i = -1;
+cam_idle_bx = cam_x;
+cam_idle_by = cam_y;
+cam_idle_camp = "";
+cam_idle_acteur = noone;
+cam_mouse_x = device_mouse_x_to_gui(0);
+cam_mouse_y = device_mouse_y_to_gui(0);
 
 // --- VFX action (sprite fond + config courante) ---
 vfx_acteur = noone;
@@ -126,5 +152,10 @@ combat_debug_init();
 combat_triggers_reset();
 
 roi_des_dieux_derniere_cible = noone;
+
+effects_combat_reset();
+scenario_appliquer_au_combat();
+combat_pa_init();
+combat_menu_run_self_tests();
 
 combat_demarrer_planification(combat);

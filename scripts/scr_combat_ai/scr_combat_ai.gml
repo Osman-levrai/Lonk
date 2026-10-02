@@ -1,9 +1,11 @@
 // ============================================================
 // scr_combat_ai — IA ennemie, fin de combat, gestion des KO
+// voir docs/03-combat.md (écran de fin immédiat)
 //
 // Boucle de combat tour par tour :
 //   - L'IA remplit automatiquement les actions du camp ennemi
 //   - On vérifie victoire/défaite (KO d'un dresseur)
+//   - combat_fin_couper ouvre l'écran dès que le résultat est connu
 //   - On remplace les créatures actives KO par des réservistes
 // ============================================================
 
@@ -107,6 +109,71 @@ function ai_choisir_move(_acteur, _ia_type = "aleatoire") {
     return _pool[irandom(array_length(_pool) - 1)];
 }
 
+/// @description Planifie une action pour un acteur (file globale dynamique).
+/// @returns {bool} true si une action a été enregistrée (la file avance via commit)
+function ai_planifier_un_acteur(_combat, _acteur) {
+    if (!instance_exists(_acteur)) return false;
+    var _camp = get_actor_team(_acteur);
+    if (_camp == "") return false;
+
+    var _ia_type = (variable_global_exists("combat_ia_type")) ? global.combat_ia_type : "aleatoire";
+    var _equipe = (_camp == "joueur") ? _combat.equipe_joueur : _combat.equipe_ennemi;
+
+    if (!combat_acteur_est_vivant(_acteur)) {
+        if (combat_reserve_vivante_disponible(_camp)) {
+            var _out_idx = -1;
+            for (var ci = 0; ci < _combat.nb_actives; ci++) {
+                if (combat_get_creature(_camp, ci) == _acteur) {
+                    _out_idx = ci;
+                    break;
+                }
+            }
+            if (_out_idx >= 0) {
+                for (var r = _combat.nb_actives; r < array_length(_equipe.creatures); r++) {
+                    if (combat_acteur_est_vivant(_equipe.creatures[r])) {
+                        combat_planning_commit_action(_combat, _acteur, "switch", {
+                            out_index: _out_idx,
+                            in_index: r
+                        });
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    var _move = ai_choisir_move(_acteur, _ia_type);
+    if (!instance_exists(_move)) return false;
+
+    if (combat_move_is_terrain(_move)) {
+        var _dims = combat_terrain_move_dims(_move);
+        var _case0 = _acteur.case_;
+        var _slot0 = variable_instance_exists(_acteur, "slot_visual") ? _acteur.slot_visual : _acteur.slot;
+        var _adv = ai_cibles_vivantes((_camp == "joueur") ? "ennemi" : "joueur");
+        if (array_length(_adv) > 0) {
+            _case0 = _adv[0].case_;
+            _slot0 = variable_instance_exists(_adv[0], "slot_visual") ? _adv[0].slot_visual : _adv[0].slot;
+        }
+        var _anc = combat_terrain_clamp_anchor(_case0, _slot0, _dims.w, _dims.h);
+        combat_planning_commit_action(_combat, _acteur, "capacite", {
+            move: _move,
+            cibles: [],
+            terrain_anchor: _anc
+        });
+        return true;
+    }
+
+    var _cibles = ai_choisir_cibles(_move, _camp, _ia_type);
+    if (array_length(_cibles) == 0) return false;
+
+    combat_planning_commit_action(_combat, _acteur, "capacite", {
+        move: _move,
+        cibles: _cibles
+    });
+    return true;
+}
+
 /// @description Remplit les actions d'un camp (joueur ou ennemi) selon l'IA.
 /// @param {Id.Instance} _combat Instance obj_combat
 /// @param {string} _camp "joueur" ou "ennemi"
@@ -147,8 +214,7 @@ function ai_jouer_tour_camp(_combat, _camp, _finir_tour = true) {
                             type_action : "switch",
                             data        : { out_index: _out_idx, in_index: r }
                         };
-                        if (_camp == "joueur") array_push(_combat.actions_joueur, _sw);
-                        else array_push(_combat.actions_ennemi, _sw);
+                        if (combat_action_payer(_sw)) combat_actions_camp_push(_combat, _sw);
                         break;
                     }
                 }
@@ -174,8 +240,7 @@ function ai_jouer_tour_camp(_combat, _camp, _finir_tour = true) {
                 type_action : "capacite",
                 data        : { move: _move, cibles: [], terrain_anchor: _anc }
             };
-            if (_camp == "joueur") array_push(_combat.actions_joueur, _act_t);
-            else array_push(_combat.actions_ennemi, _act_t);
+            if (combat_action_payer(_act_t)) combat_actions_camp_push(_combat, _act_t);
             continue;
         }
 
@@ -187,8 +252,8 @@ function ai_jouer_tour_camp(_combat, _camp, _finir_tour = true) {
             type_action : "capacite",
             data        : { move: _move, cibles: _cibles }
         };
-        if (_camp == "joueur") array_push(_combat.actions_joueur, _act);
-        else array_push(_combat.actions_ennemi, _act);
+        // Points d'action insuffisants : l'acteur passe (voir docs/15-points-action-read.md)
+        if (combat_action_payer(_act)) combat_actions_camp_push(_combat, _act);
     }
 
     if (_finir_tour) {
@@ -330,6 +395,24 @@ function combat_check_fin() {
     if (instance_exists(_de) && _de.hp <= 0) return "victoire";
     if (instance_exists(_dj) && _dj.hp <= 0) return "defaite";
     return "";
+}
+
+/// @description Passe en FIN dès que le combat est décidé (KO ou capture).
+///              Vide les files : le coup décisif a déjà été appliqué, les actions suivantes ne jouent pas.
+///              voir docs/03-combat.md
+/// @param {Id.Instance} _ctrl obj_turnBasedController
+/// @returns {bool} true si l'écran de fin est affiché
+function combat_fin_couper(_ctrl) {
+    if (!instance_exists(_ctrl) || _ctrl.etat_combat == "FIN") return instance_exists(_ctrl);
+    if (_ctrl.combat_resultat == "") _ctrl.combat_resultat = combat_check_fin();
+    if (_ctrl.combat_resultat == "") return false;
+
+    _ctrl.actions_queue = [];
+    _ctrl.talent_actions_queue = [];
+    _ctrl.current_text = "";
+    _ctrl.etat_combat = "FIN";
+    combat_debug_log("Fin immédiate : " + _ctrl.combat_resultat, COMBAT_DBG_CAT_INFO);
+    return true;
 }
 
 /// @description Remplace les créatures actives KO par une réserviste vivante (si disponible).

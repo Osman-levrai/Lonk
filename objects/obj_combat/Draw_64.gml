@@ -1,5 +1,5 @@
-// Ne pas appeler event_inherited() en premier : menu_parent sort si actif==false
-// (pendant la résolution/animations), ce qui masquait tout le terrain.
+// Terrain dessiné ici. Le menu est scr_combat_menu (pas le Draw de menu_parent).
+// voir docs/15-points-action-read.md
 
 if (!variable_instance_exists(id, "equipe_joueur")) exit;
 if (equipe_joueur == noone || equipe_ennemi == noone) exit;
@@ -7,19 +7,29 @@ if (equipe_joueur == noone || equipe_ennemi == noone) exit;
 var _ctrl = instance_find(obj_turnBasedController, 0);
 if (instance_exists(_ctrl) && _ctrl.etat_combat == "FIN") exit;
 
-// Sous-menu ouvert : il dessine la scène lui-même (évite le fond par-dessus les boutons)
-if (menu_enfant_actif()) exit;
+// Le ciblage dessine la scène lui-même. Les autres pages sont le menu unique.
+if (instance_exists(menu_ciblage) && menu_ciblage.actif) exit;
 
 draw_set_font(fnt_base);
 
-// HUD fixe (couleurs, séparateur, labels) — jamais zoomé
+// HUD fixe (fond uni) — zones et séparateur dans scr_draw_terrain (zoom caméra)
 combat_hud_fond_terrain();
 
 // Couche combat (acteurs + VFX avec caméra)
 var surlignage = [];
 
+// Choix d'ordre : surligne les empilés, le panneau est à côté (pas sur les PV).
+if (instance_exists(_ctrl) && _ctrl.etat_combat == "ORDRE_EGALITE" && _ctrl.ordre_egalite_waiting_human) {
+    var _ord = _ctrl.ordre_egalite_local;
+    for (var _oi = 0; _oi < array_length(_ord); _oi++) {
+        if (instance_exists(_ord[_oi].acteur)) {
+            array_push(surlignage, { acteur: _ord[_oi].acteur, couleur: make_color_rgb(255, 209, 102) });
+        }
+    }
+}
 // Planning : Surligne l'acteur qui doit choisir son action
-if (instance_exists(_ctrl) && _ctrl.etat_combat == "PLANNING" && array_length(sequence) > 0) {
+else if (instance_exists(_ctrl) && _ctrl.etat_combat == "PLANNING"
+&& (combat_planning_global_active(id) || array_length(sequence) > 0)) {
     var info_actuel = get_acteur_actuel();
     if (info_actuel.acteur != noone) {
         array_push(surlignage, { acteur: info_actuel.acteur, couleur: c_yellow });
@@ -36,8 +46,11 @@ else if (instance_exists(_ctrl) && _ctrl.etat_combat != "PLANNING" && _ctrl.curr
     }
 }
 
+if (read_etat == "prediction" && instance_exists(read_cible)) {
+    array_push(surlignage, { acteur: read_cible, couleur: c_orange });
+}
+
 scr_draw_terrain(surlignage);
 combat_hud_banniere_tour_actuelle();
-
-// Menu principal combat
-if (actif) event_inherited();
+combat_read_draw_hint(id);
+combat_menu_draw(id);

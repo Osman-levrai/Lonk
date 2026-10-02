@@ -56,6 +56,12 @@ enum COMBAT_HOOK {
     HAS_STATUT,
     IN_TERRAIN,
     ENTER_TERRAIN,
-    LEAVE_TERRAIN
+    LEAVE_TERRAIN,
+    // Hooks du moteur d'effets (docs/14-effets.md) — toujours ajouter en fin d'enum
+    ON_TURN_END,
+    AFTER_ATTACK,
+    ON_HIT_DEALT,
+    ON_KO_DEALT,
+    ON_DAMAGE_DEALT
 }
 

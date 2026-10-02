@@ -135,7 +135,91 @@ function combat_acteur_sprite_combat(_acteur, _key, _fallback = -1) {
     return -1;
 }
 
-/// @description Sprite d'attaque combat (créature, dresseur ou move).
+/// @description Sprite idle TB (sprites_combat.idle ou sprite de base).
+function combat_acteur_idle_sprite(_acteur) {
+    if (!instance_exists(_acteur)) return -1;
+    var _s = combat_acteur_sprite_combat(_acteur, "idle", -1);
+    if (_s != -1 && _s != _acteur.sprite_index) return _s;
+    if (sprite_exists(_acteur.sprite_index)) return _acteur.sprite_index;
+    return -1;
+}
+
+/// @description Sprite boost stats (défaut spr_test_buff).
+function combat_acteur_boost_sprite(_acteur) {
+    if (!instance_exists(_acteur)) return spr_test_buff;
+    var _s = combat_acteur_sprite_combat(_acteur, "boost", -1);
+    if (_s != -1) return _s;
+    return spr_test_buff;
+}
+
+/// @description Sprite blocage / parade.
+function combat_acteur_block_sprite(_acteur, _on_hit = false) {
+    if (!instance_exists(_acteur)) return -1;
+    var _key = _on_hit ? "block_attack" : "block";
+    return combat_acteur_sprite_combat(_acteur, _key, -1);
+}
+
+/// @description Dash par phase (start / run / arrive) avec repli legacy.
+function combat_acteur_dash_sprite_phase(_acteur, _phase_key, _legacy_key = "dash") {
+    if (!instance_exists(_acteur)) return -1;
+    var _s = combat_acteur_sprite_combat(_acteur, _phase_key, -1);
+    if (_s != -1) return _s;
+    return combat_acteur_sprite_combat(_acteur, _legacy_key, _acteur.sprite_index);
+}
+
+/// @description Move offensif physique ?
+function combat_move_est_physique(_move) {
+    if (_move == undefined) return true;
+    if (is_struct(_move)) {
+        if (variable_struct_exists(_move, "categorie")) {
+            var _c = _move.categorie;
+            if (is_string(_c)) return (_c == "PHYSIQUE");
+            return (_c == TYPE_MOOV.PHYSIQUE);
+        }
+        return true;
+    }
+    if (!instance_exists(_move)) return true;
+    return (_move.categorie == TYPE_MOOV.PHYSIQUE);
+}
+
+/// @description Frame d'impact selon catégorie du move.
+function combat_acteur_hit_frame_for_move(_acteur, _move = undefined) {
+    var _sc = combat_acteur_sprites_combat(_acteur);
+    var _phys = combat_move_est_physique(_move);
+    if (_sc != undefined) {
+        var _pk = _phys ? "hit_frame_phys" : "hit_frame_spe";
+        if (variable_struct_exists(_sc, _pk) && is_real(_sc[$ _pk])) return _sc[$ _pk];
+        if (variable_struct_exists(_sc, "hit_frame") && is_real(_sc.hit_frame)) return _sc.hit_frame;
+    }
+    return creature_combat_vfx_config(_acteur, _move).hit_frame;
+}
+
+/// @description Durée pose impact (attaquant + cible) en frames.
+function combat_acteur_impact_hold_frames(_acteur, _move = undefined) {
+    var _sc = combat_acteur_sprites_combat(_acteur);
+    var _phys = combat_move_est_physique(_move);
+    if (_sc != undefined) {
+        var _pk = _phys ? "impact_hold_frames_phys" : "impact_hold_frames_spe";
+        if (variable_struct_exists(_sc, _pk) && is_real(_sc[$ _pk])) return max(0, _sc[$ _pk]);
+        if (variable_struct_exists(_sc, "impact_hold_frames") && is_real(_sc.impact_hold_frames)) {
+            return max(0, _sc.impact_hold_frames);
+        }
+    }
+    var _cfg = creature_combat_vfx_config(_acteur, _move);
+    if (variable_struct_exists(_cfg, "impact_hold_frames")) return max(0, _cfg.impact_hold_frames);
+    return 25;
+}
+
+/// @description Frames phase « début » avant la run (dash attaque / déplacement).
+function combat_acteur_dash_phase_start_frames(_acteur) {
+    var _sc = combat_acteur_sprites_combat(_acteur);
+    if (_sc != undefined && variable_struct_exists(_sc, "dash_phase_start_frames")) {
+        return max(0, _sc.dash_phase_start_frames);
+    }
+    return 4;
+}
+
+/// @description Sprite d'attaque combat (physique / spéciale / legacy).
 function combat_acteur_attack_sprite(_acteur, _move = undefined) {
     if (!instance_exists(_acteur)) return -1;
     data_init();
@@ -144,18 +228,34 @@ function combat_acteur_attack_sprite(_acteur, _move = undefined) {
         var _sm = data_sprite_from_string(_mj.attack_sprite);
         if (_sm != -1) return _sm;
     }
+    var _phys = combat_move_est_physique(_move);
+    var _key = _phys ? "attack_phys" : "attack_spe";
+    var _s = combat_acteur_sprite_combat(_acteur, _key, -1);
+    if (_s != -1) return _s;
     return combat_acteur_sprite_combat(_acteur, "attack", _acteur.sprite_index);
 }
 
-/// @description Sprite de course / dash combat.
+/// @description Sprite de course / dash combat (legacy — voir dash_sprite_phase).
 function combat_acteur_dash_sprite(_acteur) {
     if (!instance_exists(_acteur)) return -1;
     return combat_acteur_sprite_combat(_acteur, "dash", _acteur.sprite_index);
 }
 
-/// @description Sprite quand l'acteur subit des dégâts.
+/// @description Sprite hurt aléatoire (hurt_sprites[]) ou unique hurt.
 function combat_acteur_hurt_sprite(_acteur) {
     if (!instance_exists(_acteur)) return -1;
+    var _sc = combat_acteur_sprites_combat(_acteur);
+    if (_sc != undefined && variable_struct_exists(_sc, "hurt_sprites") && is_array(_sc.hurt_sprites)) {
+        var _arr = _sc.hurt_sprites;
+        var _n = array_length(_arr);
+        if (_n > 0) {
+            var _pick = _arr[irandom(_n - 1)];
+            if (is_string(_pick) && _pick != "") {
+                var _sr = data_sprite_from_string(_pick);
+                if (_sr != -1) return _sr;
+            }
+        }
+    }
     return combat_acteur_sprite_combat(_acteur, "hurt", -1);
 }
 
@@ -166,7 +266,7 @@ function creature_combat_attack_sprite(_acteur, _move = undefined) {
 
 /// @description Frame d'impact (dégâts appliqués à cette frame).
 function creature_combat_hit_frame(_acteur, _move = undefined) {
-    return creature_combat_vfx_config(_acteur, _move).hit_frame;
+    return combat_acteur_hit_frame_for_move(_acteur, _move);
 }
 
 /// @description Remplace le sprite idle du personnage par le sprite d'attaque (combat TB).
@@ -217,25 +317,38 @@ function combat_acteur_en_anim_attaque(_acteur) {
     return (_et == "ANIM_DASH" || _et == "ANIM_ATTACK" || _et == "ANIM_HIT" || _et == "ANIM_RETURN");
 }
 
-/// @description Affiche le sprite de dégât sur l'acteur.
-function combat_acteur_trigger_hurt(_acteur) {
+/// @description Affiche le sprite de dégât — joue une fois puis garde la pose finale.
+function combat_acteur_trigger_hurt(_acteur, _hold_frames = -1) {
     if (!instance_exists(_acteur) || combat_acteur_en_anim_attaque(_acteur)) return;
     var _spr = combat_acteur_hurt_sprite(_acteur);
-    if (!sprite_exists(_spr) || _spr == _acteur.sprite_index) return;
+    if (!sprite_exists(_spr)) return;
     if (variable_instance_exists(_acteur, "combat_hurt_active") && _acteur.combat_hurt_active) return;
 
     var _cfg = combat_acteur_vfx_config(_acteur);
+    var _dur = (_hold_frames >= 0) ? _hold_frames : _cfg.hurt_duration;
     _acteur.combat_hurt_return_spr = _acteur.sprite_index;
     _acteur.combat_hurt_return_sub = _acteur.image_index;
     _acteur.sprite_index = _spr;
     _acteur.image_index = 0;
-    _acteur.combat_hurt_timer = _cfg.hurt_duration;
+    _acteur.combat_hurt_timer = _dur;
     _acteur.combat_hurt_active = true;
+    _acteur.combat_hurt_playing = true;
+    _acteur.combat_hurt_max_sub = max(0, sprite_get_number(_spr) - 1);
 }
 
 /// @description Met à jour le timer sprite dégât (appelé chaque step).
 function combat_acteur_step_hurt(_acteur) {
     if (!instance_exists(_acteur) || !variable_instance_exists(_acteur, "combat_hurt_active") || !_acteur.combat_hurt_active) return;
+
+    if (variable_instance_exists(_acteur, "combat_hurt_playing") && _acteur.combat_hurt_playing) {
+        var _max = variable_instance_exists(_acteur, "combat_hurt_max_sub") ? _acteur.combat_hurt_max_sub : 0;
+        if (_acteur.image_index < _max) {
+            _acteur.image_index += 1;
+            return;
+        }
+        _acteur.combat_hurt_playing = false;
+    }
+
     _acteur.combat_hurt_timer -= 1;
     if (_acteur.combat_hurt_timer > 0) return;
 
@@ -249,12 +362,12 @@ function combat_acteur_step_hurt(_acteur) {
     }
 }
 
-/// @description Dégâts + popup + sprite hurt.
-function combat_acteur_apply_damage_vfx(_acteur, _degats) {
+/// @description Dégâts + popup + sprite hurt (hold = impact de l'attaquant si fourni).
+function combat_acteur_apply_damage_vfx(_acteur, _degats, _impact_hold = -1) {
     if (!instance_exists(_acteur)) return;
     _acteur.vfx_damage_pop = _degats;
     _acteur.vfx_damage_timer = 40;
-    combat_acteur_trigger_hurt(_acteur);
+    combat_acteur_trigger_hurt(_acteur, _impact_hold);
 }
 
 /// @description Fusionne un struct de config attaque OW (override dans zone ou créature).
