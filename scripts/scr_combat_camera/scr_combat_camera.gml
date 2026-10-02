@@ -56,13 +56,22 @@ function combat_cam_page_deplacement() {
         && obj_combat.menu_page == "deplacement";
 }
 
-/// @description Visée d'une capacité (la grille doit rester lisible).
+/// @description Visée ouverte (capacité, retarget, placement) : la grille doit rester lisible.
 function combat_cam_ciblage_ouvert() {
     return instance_exists(obj_combat)
         && variable_instance_exists(obj_combat, "menu_ciblage")
         && instance_exists(obj_combat.menu_ciblage)
-        && obj_combat.menu_ciblage.actif
-        && obj_combat.menu_ciblage.mode_ciblage == "planning";
+        && obj_combat.menu_ciblage.actif;
+}
+
+/// @description Choix sur la grille : même vue large que le déplacement.
+function combat_cam_visee() {
+    if (combat_cam_page_deplacement()) return true;
+    if (combat_placement_terrain_en_attente()) return true;
+    if (combat_cam_ciblage_ouvert()) return true;
+    return instance_exists(obj_combat)
+        && variable_instance_exists(obj_combat, "read_etat")
+        && obj_combat.read_etat == "cible";
 }
 
 /// @description Créature dont c'est le tour de choisir.
@@ -75,9 +84,7 @@ function combat_cam_plan_acteur() {
 function combat_cam_idle_autorise(_ctrl) {
     if (!instance_exists(_ctrl) || _ctrl.etat_combat != "PLANNING") return false;
     if (combat_cam_en_action(_ctrl)) return false;
-    if (combat_placement_terrain_en_attente()) return false;
-    if (combat_cam_page_deplacement()) return false;
-    if (combat_cam_ciblage_ouvert()) return false;
+    if (combat_cam_visee()) return false;
     return true;
 }
 
@@ -233,22 +240,17 @@ function combat_cam_vue_large(_ctrl, _zoom = 1.12) {
     _ctrl.cam_tz = _zoom;
 }
 
-/// @description Zoom du tour en cours : créature, visée, ou déplacement.
+/// @description Zoom du tour en cours : créature, ou vue large dès qu'on vise.
 function combat_cam_appliquer_tour(_ctrl) {
     if (!combat_test_graphique_active("camera_zoom", true)) {
         combat_cam_vue_large(_ctrl, 1);
         return;
     }
-    if (combat_cam_page_deplacement() || combat_placement_terrain_en_attente()) {
+    if (combat_cam_visee()) {
         combat_cam_vue_large(_ctrl, 1.12);
         return;
     }
     var _act = combat_cam_plan_acteur();
-    if (combat_cam_ciblage_ouvert()) {
-        if (instance_exists(_act)) combat_cam_focus_acteur(_ctrl, _act, 1.28, get_actor_team(_act));
-        else combat_cam_vue_large(_ctrl, 1.2);
-        return;
-    }
     if (instance_exists(_act)) combat_cam_focus_acteur(_ctrl, _act, 1.72, get_actor_team(_act));
 }
 

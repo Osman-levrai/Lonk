@@ -558,6 +558,8 @@ def test_ordre_et_camera():
     check('etat_combat != "PLANNING"' in cam, "repos seulement en planification")
     check('"defile"' in cam and '"mob"' in cam and '"tour"' in cam, "trois plans")
     check("1.72" in cam and "1.12" in cam, "zoom créature et dézoom déplacement")
+    tour = cam[cam.find("function combat_cam_appliquer_tour"):cam.find("function combat_cam_update")]
+    check("combat_cam_visee" in tour and "1.28" not in tour, "visée en vue large, comme le déplacement")
     menu = open(os.path.join(ROOT, "scripts", "scr_combat_menu", "scr_combat_menu.gml"), encoding="utf-8").read()
     check("function combat_menu_ancrer" in menu, "menu ancré sur la créature")
     check("function combat_cam_mob_camp" in cam, "gros plan choisit un camp")

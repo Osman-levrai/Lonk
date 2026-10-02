@@ -163,12 +163,11 @@ Le déplacement vers la cible est lent (lerp ~0,065) pour que le zoom **entre** 
 | Moment | Zoom | Où regarde la caméra |
 |--------|------|----------------------|
 | Début du choix (racine, capacités, équipe…) | **1,72** | La créature qui doit agir. Le cadre est décalé pour laisser le menu sur le côté extérieur (joueur → créature un peu à droite, ennemi → un peu à gauche). |
-| Page **Déplacement**, ou placement de terrain | **1,12** | Centre du terrain, pour voir les cases. |
-| Visée d'une capacité (`menu_ciblage`, mode `planning`) | **1,28** | La créature, assez large pour cliquer les cibles. |
+| Page **Déplacement**, placement de terrain, visée d'une capacité, retarget, ou choix de cible Read | **1,12** | Centre du terrain, la même vue large. |
 | Résolution d'un **déplacement** | **1,12** | Le personnage qui se déplace (`vfx_cam_zoom` forcé, le suivi ne rezoom pas). |
 | Résolution d'une capacité | `sprites_combat.camera.zoom`, puis punch `zoom_impact` | L'attaquant. |
 
-Dès qu'on quitte la page Déplacement, le zoom créature revient.
+Dès qu'on quitte la visée (déplacement, capacité, Read), le zoom créature revient.
 
 ### Trois caméras au repos
 
