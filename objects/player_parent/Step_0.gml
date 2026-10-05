@@ -1,4 +1,5 @@
 event_inherited();
+if (!instance_exists(obj_turnBasedController)) jeu_souris_tick();
 if (global.game_paused) exit;
 var dx = 0;
 var dy = 0;

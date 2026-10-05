@@ -9,7 +9,7 @@ if (screen == "fin_apercu") {
 }
 
 action_validee = false;
-var _visible = 8;
+var _visible = 9;
 var _n = array_length(hub_items);
 var gw = debug_menu_gw();
 var gh = debug_menu_gh();
@@ -22,6 +22,7 @@ if (screen == "scenarios") {
     var _sn = array_length(sc_ids);
     var _sclk = debug_menu_list_mouse(_sn, sc_scroll, px1, py1 + 28, px2, py2 - 60, 44);
     if (_sclk >= 0) sc_focus = _sclk;
+    sc_focus = debug_menu_list_suivre(sc_focus, _sn, sc_scroll, px1, py1 + 28, px2, py2 - 60, 44);
     var _snav = debug_menu_list_step(sc_focus, _sn, sc_scroll, _visible);
     sc_focus = _snav.focus;
     sc_scroll = _snav.scroll;
@@ -41,8 +42,14 @@ if (screen == "scenarios") {
     exit;
 }
 
+if (screen == "aventure") {
+    aventure_hub_step(id);
+    exit;
+}
+
 var _clk = debug_menu_list_mouse(_n, list_scroll, px1, py1 + 28, px2, py2, 44);
 if (_clk >= 0) focus = _clk;
+focus = debug_menu_list_suivre(focus, _n, list_scroll, px1, py1 + 28, px2, py2, 44);
 
 var _nav = debug_menu_list_step(focus, _n, list_scroll, _visible);
 focus = _nav.focus;
@@ -98,6 +105,12 @@ switch (focus) {
     case 7:
         fin_idx = 0;
         screen = "fin_apercu";
+        debug_menu_arm_mouse_block();
+        break;
+    case 8:
+        av_focus = 0;
+        screen = "aventure";
+        aventure_charger_saves();
         debug_menu_arm_mouse_block();
         break;
 }

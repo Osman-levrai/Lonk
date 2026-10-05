@@ -1,6 +1,6 @@
 // scr_combat_debug — Console de debug combat (UI Draw GUI)
 // Raccourcis : F8 | ` | Ctrl+D = activer/désactiver · F4 = panneau · Espace = pause · PgUp/PgDn | molette = défiler
-// Doc : docs/06-debug.md et AGENTS.md
+// Doc : docs/06-debug.md, docs/16-formule.md et AGENTS.md
 
 #macro COMBAT_DBG_CAT_ORDER   0
 #macro COMBAT_DBG_CAT_ACTION  1
@@ -270,47 +270,33 @@ function combat_debug_compute_damage(_acteur, _cible, _move) {
 
     var _boosts_a = get_zone_boost(_acteur, _acteur.case_);
     var _boosts_c = get_zone_boost(_cible, _cible.case_);
-
-    var _atk_stat = "attaque";
-    var _def_stat = "defense";
-    var _bz_atk = _boosts_a.atk;
-    var _bz_def = _boosts_c.def;
-    var _cat = "physique";
-
-    if (_move.categorie != TYPE_MOOV.PHYSIQUE) {
-        _atk_stat = "attaque_spe";
-        _def_stat = "defense_spe";
-        _bz_atk = _boosts_a.atk_spe;
-        _bz_def = _boosts_c.def_spe;
-        _cat = "spécial";
-    }
-
-    var _atk_d = get_final_stat_detail(_acteur, _atk_stat);
-    var _def_d = get_final_stat_detail(_cible, _def_stat);
-
-    array_push(_result.lines, "Attaque " + _cat + " (finale) : " + string(_atk_d.final));
-    for (var i = 0; i < array_length(_atk_d.lines); i++)
-        array_push(_result.lines, "  " + _atk_d.lines[i]);
-    array_push(_result.lines, "Défense " + _cat + " (finale) : " + string(_def_d.final));
-    for (var j = 0; j < array_length(_def_d.lines); j++)
-        array_push(_result.lines, "  " + _def_d.lines[j]);
-
-    array_push(_result.lines, "Bonus zone attaquant (case " + string(_acteur.case_) + ") ×" + string(_bz_atk));
-    array_push(_result.lines, "Bonus zone défenseur (case " + string(_cible.case_) + ") ×" + string(_bz_def));
-
+    var _div = regle_get("formule.diviseur", 3);
+    if (_div <= 0) _div = 3;
+    var _puiss = combat_move_puissance_effective(_move, _acteur);
     var _aff = get_type_multiplier_vs_defender(_move.type, _cible);
-    array_push(_result.lines, "Affinité de type ×" + string(_aff));
+    var _expr = formule_expr_pour(_move.categorie);
+    var _ctx = formule_contexte_degats(_acteur, _cible, _puiss, _aff, _div);
+    var _ev = formule_eval(_expr, _ctx);
+    var _dmg = _ev.ok ? max(0, ceil(_ev.value)) : 0;
 
-    var _num = _atk_d.final * _move.attaque * _bz_atk * _aff;
-    var _den = 3 * _def_d.final * _bz_def;
-    var _raw = (_den > 0) ? (_num / _den) : 0;
-    var _dmg = ceil(_raw);
-
-    array_push(_result.lines, "Formule : ceil((ATK × Puissance × Zone_ATK × Affinité) / (3 × DEF × Zone_DEF))");
-    array_push(_result.lines, "  = ceil((" + string(_atk_d.final) + " × " + string(_move.attaque)
-        + " × " + string(_bz_atk) + " × " + string(_aff) + ") / (3 × " + string(_def_d.final)
-        + " × " + string(_bz_def) + "))");
-    array_push(_result.lines, "  = ceil(" + string(_num) + " / " + string(_den) + ") = ceil(" + string(_raw) + ") = " + string(_dmg));
+    array_push(_result.lines, "Expression : " + _expr);
+    var _noms = formule_noms();
+    for (var i = 0; i < array_length(_noms); i++) {
+        var _nom = _noms[i];
+        if (!formule_nom_present(_expr, _nom)) continue;
+        array_push(_result.lines, "  " + _nom + " = " + string(_ctx[$ _nom]));
+    }
+    if (!_ev.ok) {
+        array_push(_result.lines, "Erreur : " + _ev.err);
+    } else {
+        array_push(_result.lines, "  = " + string(_ev.value) + " → ceil " + string(_dmg));
+    }
+    array_push(_result.lines, "Zone attaquant case " + string(_acteur.case_)
+        + "  atk ×" + string(_boosts_a.atk) + "  def ×" + string(_boosts_a.def)
+        + "  atk_spe ×" + string(_boosts_a.atk_spe) + "  def_spe ×" + string(_boosts_a.def_spe));
+    array_push(_result.lines, "Zone receveur case " + string(_cible.case_)
+        + "  atk ×" + string(_boosts_c.atk) + "  def ×" + string(_boosts_c.def)
+        + "  atk_spe ×" + string(_boosts_c.atk_spe) + "  def_spe ×" + string(_boosts_c.def_spe));
 
     _result.damage = _dmg;
     return _result;
@@ -378,7 +364,7 @@ function combat_debug_handle_input() {
     }
 
     var _wheel = mouse_wheel_up() - mouse_wheel_down();
-    if (_wheel != 0) {
+    if (_wheel != 0 && !combat_analyse_souris_sur_panneau()) {
         if (_wheel > 0) {
             _d.pin_bottom = false;
             _d.scroll = max(0, _d.scroll - 2);

@@ -29,10 +29,12 @@ Lus via `combat_test_mecanique_active(key, défaut)` ; aussi disponibles dans l'
 ## Paiement
 
 - Payé **à la planification** (`combat_action_payer`) ; l'action stocke `cout_pa` et `pa_source` (`"reel"` ou `"potentiel"`).
+- Tant qu'il reste des points après une action payée, **le même acteur rejoue** (`combat_pa_reprendre`). **Passer** (coût 0) termine sa planification même s'il reste des points. Une action gratuite (switch après K.O.) ne boucle pas.
+- Un acteur à 0 point est sauté. La ligne dorée au-dessus du menu liste les actions déjà posées (`1 Charge   2 Déplacement`) et les points restants.
 - Joueur : le bouton racine vérifie le coût (`combat_menu_activer_id`) ; si insuffisant, popup « Pas assez de points d'action » et on reste sur le menu. Re-vérifié dans `confirmer_action`.
-- IA (statique `ai_jouer_tour_camp`, dynamique `combat_planning_commit_action`) : même coût ; si insuffisant, l'acteur **passe**. L'IA ne read pas.
-- Annuler (retour au menu racine, mode statique) : dépile **toutes** les actions de l'acteur précédent (read + bonus) et rembourse. En mode dynamique (file globale) l'annulation est désactivée.
-- Bouton **Passer** (si `points_action`) : pousse `type_action: "passer"`, retiré de la file à la résolution.
+- IA (statique `ai_jouer_tour_camp`, dynamique `combat_planning_commit_action`) : elle enchaîne tant qu'il reste des points ; si insuffisant, l'acteur **passe**. L'IA ne read pas.
+- Annuler (Échap sur la racine) : dépile **la dernière** action et rend ses points. Si c'était l'acteur précédent, on revient sur lui. En file globale, pareil (on recale l'index de la file).
+- Bouton **Passer** (si `points_action`) : pousse `type_action: "passer"`, retiré de la file à la résolution, et clôt les actions de cet acteur.
 
 ## Menu de planification
 
@@ -59,7 +61,7 @@ Géométrie : `combat_menu_modele()` puis `combat_menu_layout()`. Les mêmes rec
 
 | Page | Contenu | Validation |
 |------|---------|------------|
-| `capacites` | un bouton par move + Retour | ouvre `obj_menu_ciblage` ; Échap du ciblage revient ici. Pendant la visée, les actions racine restent **à côté de la créature** et cliquables. Pas pendant un placement de terrain ni un retarget |
+| `capacites` | **sans** la colonne d'avant : un bouton par move + **Retour** | ouvre `obj_menu_ciblage` ; Échap ou Retour revient à la racine. Pendant la visée, les actions racine restent **à côté de la créature** et cliquables. Pas pendant un placement de terrain ni un retarget |
 | `deplacement` | **pas de boutons** sur les cases. Cercles sur les cases adjacentes, **Annuler** seul, en bas de l'écran (la colonne racine est masquée le temps du choix) | clic sur un cercle, ou ↑↓ puis Entrée → `confirmer_action("deplacement", case)`. Annuler / Échap → racine |
 | `creatures` | équipe du camp qui joue (terrain / banc / prévu / KO) | ouvre `actions` |
 | `actions` | Switch si pas dresseur, pas sur le terrain, pas déjà prévu ; Résumé ; Retour | le slot sortant est celui de l'acteur en train de planifier (séquence **et** file globale) |
@@ -71,10 +73,11 @@ Le coût (si `points_action`) est écrit sur le bouton racine (`Capacités  · 1
 
 ### Souris et clavier
 
-- Le bouton **sous le curseur** pulse (`spr_rpg_proto_menu_hover`) à chaque frame, même si la souris n'a pas bougé.
+- Le bouton **sous le curseur** pulse (`spr_rpg_proto_menu_hover`) tant que la souris est autorisée.
+- Après une **touche** ou la **manette**, la souris (survol, clic, visée) se tait **30 s** si elle ne bouge pas. Dès qu'elle bouge, l'attente passe à **2 s**, puis elle reprend. Une nouvelle touche sans bouger la souris relance les 30 s. Le clavier et la manette ne sont pas coupés.
 - La sélection clavier ne suit la souris que quand le curseur **entre** sur un autre bouton. Un curseur immobile laisse ↑↓ fonctionner.
 - Clic gauche = le bouton sous le curseur. Entrée = la sélection clavier.
-- ← → passe d'une colonne à l'autre. En page Capacités, un clic sur **Déplacement** à gauche ouvre le déplacement sans repasser par Échap.
+- ← → passe d'une colonne à l'autre, sauf sur une page modale (Capacités, Oui/Non, switch KO) où ↑↓ suffit. Échap ou **Retour** quitte Capacités.
 - Échap recule d'un cran : résumé → action → équipe → racine → annule la dernière intention. Fenêtre Oui/Non : Échap = Non. Switch après KO : Échap ne saute pas le choix.
 - Oui/Non se parcourt avec ← →. Le switch KO se parcourt avec ↑↓.
 - Une barre dorée marque la sélection clavier. Une barre bleue marque la page ouverte dans la colonne gauche.
@@ -106,13 +109,13 @@ Le coût (si `points_action`) est écrit sur le bouton racine (`Capacités  · 1
 
 ## Checklist test
 
-- Combat libre, flags par défaut : 1 point au tour 1, une action par entité, +1 au tour suivant (max 3).
+- Combat libre, flags par défaut : 1 point au tour 1, une action par entité, +1 au tour suivant (max 3). Avec 2 points ou plus, la même créature enchaîne (ligne « Ce tour ») jusqu'à 0, ou **Passer**.
 - Capture avec < 3 points → popup, reste sur le menu.
 - Dresseur : Read → cible → Déplacement ; 2 actions bonus ; si l'ennemi se déplace → `spr_read` + actions bonus jouées ; sinon `spr_rate_read` + rien.
 - Retour pendant le bonus : dépile la dernière action bonus puis la read (points rendus).
 - `points_action_partages` ON : une seule jauge par camp, sur le dresseur.
-- Souris : le bouton sous le curseur pulse sans avoir à bouger. ↑↓ change la sélection même si le curseur reste posé.
-- Dans Capacités, cliquer **Déplacement** à gauche ouvre le déplacement. Échap revient aux capacités, puis à la racine.
+- Souris : après une touche ou la manette, survol et clic se taisent 30 s si le curseur ne bouge pas, 2 s dès qu'il bouge. ↑↓ change la sélection même si le curseur reste posé.
+- Depuis la racine, **Retour** ou Échap quitte Capacités (la colonne d'actions n'est plus affichée à côté de la liste). Échap du ciblage revient aux capacités, puis à la racine.
 - Switch en file globale : la créature qui sort est bien celle qui planifie, pas l'index lu dans `sequence`.
 - Résumé d'une créature ennemie (combat libre, camp humain ennemi) affiche cette créature.
 - **F9** ramène au menu Home au milieu du combat, y compris pendant le ciblage ou un switch KO.

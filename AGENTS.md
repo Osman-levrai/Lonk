@@ -55,6 +55,7 @@ Combat TB
 | `acteurs.json` | Registre acteurs dialogue (sons, sprites étiquetés) |
 | `cinematiques.json` | Scripts multi-étapes |
 | `regles.json` | Chiffres du design (priorités, Lien, Lecture, ruées) — `regle_get()` |
+| `aventure.json` | Registre, carte et guide du test aventure — [18-aventure.md](docs/18-aventure.md) |
 | `effects_registry.json` | Catalogue du langage d'effets (hooks, conditions, cibles, actions) |
 | `scenarios.json` | Combats de test reproductibles (graine, état initial) |
 
@@ -77,6 +78,8 @@ Combat TB
 | `scr_combat_menu` | Menu de planification : colonne racine + pages (souris, clavier) |
 | `scr_combat_debug` | Console debug combat (F8, F4…) |
 | `scr_combat_ai` | IA ennemie |
+| `scr_combat_analyse` | Inspection d'un combattant (zoom + panneau) |
+| `scr_aventure` | Test aventure : vue de haut, Pokédex, équipe et boîte, caméra — [18-aventure.md](docs/18-aventure.md) |
 | `scr_combat_terrain` | Placement / talents terrain |
 
 ## Objets clés
@@ -89,6 +92,7 @@ Combat TB
 | `obj_cinematique` | Enchaînement d’étapes |
 | `obj_zone` | OST, popups zone |
 | `obj_menu_ciblage` | Visée cases / placement terrain (talent marin) |
+| `obj_aventure` | Test aventure (carte, HUD, admin) |
 | `obj_pnj_*` / `obj_dresseur_ow` / `obj_mob_ow` | Entités overworld |
 
 ## Menus debug (démarrage)
@@ -134,6 +138,9 @@ Combat TB
 - [Plan global modifications & vision](docs/12-plan-global-modifications.md)
 - [Moteur d'effets, règles, F5, scénarios (G0)](docs/14-effets.md)
 - [Points d'action, Read et menu de combat](docs/15-points-action-read.md)
+- [Formule des dégâts](docs/16-formule.md)
+- [Analyse d'un combattant](docs/17-analyse.md)
+- [Test aventure](docs/18-aventure.md)
 - [Lonk Studio — outil ultime (effets, sprites, IA, labo)](docs/13-lonk-studio-plan.md)
 
 ## Contexte récent (à ne pas oublier)
@@ -144,9 +151,16 @@ Combat TB
 - **Triggers** : `effets_triggers` sur moves, runtime `scr_combat_triggers`.
 - **Fix ciblage terrain** : `obj_menu_ciblage` — relâchement input en mode `terrain_place`.
 - **G0 (fondations)** : nouveau format d'effets (`actions[]`) pour talents/moves via `scr_effects` ; hooks `ON_TURN_END`, `ON_DAMAGE_DEALT`, `ON_HIT_DEALT`, `ON_KO_DEALT`, `AFTER_ATTACK` ; `regles.json` ; sandbox off + F5 recharge ; scénarios (hub, F6, bouton Tester) ; validateur — `docs/14-effets.md`. Décisions : ordre du dresseur = 1 Lien, pas de Finish.
-- **Points d'action / Read** : chaque action coûte des points (`regles.json → lien.cout_*`, +1/tour, max 3), flags debug `points_action`, `read`, `points_action_partages` ; read du dresseur = prédiction → 2 actions potentielles annulées si ratée — `docs/15-points-action-read.md`.
-- **Menu combat** : une seule UI (`scr_combat_menu`), colonne gauche toujours cliquable, pages à droite, Échap recule, **F9** revient au hub — `docs/15-points-action-read.md`.
+- **Points d'action / Read** : chaque action coûte des points (`regles.json → lien.cout_*`, +1/tour, max 3). Tant qu'il en reste, le même acteur enchaîne ; **Passer** clôt son tour. Ligne « Ce tour » au-dessus du menu. Flags `points_action`, `read`, `points_action_partages` ; read du dresseur = prédiction → 2 actions potentielles annulées si ratée — `docs/15-points-action-read.md`.
+- **Menu combat** : une seule UI (`scr_combat_menu`). La page Capacités ne montre que les coups et Retour. Échap recule, **F9** revient au hub — `docs/15-points-action-read.md`.
+- **Formule** : l'expression des dégâts (`regles.json → formule.expr`) se réécrit dans l'engine (Combat → Formule) avec les stats du lanceur et du receveur, relue au F5 — `docs/16-formule.md`.
 - **Ordre dynamique** : planif globale `scr_combat_planning` (vitesse, tous camps) ; résolution `resolve_turn` + `ORDRE_EGALITE` ; mécanique option `priorite_report_vitesse` — `docs/09-combat-ordre-dynamique.md`.
 - **Écran de fin** : `combat_fin_couper` dès le K.O. ou la capture (les actions suivantes ne jouent pas). Carte `combat_fin_draw` (camps, PV, Continuer / Menu debug). Au lancement de `Home`, le même écran en aperçu — `docs/03-combat.md`, `docs/08-debug-menus.md`.
 - **Choix d'ordre** : panneau dans le couloir entre les zones, sans voile — `docs/09-combat-ordre-dynamique.md`.
-- **Caméra** : zoom 1,72 sur la créature du tour, dézoom 1,12 dès qu'on vise (déplacement, capacité, retarget, Read), trois plans au repos (`defile`, `mob`, `tour`). Le plan `mob` cadre un vivant des **deux** camps (case terrain, camps alternés) — `docs/03-combat.md`. Menus collés à cette créature ; page Déplacement = cercles sur les cases + Annuler en bas — `docs/15-points-action-read.md`.
+- **Menu debug** : le survol suit la souris ; un sous-menu se quitte en sortant le curseur de sa zone (Échap reste possible) — `docs/08-debug-menus.md`.
+- **Souris en jeu** : touche ou manette → la souris se tait 30 s si elle ne bouge pas, 2 s dès qu'elle bouge — `docs/15-points-action-read.md`.
+- **Caméra** : pendant la prise de décision (boutons, pose, visée), plan global zoom **1** sur tout le terrain. Les gros plans restent l'analyse et la résolution d'un coup. Au repos après 2,6 s : trois plans (`defile`, `mob`, `tour`) ; le plan `mob` cadre un vivant des **deux** camps — `docs/03-combat.md`. Menus collés à la créature du tour ; page Déplacement = cercles sur les cases + Annuler en bas — `docs/15-points-action-read.md`.
+- **Analyse** : A ou LT ouvre la zone gauche, E ou RT la zone droite. Ensuite A / ← et E / → défilent les vivants ; au bout du camp, on passe dans l'autre. Entrée entre dans les spécifications. Un survol de 2 s ouvre la fiche, sauf pendant un sous-menu ou une visée (le clic non plus, pour laisser la souris viser). Les capacités ne s'affichent que chez l'ennemi, et un coup ou une stat restent `??` tant que l'adversaire ne les a pas montrés ; le test aventure l'écrit dans la sauvegarde. Pendant l'action, le bandeau montre l'attaque ou l'attaque spéciale, la vitesse, et la défense qui répond — `docs/17-analyse.md`.
+- **Départ sur la grille** : chaque camp est aligné sur la colonne du milieu de son terrain. Joueur `[1, 1, 1]`, ennemi `[4, 4, 4]`. Haut, dresseur et bas restent sur trois lignes — `docs/03-combat.md`.
+- **Lonk Engine** : Ctrl+K ouvre une palette (pages et entrées), le volet se filtre, Ctrl+B le masque, la barre du bas garde le statut et les raccourcis — `docs/07-engine.md`.
+- **Test aventure** : hub « Test aventure », aventurier `spr_c_adv`, caméra rebranchée chaque fin de step, sol tuilé (`spr_proto_room_floor`, la vue seule), animations à 15 images/s à partir de la vitesse du Play, collisions des pieds, les deux créatures du terrain marchent derrière (le banc reste au menu, sans fondu, sans bloquer). Au contact, tout le monde se place au milieu de son camp, sur les mêmes fractions d'écran qu'un 1vs1. Le tour par tour reste sur la carte et reprend le même zoom que les tests rapide et libre (`combat_cam_vue_monde` sur le sol, `combat_cam_transform_pos` sur le HUD). Après le combat, le défilement suit de nouveau l'aventurier. Pokédex (engine + touche R, coups et stats masqués tant qu'ils ne sont pas découverts), équipe de 6 et boîte (touche C, les deux premières sur le terrain), dresseur du milieu choisi dans le menu (Échap), deux emplacements effaçables, admin pour poser une créature, capture des combats sauvages dans l'emplacement, dialogue `aventure_guide` — `docs/18-aventure.md`.

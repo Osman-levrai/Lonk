@@ -1,93 +1,4 @@
 {
-  "zouglou": {
-    "nom": {
-      "fr": "Zouglou",
-      "eng": "Zouglou",
-      "jap": ""
-    },
-    "description": {
-      "fr": "Créature de test",
-      "eng": "Test creature",
-      "jap": ""
-    },
-    "type": "BRASIER",
-    "sprite": "spr_sandbag_idle_sd",
-    "scale": 2,
-    "sprites_ow": {
-      "idle_d": "spr_sandbag_idle_d",
-      "idle_u": "spr_sandbag_idle_u",
-      "idle_sd": "spr_sandbag_idle_sd",
-      "idle_us": "spr_sandbag_idle_us",
-      "surprise": "spr_sandbag_idle_d",
-      "run_l": "spr_sandbag_idle_sd",
-      "run_r": "spr_sandbag_idle_sd",
-      "run_u": "spr_sandbag_idle_u",
-      "run_d": "spr_sandbag_idle_d",
-      "attack_l": "spr_sandbag_idle_sd",
-      "attack_r": "spr_sandbag_idle_sd",
-      "attack_u": "spr_sandbag_idle_u",
-      "attack_d": "spr_sandbag_idle_d"
-    },
-    "ow_attack": {
-      "damage": 8,
-      "portee": 56,
-      "knockback_force": 6,
-      "knockback_duration": 16,
-      "hit_stun": 22,
-      "cooldown": 55,
-      "contact_knockback": 5,
-      "contact_stun": 16,
-      "contact_cooldown": 28,
-      "surprise_duration": 45,
-      "sprite_hit": "spr_sandbag_idle_sd",
-      "hit_frame": 1,
-      "anim_speed": 0.35
-    },
-    "sprites_combat": {
-      "attack": "spr_c_adv_attack1_d",
-      "dash": "spr_sandbag_idle_sd",
-      "hurt": "spr_1632_model_iddle_s",
-      "hit_frame": 6,
-      "anim_speed": 0.5,
-      "dash_anim_speed": 1,
-      "dash_move_frames": 32,
-      "dash_approach_frames": 18,
-      "dash_approach_ref_dist": 140,
-      "hurt_duration": 22,
-      "bg": {
-        "sprite": "",
-        "anchor": "acteur",
-        "x": 0,
-        "y": -40,
-        "scale": 2.6,
-        "alpha": 0.45
-      },
-      "camera": {
-        "zoom": 1.35,
-        "zoom_impact": 1.58
-      }
-    },
-    "stats": {
-      "hp": 100,
-      "attaque": 50,
-      "defense": 50,
-      "attaque_spe": 10,
-      "defense_spe": 10,
-      "vitesse": 50
-    },
-    "moves": [
-      "charge",
-      "charge_duo",
-      "charge_radius",
-      "Test Reckless"
-    ],
-    "talent": "none",
-    "taux_capture": 0.5,
-    "types": [
-      "BRASIER"
-    ],
-    "fond": "spr_box"
-  },
   "basilic": {
     "nom": {
       "fr": "Basilic",
@@ -134,7 +45,20 @@
     },
     "sprites_combat": {
       "attack": "spr_sandbag_idle_sd",
-      "hit_frame": 2
+      "hit_frame": 2,
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
     },
     "stats": {
       "hp": 30,
@@ -187,7 +111,40 @@
     "taux_capture": 0.25,
     "types": [
       "OCEAN"
-    ]
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
   },
   "caron": {
     "nom": {
@@ -217,7 +174,43 @@
       "charge_radius"
     ],
     "talent": "none",
-    "taux_capture": 0.4
+    "taux_capture": 0.4,
+    "types": [
+      "OCEAN"
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
   },
   "lockpin": {
     "nom": {
@@ -247,7 +240,43 @@
       "reprise_de_volee"
     ],
     "talent": "maitrise_type",
-    "taux_capture": 0.45
+    "taux_capture": 0.45,
+    "types": [
+      "HEROIQUE"
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
   },
   "octolus": {
     "nom": {
@@ -279,7 +308,40 @@
     "taux_capture": 0.4,
     "types": [
       "OCEAN"
-    ]
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
   },
   "pegase": {
     "nom": {
@@ -309,7 +371,43 @@
       "charge_radius"
     ],
     "talent": "none",
-    "taux_capture": 0.3
+    "taux_capture": 0.3,
+    "types": [
+      "OCEAN"
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
   },
   "zbzeus": {
     "nom": {
@@ -341,7 +439,41 @@
       "purification"
     ],
     "talent": "contagion",
-    "taux_capture": 0.35
+    "taux_capture": 0.35,
+    "type": "ENFER",
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
   },
   "griffon": {
     "nom": {
@@ -373,7 +505,41 @@
       "foudre_vive"
     ],
     "talent": "sang_ancien",
-    "taux_capture": 0.3
+    "taux_capture": 0.3,
+    "type": "ZODIAQUE",
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
   },
   "chaos": {
     "nom": {
@@ -406,32 +572,40 @@
       "test antre du chaaos"
     ],
     "talent": "vitesse_chaotique",
-    "taux_capture": 0.25
-  },
-  ",": {
-    "nom": {
-      "fr": "",
-      "eng": "",
-      "jap": ""
+    "taux_capture": 0.25,
+    "type": "CHAOS",
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
     },
-    "description": {
-      "fr": "",
-      "eng": "",
-      "jap": ""
-    },
-    "type": "OCEAN",
-    "sprite": "spr_sandbag_idle_sd",
-    "scale": 2,
-    "stats": {
-      "hp": 100,
-      "attaque": 50,
-      "defense": 50,
-      "attaque_spe": 10,
-      "defense_spe": 10,
-      "vitesse": 50
-    },
-    "moves": [],
-    "talent": "none",
-    "taux_capture": 0.4
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
   }
 }

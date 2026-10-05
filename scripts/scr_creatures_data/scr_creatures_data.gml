@@ -70,6 +70,7 @@ function data_init() {
     global.data_regles           = data_load_json("data/regles.json") ?? {};
     global.data_effects_registry = data_load_json("data/effects_registry.json") ?? {};
     global.data_scenarios        = data_load_json("data/scenarios.json") ?? {};
+    global.data_aventure         = data_load_json("data/aventure.json") ?? {};
     if (!variable_global_exists("ow_equipe")) global.ow_equipe = [];
     if (!variable_global_exists("ow_dresseur")) global.ow_dresseur = "dresseur_test";
     data_validate();
@@ -212,6 +213,16 @@ function data_validate() {
         }
     }
 
+    if (is_struct(global.data_aventure) && variable_struct_exists(global.data_aventure, "registre") && is_array(global.data_aventure.registre)) {
+        var _av = global.data_aventure.registre;
+        for (var i = 0; i < array_length(_av); i++) {
+            if (_av[i] == "") continue;
+            if (!variable_struct_exists(global.data_creatures, _av[i])) {
+                array_push(_err, "aventure.registre : créature inconnue « " + string(_av[i]) + " »");
+            }
+        }
+    }
+
     for (var i = 0; i < array_length(_err); i++) show_debug_message("[VALIDATION] " + _err[i]);
 }
 
@@ -346,8 +357,24 @@ function move_create(_move_id, _layer = "Instances") {
     var _move = instance_create_layer(0, 0, _layer, obj_creature_moov);
 
     _move.move_id     = _move_id;
-    _move.nom         = _data.nom;
-    _move.description = _data.description;
+    var _nom_mv = { fr: "", eng: "", jap: "" };
+    var _desc_mv = { fr: "", eng: "", jap: "" };
+    if (is_struct(_data.nom)) {
+        if (variable_struct_exists(_data.nom, "fr")) _nom_mv.fr = string(_data.nom.fr);
+        if (variable_struct_exists(_data.nom, "eng")) _nom_mv.eng = string(_data.nom.eng);
+        if (variable_struct_exists(_data.nom, "jap")) _nom_mv.jap = string(_data.nom.jap);
+    } else if (is_string(_data.nom)) {
+        _nom_mv.fr = _data.nom;
+    }
+    if (is_struct(_data.description)) {
+        if (variable_struct_exists(_data.description, "fr")) _desc_mv.fr = string(_data.description.fr);
+        if (variable_struct_exists(_data.description, "eng")) _desc_mv.eng = string(_data.description.eng);
+        if (variable_struct_exists(_data.description, "jap")) _desc_mv.jap = string(_data.description.jap);
+    } else if (is_string(_data.description)) {
+        _desc_mv.fr = _data.description;
+    }
+    _move.nom = _nom_mv;
+    _move.description = _desc_mv;
     _move.type        = data_type_from_string(_data.type);
     _move.categorie   = data_categorie_from_string(_data.categorie);
     _move.attaque     = _data.attaque;
@@ -434,8 +461,24 @@ function move_create(_move_id, _layer = "Instances") {
 /// @returns {undefined}
 function __data_appliquer_acteur(_inst, _data, _id, _layer) {
     _inst.data_id     = _id;
-    _inst.name        = _data.nom;
-    _inst.description = _data.description;
+    var _nom_act = { fr: "", eng: "", jap: "" };
+    var _desc_act = { fr: "", eng: "", jap: "" };
+    if (is_struct(_data.nom)) {
+        if (variable_struct_exists(_data.nom, "fr")) _nom_act.fr = string(_data.nom.fr);
+        if (variable_struct_exists(_data.nom, "eng")) _nom_act.eng = string(_data.nom.eng);
+        if (variable_struct_exists(_data.nom, "jap")) _nom_act.jap = string(_data.nom.jap);
+    } else if (is_string(_data.nom)) {
+        _nom_act.fr = _data.nom;
+    }
+    if (is_struct(_data.description)) {
+        if (variable_struct_exists(_data.description, "fr")) _desc_act.fr = string(_data.description.fr);
+        if (variable_struct_exists(_data.description, "eng")) _desc_act.eng = string(_data.description.eng);
+        if (variable_struct_exists(_data.description, "jap")) _desc_act.jap = string(_data.description.jap);
+    } else if (is_string(_data.description)) {
+        _desc_act.fr = _data.description;
+    }
+    _inst.name = _nom_act;
+    _inst.description = _desc_act;
     _inst.types       = data_types_from_json(_data);
     _inst.type        = _inst.types[0];
 

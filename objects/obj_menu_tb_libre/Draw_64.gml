@@ -36,20 +36,20 @@ if (phase < 2) {
     var _ft = fiche_type_actuel();
     data_fiche_draw(px_f, _py, px_f + pw_f, _py2, _ft.type, _ft.id, fiche_state);
 
-    debug_menu_draw_footer("←→ équipe / catalogue · Fiche : clic texte long · Tab = Suivant");
+    debug_menu_draw_footer("Clic équipe ou catalogue, dans les deux sens · ←→ · Fiche : clic texte long · Tab = Suivant");
 } else if (phase == 2) {
     var ox1 = gw * 0.18;
     var ox2 = gw * 0.82;
     debug_menu_panel(ox1, 118, ox2, _py2, "Mode & bot");
     debug_menu_form_draw(menu_form, phase2_menu_rows(), ox1, ox2, id);
-    debug_menu_draw_footer("↑↓ ligne · Entrée = modifier · Échap = retour · Dans sous-menu : ←→ ou ↑↓");
+    debug_menu_draw_footer("Souris : survol · clic entre · sortir de la zone quitte · ↑↓ · Échap");
 } else {
     var ox1 = gw * 0.18;
     var ox2 = gw * 0.82;
     debug_menu_panel(ox1, 118, ox2, _py2, "Gameplay");
     debug_menu_form_draw(menu_form, phase3_menu_rows(), ox1, ox2, id);
     ordre_preview_draw();
-    debug_menu_draw_footer("↑↓ section · Ordre dyn. : bouton « Ordre vitesse » · Suivant = lancer");
+    debug_menu_draw_footer("Souris : survol · sortir de la zone quitte le sous-menu · Suivant = lancer");
 }
 
 debug_menu_draw_nav_bar();

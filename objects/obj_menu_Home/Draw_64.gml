@@ -39,6 +39,11 @@ if (screen == "scenarios") {
     exit;
 }
 
+if (screen == "aventure") {
+    aventure_hub_draw(id);
+    exit;
+}
+
 debug_menu_draw_header("LONK — Menu debug", "Tests overworld & combat · Z/Q/S/D ou flèches pour bouger en jeu · F5 recharge les données");
 
 debug_menu_panel(px1, py1, px2, py2, "Choisir une action");

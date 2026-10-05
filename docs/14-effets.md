@@ -122,6 +122,8 @@ Déjà branché : `priorites_actions.switch` (6), `.capture` (4), `.deplacement`
 Décisions figées : **ordre du dresseur = 1 Lien** (`lien.cout_ordre`), **pas de Finish**, capture = 3.
 Coûts appliqués en jeu (`cout_attaque`, `cout_deplacement`, `cout_read`, `regen_par_tour`, `lecture.points_potentiels`) : voir [15-points-action-read.md](15-points-action-read.md). Aujourd'hui un ordre du dresseur est une capacité et paie `cout_attaque` (= 1).
 
+La formule de dégâts (`formule.expr`, `formule.diviseur`, `formule.stab`, `formule.multi_decay`) est dans le même fichier. Voir [16-formule.md](16-formule.md).
+
 ---
 
 ## 5. Rechargement sans recompiler (F5)

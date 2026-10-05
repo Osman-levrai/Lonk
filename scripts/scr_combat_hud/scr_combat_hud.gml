@@ -5,6 +5,7 @@
 
 /// @description Fond HUD fixe (écran) — couleur de base uniquement ; zones dessinées avec la caméra dans scr_draw_terrain.
 function combat_hud_fond_terrain() {
+    if (aventure_combat_sur_place()) return;
     var gw = display_get_gui_width();
     var gh = display_get_gui_height();
 
@@ -38,6 +39,7 @@ function combat_hud_terrain_zone_bounds(_case_debut, _case_fin, _gw, _gh, _pad_x
 
 /// @description Fonds joueur/ennemi, séparateur et labels — suit le zoom (combat_cam_transform_pos).
 function combat_hud_draw_terrain_zones() {
+    if (aventure_combat_sur_place()) return;
     var gw = display_get_gui_width();
     var gh = display_get_gui_height();
     var _pad_x = 58;
@@ -385,7 +387,7 @@ function combat_ordre_hud_step() {
     var _btn = combat_ordre_hud_button_rect();
     var _mx = device_mouse_x_to_gui(0);
     var _my = device_mouse_y_to_gui(0);
-    if (mouse_check_button_pressed(mb_left) && point_in_rectangle(_mx, _my, _btn.x1, _btn.y1, _btn.x2, _btn.y2)) {
+    if (jeu_souris_prete() && mouse_check_button_pressed(mb_left) && point_in_rectangle(_mx, _my, _btn.x1, _btn.y1, _btn.x2, _btn.y2)) {
         _h.open = !_h.open;
         if (_h.open) _h.focus = 0;
     }
@@ -398,7 +400,7 @@ function combat_ordre_hud_step() {
     if (InputPressed(INPUT_VERB.DOWN)) _h.focus = (_h.focus + 1) mod _n;
 
     var _panel = combat_ordre_hud_panel_rect();
-    if (point_in_rectangle(_mx, _my, _panel.x1, _panel.y1, _panel.x2, _panel.y2)) {
+    if (jeu_souris_prete() && point_in_rectangle(_mx, _my, _panel.x1, _panel.y1, _panel.x2, _panel.y2)) {
         var _row_h = 36;
         var _y0 = _panel.y1 + 36;
         var _idx = floor((_my - _y0) / _row_h);
@@ -425,7 +427,7 @@ function combat_ordre_hud_draw() {
     var _on = _h.open;
     var _mx = device_mouse_x_to_gui(0);
     var _my = device_mouse_y_to_gui(0);
-    var _hover = point_in_rectangle(_mx, _my, _btn.x1, _btn.y1, _btn.x2, _btn.y2);
+    var _hover = jeu_souris_menu_ok() && point_in_rectangle(_mx, _my, _btn.x1, _btn.y1, _btn.x2, _btn.y2);
 
     draw_set_alpha(1);
     draw_set_color(_on || _hover ? make_color_rgb(55, 85, 140) : make_color_rgb(22, 28, 48));
@@ -539,6 +541,7 @@ function combat_ordre_egalite_layout(_ctrl) {
 }
 
 function combat_ordre_clic(_rect) {
+    if (!jeu_souris_prete()) return false;
     if (!mouse_check_button_pressed(mb_left) || !debug_menu_mouse_ready()) return false;
     return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
         _rect.x1, _rect.y1, _rect.x2, _rect.y2);
@@ -606,7 +609,7 @@ function combat_ordre_egalite_draw(_ctrl) {
         var _sel = (i == _ctrl.ordre_egalite_focus);
         var _mx = device_mouse_x_to_gui(0);
         var _my = device_mouse_y_to_gui(0);
-        var _hover = point_in_rectangle(_mx, _my, _r.x1, _r.y1, _r.x2, _r.y2);
+        var _hover = jeu_souris_prete() && point_in_rectangle(_mx, _my, _r.x1, _r.y1, _r.x2, _r.y2);
         if (_sel || _hover) {
             draw_set_color(_sel ? make_color_rgb(50, 75, 120) : make_color_rgb(32, 42, 68));
             draw_rectangle(_r.x1, _r.y1, _r.x2, _r.y2, false);
@@ -899,7 +902,7 @@ function combat_fin_draw_colonne(_x, _y, _w, _titre, _rows, _accent, _row_h, _zo
 }
 
 function combat_fin_draw_primaire(_rect, _label, _accent, _encre) {
-    var _hover = point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
+    var _hover = jeu_souris_menu_ok() && point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
         _rect.x1, _rect.y1, _rect.x2, _rect.y2);
     draw_set_alpha(1);
     draw_set_color(_hover ? merge_color(_accent, c_white, 0.22) : _accent);
@@ -921,15 +924,17 @@ function combat_fin_draw(_modele) {
     var _gh = _g.gh;
 
     draw_set_alpha(1);
-    draw_set_color(make_color_rgb(8, 9, 15));
-    draw_rectangle(0, 0, _gw, _gh, false);
-    draw_set_alpha(0.16);
-    draw_set_color(_theme.accent);
-    draw_rectangle(0, 0, _gw, _gh * 0.42, false);
-    draw_set_alpha(0.07);
-    draw_set_color(make_color_rgb(180, 140, 255));
-    draw_rectangle(_gw * 0.45, _gh * 0.5, _gw, _gh, false);
-    draw_set_alpha(1);
+    if (!aventure_combat_sur_place()) {
+        draw_set_color(make_color_rgb(8, 9, 15));
+        draw_rectangle(0, 0, _gw, _gh, false);
+        draw_set_alpha(0.16);
+        draw_set_color(_theme.accent);
+        draw_rectangle(0, 0, _gw, _gh * 0.42, false);
+        draw_set_alpha(0.07);
+        draw_set_color(make_color_rgb(180, 140, 255));
+        draw_rectangle(_gw * 0.45, _gh * 0.5, _gw, _gh, false);
+        draw_set_alpha(1);
+    }
 
     if (_modele.apercu) {
         debug_menu_draw_tabs(combat_fin_labels(), _modele.apercu_idx, _gw * 0.5, _g.pill_y, 10, 2);

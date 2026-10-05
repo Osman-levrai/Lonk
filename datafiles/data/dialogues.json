@@ -169,5 +169,61 @@
         }
       }
     ]
+  },
+  "aventure_guide": {
+    "should_pause": true,
+    "is_cinematic": false,
+    "box": {
+      "x": 50,
+      "y": 400,
+      "w": 700,
+      "h": 120,
+      "sprite": "spr_box"
+    },
+    "casting": [
+      {
+        "acteur_id": "hades",
+        "nom": "Guide",
+        "x": 600,
+        "y": 250,
+        "idle_spr": "spr_lucien_iddle_d",
+        "speak_spr": "spr_lucien_iddle_d",
+        "scale_x": 1
+      }
+    ],
+    "lignes": [
+      {
+        "id": 0,
+        "texte": {
+          "fr": "Le registre est ton Pokédex : créatures vues et capturées, avec leurs informations. C ouvre l'équipe et la boîte. Six places en équipe.",
+          "eng": "The registry is your Pokédex: creatures seen and caught, with their info. C opens the team and the box. Six slots on the team.",
+          "jap": ""
+        },
+        "acteurs": {
+          "0": {}
+        }
+      },
+      {
+        "id": 0,
+        "texte": {
+          "fr": "En combat sauvage, Capturer tente la prise. Elle rejoint l'équipe s'il reste une place, sinon la boîte. Deux emplacements gardent chacun leur collection.",
+          "eng": "In a wild battle, Catch tries the capture. It joins the team if there is room, otherwise the box. Two slots each keep their own collection.",
+          "jap": ""
+        },
+        "acteurs": {}
+      }
+    ],
+    "fin": {
+      "choix": [
+        {
+          "label": {
+            "fr": "Compris",
+            "eng": "Got it",
+            "jap": ""
+          },
+          "action": "rien"
+        }
+      ]
+    }
   }
 }

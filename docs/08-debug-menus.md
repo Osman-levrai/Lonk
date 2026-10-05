@@ -28,6 +28,7 @@ Un scénario lancé par `datafiles/_launch.json` (bouton Tester de l’engine) p
 | 6 | Config touches → `obj_remap_menu` |
 | 7 | **Scénarios de test** → écran liste (`screen = "scenarios"`), `scenario_lancer(id)` — [14-effets.md](14-effets.md) §7 |
 | 8 | **Écran de fin (aperçu)** → revient à `screen = "fin_apercu"` |
+| 9 | **Test aventure** → deux emplacements, puis la room `rm_aventure` — [18-aventure.md](18-aventure.md) |
 
 **F5** recharge les données au hub. Le hub lit aussi `datafiles/_launch.json` (bouton Tester de l'engine) à sa création puis toutes les ~0,5 s.
 
@@ -43,7 +44,7 @@ Fonctions : `debug_menu_start_overworld()`, `debug_menu_start_combat_preset()` d
 
 - Colonne **Slots** : dresseur + 3 créatures
 - Colonne **Catalogue** : liste `dresseurs.json` ou `creatures.json`
-- ←→ change de colonne · Entrée ouvre le catalogue / assigne · **V** vide le slot · **Suivant** (bas droite) pour l’étape suivante · **Précédent** pour revenir
+- ←→ change de colonne · clic sur un slot ou sur le catalogue, dans les deux sens · Entrée ouvre / assigne · **V** vide le slot · **Suivant** pour l'étape suivante · **Précédent** pour revenir
 
 ### Étape 2 — Équipe ennemi
 
@@ -55,7 +56,7 @@ Trois colonnes : **Équipe**, **Catalogue**, **Fiche** (`scr_data_fiche` : sprit
 
 Barre bas : **Précédent** / **Suivant** (ou **Tab** / **N**).
 
-**Formulaire hiérarchique** (`debug_menu_form_*`, étapes Mode & Gameplay) : **↑↓** choisit une ligne · **Entrée** entre dans le sous-menu (pastilles ←→, liste ↑↓, cases à cocher Entrée) · **Échap** sort du sous-menu. Texte des listes/pastilles coupé à la largeur du panneau.
+**Formulaire hiérarchique** (`debug_menu_form_*`, étapes Mode & Gameplay) : la souris **survole** la ligne ou la pastille (le curseur immobile laisse ↑↓). **Clic** sur une pastille ou une case l'applique tout de suite, même si un autre sous-menu est ouvert — le curseur passe sur l'autre bloc au lieu de fermer. **Sortir le curseur** de tous les blocs quitte le sous-menu, comme **Échap**. Dans la liste, le survol suit la souris et le clic valide. Texte des listes/pastilles coupé à la largeur du panneau.
 
 ### Étape 3 — Mode & difficulté
 

@@ -44,5 +44,14 @@
   "talents": {
     "proc_par_hook_par_tour": 1,
     "chaine_max": 2
+  },
+  "formule": {
+    "diviseur": 3,
+    "stab": 1.2,
+    "multi_decay": 0.5,
+    "expr": {
+      "PHYSIQUE": "(lanceur.attaque * puissance * lanceur.zone.attaque * affinite) / (diviseur * receveur.defense * receveur.zone.defense)",
+      "SPECIAL": "(lanceur.attaque_spe * puissance * lanceur.zone.attaque_spe * affinite) / (diviseur * receveur.defense_spe * receveur.zone.defense_spe)"
+    }
   }
 }

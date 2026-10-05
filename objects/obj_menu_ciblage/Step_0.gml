@@ -31,7 +31,8 @@ var move = move_ref;
 if (move == noone) exit;
 
 var _input_ok = (entree_bloquee <= 0) && !input_attente_relachement;
-var _souris_ok = _input_ok && !mouse_attente_relachement;
+jeu_souris_tick();
+var _souris_ok = _input_ok && !mouse_attente_relachement && jeu_souris_prete();
 
 var confirmer  = (InputPressed(INPUT_VERB.ACCEPT) && _input_ok);
 var retour     = InputPressed(INPUT_VERB.PAUSE);

@@ -222,38 +222,52 @@ function ai_jouer_tour_camp(_combat, _camp, _finir_tour = true) {
             continue;
         }
 
-        var _move = ai_choisir_move(_acteur, _ia_type);
-        if (!instance_exists(_move)) continue;
+        var _tours_ia = 0;
+        while (_tours_ia < 8) {
+            _tours_ia++;
+            if (combat_pa_actif() && combat_pa_get(_acteur) <= 0) break;
 
-        if (combat_move_is_terrain(_move)) {
-            var _dims = combat_terrain_move_dims(_move);
-            var _case0 = _acteur.case_;
-            var _slot0 = variable_instance_exists(_acteur, "slot_visual") ? _acteur.slot_visual : _acteur.slot;
-            var _adv = ai_cibles_vivantes((_camp == "joueur") ? "ennemi" : "joueur");
-            if (array_length(_adv) > 0) {
-                _case0 = _adv[0].case_;
-                _slot0 = variable_instance_exists(_adv[0], "slot_visual") ? _adv[0].slot_visual : _adv[0].slot;
+            var _move = ai_choisir_move(_acteur, _ia_type);
+            if (!instance_exists(_move)) break;
+
+            var _cout_paye = 0;
+            var _paye = false;
+            if (combat_move_is_terrain(_move)) {
+                var _dims = combat_terrain_move_dims(_move);
+                var _case0 = _acteur.case_;
+                var _slot0 = variable_instance_exists(_acteur, "slot_visual") ? _acteur.slot_visual : _acteur.slot;
+                var _adv = ai_cibles_vivantes((_camp == "joueur") ? "ennemi" : "joueur");
+                if (array_length(_adv) > 0) {
+                    _case0 = _adv[0].case_;
+                    _slot0 = variable_instance_exists(_adv[0], "slot_visual") ? _adv[0].slot_visual : _adv[0].slot;
+                }
+                var _anc = combat_terrain_clamp_anchor(_case0, _slot0, _dims.w, _dims.h);
+                var _act_t = {
+                    acteur      : _acteur,
+                    type_action : "capacite",
+                    data        : { move: _move, cibles: [], terrain_anchor: _anc }
+                };
+                if (combat_action_payer(_act_t)) {
+                    combat_actions_camp_push(_combat, _act_t);
+                    _paye = true;
+                    _cout_paye = _act_t.cout_pa;
+                }
+            } else {
+                var _cibles = ai_choisir_cibles(_move, _camp, _ia_type);
+                if (array_length(_cibles) == 0) break;
+                var _act = {
+                    acteur      : _acteur,
+                    type_action : "capacite",
+                    data        : { move: _move, cibles: _cibles }
+                };
+                if (combat_action_payer(_act)) {
+                    combat_actions_camp_push(_combat, _act);
+                    _paye = true;
+                    _cout_paye = _act.cout_pa;
+                }
             }
-            var _anc = combat_terrain_clamp_anchor(_case0, _slot0, _dims.w, _dims.h);
-            var _act_t = {
-                acteur      : _acteur,
-                type_action : "capacite",
-                data        : { move: _move, cibles: [], terrain_anchor: _anc }
-            };
-            if (combat_action_payer(_act_t)) combat_actions_camp_push(_combat, _act_t);
-            continue;
+            if (!_paye || !combat_pa_reprendre(_acteur, "capacite", _cout_paye)) break;
         }
-
-        var _cibles = ai_choisir_cibles(_move, _camp, _ia_type);
-        if (array_length(_cibles) == 0) continue;
-
-        var _act = {
-            acteur      : _acteur,
-            type_action : "capacite",
-            data        : { move: _move, cibles: _cibles }
-        };
-        // Points d'action insuffisants : l'acteur passe (voir docs/15-points-action-read.md)
-        if (combat_action_payer(_act)) combat_actions_camp_push(_combat, _act);
     }
 
     if (_finir_tour) {
@@ -360,7 +374,7 @@ function combat_construire(_combat_id, _layer = "Instances") {
 
 /// @description Tente de capturer la créature sauvage (combat type "sauvage" uniquement).
 ///              Chance = taux_capture de la créature + bonus selon ses PV manquants.
-///              Succès : fin de combat ("capture"), la créature rejoint le PC.
+///              Succès : fin de combat ("capture"). Overworld : PC. Aventure : l'emplacement (équipe ou boîte).
 /// @param {Id.Instance} _acteur L'acteur qui lance la capture
 /// @returns {undefined}
 function combat_tenter_capture(_acteur) {
@@ -374,9 +388,13 @@ function combat_tenter_capture(_acteur) {
     show_debug_message("[CAPTURE] Chance : " + string(_chance));
 
     if (random(1) < _chance) {
-        // Succès : la créature rejoint la collection persistante (PC)
+        // Succès : PC de l'overworld, ou emplacement aventure si on y retourne.
         if (variable_instance_exists(_cible, "data_id")) {
-            ow_capturer_creature(_cible.data_id);
+            if (variable_global_exists("combat_retour_room") && global.combat_retour_room == rm_aventure) {
+                global.aventure_capture_id = string(_cible.data_id);
+            } else {
+                ow_capturer_creature(_cible.data_id);
+            }
         }
         _ctrl.combat_resultat = "capture";
         _ctrl.actions_queue = []; // le combat s'arrête immédiatement
@@ -410,6 +428,7 @@ function combat_fin_couper(_ctrl) {
     _ctrl.actions_queue = [];
     _ctrl.talent_actions_queue = [];
     _ctrl.current_text = "";
+    _ctrl.current_stats = "";
     _ctrl.etat_combat = "FIN";
     combat_debug_log("Fin immédiate : " + _ctrl.combat_resultat, COMBAT_DBG_CAT_INFO);
     return true;

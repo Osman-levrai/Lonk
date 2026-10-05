@@ -7,24 +7,31 @@ if (keyboard_check_pressed(vk_f9)) {
 }
 
 combat_debug_handle_input();
+jeu_souris_tick();
 data_reload_handle_input();
 scenario_handle_input();
 scenario_poll_launch();
 combat_ordre_egalite_step(id);
 combat_ordre_hud_step();
+combat_analyse_step(id);
 combat_cam_update(id);
 
 // --- Combat terminé : Continuer valide le résultat, Hub (ou F9) abandonne ---
 if (etat_combat == "FIN") {
     var _fin_geom = combat_fin_geom(true, false);
-    if (debug_menu_button_hit(_fin_geom.hub.x1, _fin_geom.hub.y1, _fin_geom.hub.x2, _fin_geom.hub.y2, true)) {
+    if (jeu_souris_prete() && debug_menu_button_hit(_fin_geom.hub.x1, _fin_geom.hub.y1, _fin_geom.hub.x2, _fin_geom.hub.y2, true)) {
         combat_quitter_vers_hub();
         exit;
     }
     var _fin_go = InputPressed(INPUT_VERB.ACCEPT)
-        || debug_menu_button_hit(_fin_geom.continuer.x1, _fin_geom.continuer.y1, _fin_geom.continuer.x2, _fin_geom.continuer.y2, true);
+        || (jeu_souris_prete() && debug_menu_button_hit(_fin_geom.continuer.x1, _fin_geom.continuer.y1, _fin_geom.continuer.x2, _fin_geom.continuer.y2, true));
     if (_fin_go) {
         global.combat_dernier_resultat = combat_resultat;
+
+        if (aventure_combat_sur_place()) {
+            aventure_reprendre_apres_combat();
+            exit;
+        }
 
         // Marque le dresseur overworld comme vaincu (mémoire persistante)
         if (combat_resultat == "victoire"
@@ -80,6 +87,7 @@ if (!_debug_freeze) switch (etat_combat) {
         if (array_length(talent_actions_queue) > 0) {
             current_action = array_shift(talent_actions_queue);
             current_text = current_action.text;
+            current_stats = "";
             combat_debug_log_talent_fx(current_action.text);
 
             var _target = current_action.target;
@@ -108,6 +116,7 @@ if (!_debug_freeze) switch (etat_combat) {
 
             current_action = noone;
             current_text = "";
+            current_stats = "";
 
             if (combat_fin_couper(id)) break;
 
@@ -143,6 +152,7 @@ if (!_debug_freeze) switch (etat_combat) {
             var _skip_raison = variable_struct_exists(current_action, "combat_skip_raison")
                 ? current_action.combat_skip_raison : "Roi des dieux";
             current_text = _skip_nom + " — tour annulé ! (" + _skip_raison + ")";
+            current_stats = "";
             etat_combat = "ANIM_TALENT";
             timer_resolution = 50 / global.animation_speed;
             break;
@@ -163,7 +173,9 @@ if (!_debug_freeze) switch (etat_combat) {
         var _nom = obj_combat.langue_get(current_action.acteur.name);
         if (current_action.type_action == "capacite") {
             combat_vfx_start_action(id, current_action.acteur, current_action.data.move, current_action.data.cibles, "capacite");
-            current_text = _nom + " utilise [" + obj_combat.langue_get(current_action.data.move.nom) + "] !";
+            current_text = _nom + " utilise [" + combat_move_nom(current_action.data.move) + "] !";
+            current_stats = combat_action_stats_texte(current_action.acteur, current_action.data.move, current_action.data.cibles);
+            combat_savoir_noter_coup(current_action.acteur, current_action.data.move, current_action.data.cibles);
             etat_combat = "ANIM_START";
             timer_resolution = 45 / global.animation_speed;
         } else if (current_action.type_action == "deplacement") {
@@ -172,6 +184,8 @@ if (!_debug_freeze) switch (etat_combat) {
             id.dash_sub_phase = 0;
             id.dash_sub_timer = combat_acteur_dash_phase_start_frames(current_action.acteur);
             current_text = _nom + " se déplace...";
+            current_stats = "Vitesse " + combat_analyse_nombre(combat_stat_finale(current_action.acteur, "vitesse"));
+            combat_savoir_noter_acteur(current_action.acteur, noone, true);
             etat_combat = "ANIM_MOVE_SIMPLE";
             timer_resolution = combat_frames_to_timer(
                 combat_acteur_dash_move_frames(current_action.acteur)
@@ -194,11 +208,13 @@ if (!_debug_freeze) switch (etat_combat) {
             }
             
             current_text = _nom + " se retire ! " + _in_name + " entre !";
+            current_stats = "";
             etat_combat = "ANIM_MOVE_SIMPLE"; 
             timer_resolution = 60 / global.animation_speed; // Un peu plus long pour laisser lire
             target_x_offset = 0; target_y_offset = 0;
         } else if (current_action.type_action == "capture") {
             current_text = _nom + " tente une capture !";
+            current_stats = "";
             etat_combat = "ANIM_MOVE_SIMPLE"; // pas de déplacement, juste la bannière + pause
             timer_resolution = 60 / global.animation_speed;
             target_x_offset = 0; target_y_offset = 0;

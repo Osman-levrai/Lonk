@@ -9,21 +9,27 @@ if (etat_combat == "FIN") {
 if (etat_combat != "PLANNING" && current_text != "") {
     var gw = display_get_gui_width();
     var gh = display_get_gui_height();
-    
-    // Bandeau noir semi-transparent
+    var _stats = variable_instance_exists(id, "current_stats") ? current_stats : "";
+    var _y1 = (_stats != "") ? gh * 0.36 : gh * 0.4;
+    var _y2 = (_stats != "") ? gh * 0.56 : gh * 0.5;
+
     draw_set_alpha(0.7);
     draw_set_color(c_black);
-    draw_rectangle(0, gh * 0.4, gw, gh * 0.5, false);
+    draw_rectangle(0, _y1, gw, _y2, false);
     draw_set_alpha(1.0);
-    
-    // Texte de l'action
+
     draw_set_font(fnt_base);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
     draw_set_color(c_white);
-    draw_text(gw / 2, gh * 0.45, current_text);
+    draw_text(gw / 2, (_stats != "") ? gh * 0.41 : gh * 0.45, current_text);
+    if (_stats != "") {
+        draw_set_color(make_color_rgb(255, 220, 140));
+        draw_text_ext(gw / 2, gh * 0.48, _stats, 18, gw * 0.86);
+    }
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+    draw_set_color(c_white);
 }
 
 var _all_fx = get_tous_acteurs();

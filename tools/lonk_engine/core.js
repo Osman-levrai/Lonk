@@ -12,7 +12,7 @@ const Core = {
     "creatures.json", "moves.json", "dresseurs.json", "talents.json", "status.json",
     "terrain.json", "types.json",
     "combats.json", "dialogues.json", "cinematiques.json", "acteurs.json", "zones.json",
-    "regles.json", "effects_registry.json", "scenarios.json",
+    "regles.json", "effects_registry.json", "scenarios.json", "aventure.json",
   ],
 
   NAV: [
@@ -20,6 +20,7 @@ const Core = {
     { grp: "Combat", items: [
       { id: "creatures.json", label: "Créatures", icon: "🐾" },
       { id: "moves.json", label: "Attaques", icon: "⚡" },
+      { id: "formule", label: "Formule", icon: "∑" },
       { id: "dresseurs.json", label: "Dresseurs", icon: "🎭" },
       { id: "talents.json", label: "Talents", icon: "✨" },
       { id: "status.json", label: "Statuts", icon: "🩹" },
@@ -38,6 +39,9 @@ const Core = {
       { id: "validator", label: "Validateur", icon: "✅" },
       { id: "regles.json", label: "Règles", icon: "📐" },
       { id: "effects_registry.json", label: "Registre d'effets", icon: "📚" },
+    ]},
+    { grp: "Aventure", items: [
+      { id: "registre", label: "Registre", icon: "📒" },
     ]},
   ],
 
@@ -177,6 +181,14 @@ Core.refreshAfterHistory = function(file) {
     const rn = RoomEditor.roomName;
     const z = Core.files["zones.json"].data[rn];
     if (z) RoomEditor.loadRoom(rn, z, true);
+    return;
+  }
+  if (UI.currentView === "formule" && (file === "moves.json" || file === "regles.json")) {
+    FormuleStudio.render();
+    return;
+  }
+  if (UI.currentView === "registre" && (file === "aventure.json" || file === "creatures.json")) {
+    RegistreStudio.render();
     return;
   }
   if (file === Core.dataFile && UI.currentView !== "rooms") {
@@ -546,6 +558,14 @@ Core.newEntry = function() {
 
 const UI = {
   currentView: "rooms",
+  paletteIndex: 0,
+  _paletteItems: [],
+
+  CATALOG: [
+    "creatures.json", "moves.json", "dresseurs.json", "talents.json", "status.json",
+    "terrain.json", "combats.json", "dialogues.json", "cinematiques.json", "acteurs.json",
+    "zones.json", "scenarios.json",
+  ],
 
   setStatus(t, ok) {
     const s = document.getElementById("statut");
@@ -574,6 +594,7 @@ const UI = {
   },
 
   hideWelcome() {
+    document.body.classList.add("project-open");
     document.getElementById("welcome").classList.add("hidden");
     document.getElementById("shell").classList.remove("hidden");
   },
@@ -589,13 +610,51 @@ const UI = {
     /* ne pas désactiver les boutons — évite blocage si le sélecteur plante */
   },
 
+  findNav(id) {
+    for (const g of Core.NAV) {
+      for (const it of g.items) {
+        if (it.id === id) return { grp: g.grp, ...it };
+      }
+    }
+    return null;
+  },
+
+  entryLabel(ent, key) {
+    if (!ent || typeof ent !== "object") return key;
+    if (typeof ent.nom === "string" && ent.nom) return ent.nom;
+    if (ent.nom && typeof ent.nom === "object") return ent.nom.fr || ent.nom.eng || key;
+    return key;
+  },
+
+  navCount(id) {
+    if (!this.CATALOG.includes(id)) return "";
+    const data = Core.files[id]?.data;
+    if (!data || typeof data !== "object") return "";
+    const n = Object.keys(data).length;
+    return n ? String(n) : "";
+  },
+
+  setPlace(id, extra) {
+    this.currentView = id;
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("on", n.dataset.id === id));
+    const found = this.findNav(id);
+    const crumb = document.getElementById("crumb");
+    if (!crumb) return;
+    const bits = [];
+    if (found) bits.push(found.grp, found.label);
+    else bits.push(id);
+    if (extra) bits.push(extra);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    crumb.innerHTML = bits.map((b, i) => (i === bits.length - 1 ? `<b>${esc(b)}</b>` : esc(b))).join("  /  ");
+  },
+
   openDataEntry(file, key) {
     if (!file || !key || !Core.files[file]?.data?.[key]) return;
-    document.querySelectorAll(".nav-item").forEach(n => {
-      n.classList.toggle("on", n.dataset.id === file);
-    });
-    this.currentView = file;
+    const label = this.entryLabel(Core.files[file].data[key], key);
+    this.setPlace(file, label);
     document.getElementById("view-rooms").classList.add("hidden");
+    document.getElementById("view-formule")?.classList.add("hidden");
+    document.getElementById("view-registre")?.classList.add("hidden");
     document.getElementById("view-data").classList.remove("hidden");
     Core.dataFile = file;
     Core.dataEntry = key;
@@ -606,29 +665,156 @@ const UI = {
 
   renderNav() {
     const nav = document.getElementById("nav");
+    const q = (document.getElementById("nav-q")?.value || "").trim().toLowerCase();
     nav.innerHTML = "";
+    let n = 0;
     for (const g of Core.NAV) {
+      const items = g.items.filter(it => {
+        if (!q) return true;
+        return (it.label + " " + it.id + " " + g.grp).toLowerCase().includes(q);
+      });
+      if (!items.length) continue;
       nav.appendChild(Object.assign(document.createElement("div"), { className: "nav-grp", textContent: g.grp }));
-      for (const it of g.items) {
-        const d = document.createElement("div");
-        d.className = "nav-item";
+      for (const it of items) {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = "nav-item" + (it.id === this.currentView ? " on" : "");
         d.dataset.id = it.id;
-        d.textContent = (it.icon ? it.icon + " " : "") + it.label;
-        d.onclick = () => {
-          document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("on"));
-          d.classList.add("on");
-          UI.showView(it.id);
-        };
+        const count = this.navCount(it.id);
+        const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+        d.innerHTML = `<span class="nav-label">${esc((it.icon ? it.icon + " " : "") + it.label)}</span>${count ? `<span class="nav-count">${count}</span>` : ""}`;
+        d.onclick = () => UI.showView(it.id);
         nav.appendChild(d);
+        n++;
       }
     }
-    nav.querySelector(".nav-item")?.classList.add("on");
+    if (!n) {
+      const empty = document.createElement("p");
+      empty.className = "nav-empty";
+      empty.textContent = "Aucune page";
+      nav.appendChild(empty);
+    }
+  },
+
+  collectPalette(q) {
+    const out = [];
+    const query = q.trim().toLowerCase();
+    for (const g of Core.NAV) {
+      for (const it of g.items) {
+        const hay = (g.grp + " " + it.label + " " + it.id).toLowerCase();
+        if (query && !hay.includes(query)) continue;
+        out.push({ kind: "view", id: it.id, label: (it.icon ? it.icon + " " : "") + it.label, hint: g.grp });
+      }
+    }
+    if (!query) return out;
+    for (const file of this.CATALOG) {
+      const data = Core.files[file]?.data;
+      if (!data || typeof data !== "object") continue;
+      for (const key of Object.keys(data)) {
+        const ent = data[key];
+        if (!ent || typeof ent !== "object") continue;
+        const nom = this.entryLabel(ent, key);
+        const hay = (file + " " + key + " " + nom).toLowerCase();
+        if (!hay.includes(query)) continue;
+        out.push({
+          kind: "entry", file, id: key, label: nom,
+          hint: file.replace(".json", "") + (nom !== key ? " · " + key : ""),
+        });
+        if (out.length >= 60) return out;
+      }
+    }
+    return out;
+  },
+
+  renderPalette() {
+    const q = document.getElementById("palette-q");
+    const list = document.getElementById("palette-list");
+    this._paletteItems = this.collectPalette(q?.value || "");
+    if (this.paletteIndex >= this._paletteItems.length) this.paletteIndex = 0;
+    list.innerHTML = "";
+    if (!this._paletteItems.length) {
+      list.innerHTML = `<p class="nav-empty">Rien pour cette recherche</p>`;
+      return;
+    }
+    this._paletteItems.forEach((it, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pal-item" + (i === this.paletteIndex ? " on" : "");
+      b.setAttribute("role", "option");
+      const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      b.innerHTML = `<b>${esc(it.label)}</b><span>${esc(it.hint)}</span>`;
+      b.onmouseenter = () => { this.paletteIndex = i; this.paintPalette(); };
+      b.onclick = () => this.activatePalette(it);
+      list.appendChild(b);
+    });
+    list.querySelector(".pal-item.on")?.scrollIntoView({ block: "nearest" });
+  },
+
+  paintPalette() {
+    document.querySelectorAll("#palette-list .pal-item").forEach((el, i) => {
+      el.classList.toggle("on", i === this.paletteIndex);
+    });
+    document.querySelector("#palette-list .pal-item.on")?.scrollIntoView({ block: "nearest" });
+  },
+
+  openPalette() {
+    document.getElementById("help-modal")?.classList.add("hidden");
+    const el = document.getElementById("palette");
+    if (!el || document.getElementById("shell")?.classList.contains("hidden")) {
+      this.toast("Ouvre d'abord un projet.", "info");
+      return;
+    }
+    el.classList.remove("hidden");
+    const q = document.getElementById("palette-q");
+    q.value = "";
+    this.paletteIndex = 0;
+    this.renderPalette();
+    q.focus();
+  },
+
+  closePalette() {
+    document.getElementById("palette")?.classList.add("hidden");
+  },
+
+  paletteOpen() {
+    const el = document.getElementById("palette");
+    return !!el && !el.classList.contains("hidden");
+  },
+
+  activatePalette(item) {
+    if (!item) return;
+    this.closePalette();
+    if (item.kind === "entry") this.openDataEntry(item.file, item.id);
+    else this.showView(item.id);
+  },
+
+  toggleHelp() {
+    const el = document.getElementById("help-modal");
+    if (!el) return;
+    this.closePalette();
+    el.classList.toggle("hidden");
   },
 
   showView(id) {
-    this.currentView = id;
+    this.setPlace(id);
+    const formule = id === "formule";
+    const registre = id === "registre";
     document.getElementById("view-rooms").classList.toggle("hidden", id !== "rooms");
-    document.getElementById("view-data").classList.toggle("hidden", id === "rooms");
+    document.getElementById("view-formule")?.classList.toggle("hidden", !formule);
+    document.getElementById("view-registre")?.classList.toggle("hidden", !registre);
+    document.getElementById("view-data").classList.toggle("hidden", id === "rooms" || formule || registre);
+
+    if (formule) {
+      FormuleStudio.render();
+      this.updateHistoryUI();
+      return;
+    }
+
+    if (registre) {
+      RegistreStudio.render();
+      this.updateHistoryUI();
+      return;
+    }
 
     if (id === "rooms") {
       Inspector.mount(document.getElementById("inspector-panel"));
@@ -655,7 +841,10 @@ const UI = {
     }
 
     Core.dataFile = id;
-    Core.dataEntry = Object.keys(Core.files[id]?.data || {})[0];
+    const keys = Object.keys(Core.files[id]?.data || {});
+    Core.dataEntry = keys[0];
+    const ent = Core.files[id]?.data?.[Core.dataEntry];
+    if (ent) this.setPlace(id, this.entryLabel(ent, Core.dataEntry));
     UI.renderEntryList();
     Core.renderDataForm();
     this.updateHistoryUI();
@@ -664,31 +853,64 @@ const UI = {
   renderEntryList() {
     const list = document.getElementById("entry-list");
     const data = Core.files[Core.dataFile]?.data || {};
-    list.innerHTML = `<input placeholder="Filtrer…" id="entry-q"><button type="button" class="sec block" id="entry-new">+ Nouvelle entrée</button>`;
+    const prev = document.getElementById("entry-q");
+    const keep = document.activeElement === prev;
+    const qv = prev?.value || "";
+    const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    list.innerHTML = `<div class="entry-tools"><input placeholder="Filtrer la liste" id="entry-q" autocomplete="off" spellcheck="false"><span class="nav-count" id="entry-count"></span></div><button type="button" class="sec block" id="entry-new">+ Nouvelle entrée</button>`;
     document.getElementById("entry-new").onclick = () => Core.newEntry();
     const q = document.getElementById("entry-q");
+    q.value = qv;
     const render = () => {
-      list.querySelectorAll(".entry").forEach(e => e.remove());
-      Object.keys(data)
-        .filter(k => {
-          const qv = (q.value || "").toLowerCase();
-          if (!qv) return true;
-          const label = data[k].nom?.fr || data[k].nom?.eng || k;
-          return k.toLowerCase().includes(qv) || String(label).toLowerCase().includes(qv);
-        })
-        .sort()
-        .forEach(k => {
-          const d = document.createElement("div");
-          d.className = "entry" + (k === Core.dataEntry ? " on" : "");
-          const label = data[k].nom?.fr || data[k].nom?.eng || k;
-          const sub = (label !== k) ? k : "";
-          d.innerHTML = `<b>${label}</b>${sub ? `<br><small style="color:var(--mut);font-size:11px">${sub}</small>` : ""}`;
-          d.onclick = () => { Core.dataEntry = k; UI.renderEntryList(); Core.renderDataForm(); };
-          list.appendChild(d);
-        });
+      list.querySelectorAll(".entry, .nav-empty").forEach(e => e.remove());
+      const keys = Object.keys(data).filter(k => {
+        const query = (q.value || "").toLowerCase();
+        if (!query) return true;
+        const label = UI.entryLabel(data[k], k);
+        return k.toLowerCase().includes(query) || String(label).toLowerCase().includes(query);
+      }).sort();
+      const count = document.getElementById("entry-count");
+      if (count) count.textContent = keys.length + "/" + Object.keys(data).length;
+      if (!keys.length) {
+        const empty = document.createElement("p");
+        empty.className = "nav-empty";
+        empty.textContent = "Aucune entrée";
+        list.appendChild(empty);
+        return;
+      }
+      for (const k of keys) {
+        const d = document.createElement("div");
+        d.className = "entry" + (k === Core.dataEntry ? " on" : "");
+        const label = UI.entryLabel(data[k], k);
+        const sub = (label !== k) ? k : "";
+        d.innerHTML = `<b>${esc(label)}</b>${sub ? `<br><small style="color:var(--mut);font-size:11px">${esc(sub)}</small>` : ""}`;
+        d.onclick = () => {
+          Core.dataEntry = k;
+          UI.setPlace(Core.dataFile, label);
+          UI.renderEntryList();
+          Core.renderDataForm();
+        };
+        list.appendChild(d);
+      }
+      if (keep) list.querySelector(".entry.on")?.scrollIntoView({ block: "nearest" });
     };
     q.oninput = render;
+    q.onkeydown = (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const all = [...list.querySelectorAll(".entry")];
+      if (!all.length) return;
+      e.preventDefault();
+      let i = all.findIndex(el => el.classList.contains("on"));
+      if (i < 0) i = 0;
+      else i = e.key === "ArrowDown" ? Math.min(all.length - 1, i + 1) : Math.max(0, i - 1);
+      all[i].click();
+    };
     render();
+    if (keep) {
+      q.focus();
+      const len = q.value.length;
+      try { q.setSelectionRange(len, len); } catch { /* type=search */ }
+    }
   },
 
   renderRoomList() {
@@ -884,12 +1106,51 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("btn-save").onclick = () => Core.saveAll();
   document.getElementById("btn-undo").onclick = () => History.undo(History.activeFile());
   document.getElementById("btn-redo").onclick = () => History.redo(History.activeFile());
+  document.getElementById("btn-palette").onclick = () => UI.openPalette();
+  document.getElementById("btn-help").onclick = () => UI.toggleHelp();
+  document.getElementById("help-close").onclick = () => document.getElementById("help-modal").classList.add("hidden");
+  document.querySelectorAll(".overlay-backdrop").forEach(el => {
+    el.onclick = () => el.parentElement?.classList.add("hidden");
+  });
+  const paletteQ = document.getElementById("palette-q");
+  paletteQ?.addEventListener("input", () => { UI.paletteIndex = 0; UI.renderPalette(); });
+  paletteQ?.addEventListener("keydown", e => {
+    const items = UI._paletteItems || [];
+    if (e.key === "ArrowDown") { e.preventDefault(); UI.paletteIndex = Math.min(items.length - 1, UI.paletteIndex + 1); UI.paintPalette(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); UI.paletteIndex = Math.max(0, UI.paletteIndex - 1); UI.paintPalette(); }
+    else if (e.key === "Enter") { e.preventDefault(); UI.activatePalette(items[UI.paletteIndex]); }
+    else if (e.key === "Escape") { e.preventDefault(); UI.closePalette(); }
+  });
+  const navQ = document.getElementById("nav-q");
+  navQ?.addEventListener("input", () => UI.renderNav());
+  navQ?.addEventListener("keydown", e => {
+    if (e.key === "Escape") { navQ.value = ""; UI.renderNav(); }
+    if (e.key === "Enter") document.querySelector("#nav .nav-item")?.click();
+  });
 
   document.addEventListener("keydown", e => {
-    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
-    if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.shiftKey) { e.preventDefault(); History.undo(History.activeFile()); }
-    if ((e.ctrlKey || e.metaKey) && (e.key === "Z" || (e.key === "z" && e.shiftKey))) { e.preventDefault(); History.redo(History.activeFile()); }
-    if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); Core.saveAll(); }
+    const mod = e.ctrlKey || e.metaKey;
+    const typing = e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT";
+    if (mod && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (UI.paletteOpen()) UI.closePalette();
+      else UI.openPalette();
+      return;
+    }
+    if (e.key === "Escape") {
+      if (UI.paletteOpen()) { e.preventDefault(); UI.closePalette(); return; }
+      const help = document.getElementById("help-modal");
+      if (help && !help.classList.contains("hidden")) { help.classList.add("hidden"); e.preventDefault(); return; }
+    }
+    if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); Core.saveAll(); return; }
+    if (typing) return;
+    if (mod && e.key === "z" && !e.shiftKey) { e.preventDefault(); History.undo(History.activeFile()); }
+    if (mod && (e.key === "Z" || (e.key === "z" && e.shiftKey))) { e.preventDefault(); History.redo(History.activeFile()); }
+    if (mod && e.key.toLowerCase() === "b") {
+      e.preventDefault();
+      document.getElementById("side")?.classList.toggle("collapsed");
+    }
+    if (e.key === "?") { e.preventDefault(); UI.toggleHelp(); }
   });
 
   Inspector.mount(document.getElementById("inspector-panel"));

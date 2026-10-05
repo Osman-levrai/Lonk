@@ -30,10 +30,12 @@
     <span id="dirty-pill" class="pill hidden">● Non sauvegardé</span>
   </div>
 
+  <div id="crumb" class="crumb">Lonk Engine</div>
+
   <div class="header-right">
+    <button type="button" class="ghost" id="btn-palette" title="Aller à une page ou une entrée (Ctrl+K)">Aller à…</button>
     <button type="button" class="ghost" id="btn-open">Ouvrir projet…</button>
     <label class="ghost file-picker-label mini" for="proj-folder-fallback" title="Sélecteur de dossier classique">Classique</label>
-    <span id="statut">Sélectionne le dossier racine GameMaker</span>
   </div>
 </header>
 
@@ -41,7 +43,7 @@
   <div class="welcome-hero">
     <div class="welcome-glow"></div>
     <h2>L'éditeur de contenu<br>pour <em>Lonk</em></h2>
-    <p>Liberté GameMaker, accessibilité totale. Rooms, créatures, dialogues profonds, combats — tout modifiable visuellement avec aperçu live.</p>
+    <p>Rooms, créatures, dialogues, combats et formules. Une fois le projet ouvert : <kbd>Ctrl</kbd><kbd>K</kbd> pour sauter n'importe où, <kbd>Ctrl</kbd><kbd>S</kbd> pour écrire les JSON.</p>
     <button type="button" class="primary lg" id="btn-open2">Ouvrir le projet GameMaker</button>
     <label class="ghost lg file-picker-label" id="btn-open-fallback" for="proj-folder-fallback" style="margin-top:10px">Ouvrir dossier (méthode classique)</label>
     <p class="hint-sm" style="margin-top:12px;max-width:520px;margin-left:auto;margin-right:auto">Si rien ne s'ouvre : utilise <b>Chrome ou Edge</b> (pas l'aperçu intégré de l'IDE). Lance <code>./start_engine.sh</code> puis va sur <code>localhost:8765</code>. Sélectionne la racine <b>Lonk</b> (avec <code>test.yyp</code>).</p>
@@ -57,14 +59,20 @@
     <div class="feature-grid">
       <article><b>🗺 Room Studio</b><span>Instances, drag, snap grille, undo, zoom</span></article>
       <article><b>💬 Dialogue Studio</b><span>Casting, tags, overrides, aperçu scène</span></article>
-      <article><b>⚔ Données combat</b><span>Créatures, moves, talents, équipes</span></article>
+      <article><b>∑ Formule</b><span>Le calcul, avec les stats du lanceur et du receveur</span></article>
+      <article><b>📒 Registre</b><span>Pokédex de départ du test aventure</span></article>
       <article><b>💾 Écriture directe</b><span>JSON → datafiles/data, relance le jeu</span></article>
     </div>
   </div>
 </div>
 
 <div id="shell" class="hidden">
-  <nav id="nav"></nav>
+  <aside id="side">
+    <label class="side-search">
+      <input id="nav-q" type="search" placeholder="Filtrer les pages" autocomplete="off" spellcheck="false">
+    </label>
+    <nav id="nav"></nav>
+  </aside>
 
   <div id="main">
     <!-- ROOM EDITOR -->
@@ -128,6 +136,52 @@
       <div id="entry-list"></div>
       <div id="form-panel"></div>
     </div>
+
+    <div id="view-formule" class="formule-layout hidden"></div>
+    <div id="view-registre" class="registre-layout hidden"></div>
+  </div>
+</div>
+
+<footer id="statusbar">
+  <span id="statut">Sélectionne le dossier racine GameMaker</span>
+  <span class="status-keys">
+    <kbd>Ctrl</kbd><kbd>K</kbd> aller à
+    <kbd>Ctrl</kbd><kbd>S</kbd> sauver
+    <kbd>Ctrl</kbd><kbd>Z</kbd> annuler
+    <kbd>Ctrl</kbd><kbd>B</kbd> volet
+    <kbd>?</kbd> aide
+  </span>
+  <button type="button" class="ghost mini" id="btn-help">Raccourcis</button>
+</footer>
+
+<div id="palette" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="palette-title">
+  <div class="overlay-backdrop" data-close="palette"></div>
+  <div class="overlay-panel">
+    <p id="palette-title" class="overlay-kicker">Aller à</p>
+    <input id="palette-q" type="search" placeholder="Page, créature, attaque, dialogue…" autocomplete="off" spellcheck="false">
+    <div id="palette-list" role="listbox"></div>
+    <p class="overlay-foot"><kbd>↑</kbd><kbd>↓</kbd> choisir · <kbd>Entrée</kbd> ouvrir · <kbd>Échap</kbd> fermer</p>
+  </div>
+</div>
+
+<div id="help-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="overlay-backdrop" data-close="help"></div>
+  <div class="overlay-panel help-panel">
+    <div class="overlay-head">
+      <h2 id="help-title">Raccourcis</h2>
+      <button type="button" class="ghost mini" id="help-close">Fermer</button>
+    </div>
+    <dl class="help-list">
+      <div><dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>Aller à une page ou une entrée, même depuis un champ</dd></div>
+      <div><dt><kbd>Ctrl</kbd><kbd>S</kbd></dt><dd>Écrire tout de suite les JSON modifiés</dd></div>
+      <div><dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>Annuler dans le fichier en cours</dd></div>
+      <div><dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></dt><dd>Rétablir</dd></div>
+      <div><dt><kbd>Ctrl</kbd><kbd>B</kbd></dt><dd>Masquer ou montrer le volet des pages</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Cette liste</dd></div>
+      <div><dt><kbd>Ctrl</kbd><kbd>D</kbd></dt><dd>Room Studio : dupliquer l'instance sélectionnée</dd></div>
+      <div><dt><kbd>Suppr</kbd></dt><dd>Room Studio : supprimer l'instance. Flèches : la déplacer</dd></div>
+    </dl>
+    <p class="hint-sm">Dans une liste (créatures, attaques…), le filtre reste en haut. <kbd>↓</kbd> et <kbd>↑</kbd> depuis ce champ changent d'entrée. Au bout d'une page, <kbd>Entrée</kbd> dans le filtre du volet ouvre le seul résultat.</p>
   </div>
 </div>
 
@@ -153,6 +207,8 @@
 <script src="dialogue-editor.js"></script>
 <script src="effect-builder.js"></script>
 <script src="validator.js"></script>
+<script src="formule-studio.js"></script>
+<script src="registre-studio.js"></script>
 <script src="inspector.js"></script>
 <script src="room-editor.js"></script>
 <script src="core.js"></script>

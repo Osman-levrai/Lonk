@@ -113,7 +113,7 @@ function combat_draw_acteur_terrain(_info, _surlignage, _gw, _gh, _ctrl) {
         draw_triangle(pos.x - 8, _fleche_y - 16, pos.x + 8, _fleche_y - 16, pos.x, _fleche_y, true);
     }
 
-    if (spr_ok) {
+    if (spr_ok && !aventure_combat_sur_place()) {
         var _flip = sign(acteur.image_xscale == 0 ? 1 : acteur.image_xscale);
         var _xs = _flip * abs(acteur.image_xscale) * _spr_scale;
         var _ys = abs(acteur.image_yscale) * _spr_scale;

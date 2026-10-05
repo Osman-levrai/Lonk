@@ -85,6 +85,7 @@ ordre_egalite_decider_camp = "";
 etat_combat = "PLANNING"; // "PLANNING", "ORDRE_EGALITE", "RESOLVING", ...
 current_action = noone;
 current_text = "";
+current_stats = "";
 timer_resolution = 0;
 anim_attack_frame = 0;
 anim_hit_applied  = false;
@@ -159,3 +160,4 @@ combat_pa_init();
 combat_menu_run_self_tests();
 
 combat_demarrer_planification(combat);
+if (aventure_combat_sur_place()) depth = -20000;

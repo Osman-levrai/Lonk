@@ -57,6 +57,8 @@ const History = {
 
   activeFile() {
     if (UI.currentView === "rooms") return "zones.json";
+    if (UI.currentView === "formule" && FormuleStudio.lastFile) return FormuleStudio.lastFile;
+    if (UI.currentView === "registre") return "aventure.json";
     return Core.dataFile;
   },
 };

@@ -1,3 +1,5 @@
+// Résolution des actions. Formule des dégâts : docs/16-formule.md
+// Dernier coup reçu (panneau d'analyse) : docs/17-analyse.md
 /// @function get_type_multiplier(_att, _def)
 function get_type_multiplier(_att, _def) {
     if (_att == TYPE.NOTHING || _def == TYPE.NOTHING) return 1.0;
@@ -153,6 +155,270 @@ function get_final_stat_detail(_acteur, _stat_base_name) {
 /// @function get_final_stat(_acteur, _stat_base_name)
 function get_final_stat(_acteur, _stat_base_name) {
     return get_final_stat_detail(_acteur, _stat_base_name).final;
+}
+
+/// @description Stats de créature que la formule peut brancher. Voir docs/16-formule.md.
+function formule_stat_connue(_id) {
+    return _id == "hp" || _id == "attaque" || _id == "defense"
+        || _id == "attaque_spe" || _id == "defense_spe" || _id == "vitesse";
+}
+
+/// @description Bonus de case qui correspond à la stat choisie. PV et vitesse n'ont pas de zone.
+function formule_zone_pour(_boosts, _stat) {
+    if (!is_struct(_boosts)) return 1;
+    if (_stat == "attaque") return _boosts.atk;
+    if (_stat == "defense") return _boosts.def;
+    if (_stat == "attaque_spe") return _boosts.atk_spe;
+    if (_stat == "defense_spe") return _boosts.def_spe;
+    return 1;
+}
+
+/// @description Expression par défaut. Même texte que regles.json → formule.expr. Voir docs/16-formule.md.
+function formule_expr_defaut(_categorie) {
+    if (_categorie == TYPE_MOOV.PHYSIQUE) {
+        return "(lanceur.attaque * puissance * lanceur.zone.attaque * affinite) / (diviseur * receveur.defense * receveur.zone.defense)";
+    }
+    return "(lanceur.attaque_spe * puissance * lanceur.zone.attaque_spe * affinite) / (diviseur * receveur.defense_spe * receveur.zone.defense_spe)";
+}
+
+function formule_expr_pour(_categorie) {
+    var _phys = (_categorie == TYPE_MOOV.PHYSIQUE);
+    var _cle = _phys ? "PHYSIQUE" : "SPECIAL";
+    var _def = formule_expr_defaut(_categorie);
+    var _e = regle_get("formule.expr." + _cle, _def);
+    if (!is_string(_e)) return _def;
+    var _compact = string_replace_all(string_replace_all(_e, " ", ""), "\t", "");
+    _compact = string_replace_all(string_replace_all(_compact, "\n", ""), "\r", "");
+    if (string_length(_compact) == 0) return _def;
+    return _e;
+}
+
+/// @description Noms connus, les plus longs d'abord (attaque_spe avant attaque).
+function formule_noms() {
+    return [
+        "lanceur.zone.attaque_spe", "lanceur.zone.defense_spe",
+        "receveur.zone.attaque_spe", "receveur.zone.defense_spe",
+        "lanceur.zone.attaque", "lanceur.zone.defense",
+        "receveur.zone.attaque", "receveur.zone.defense",
+        "lanceur.attaque_spe", "lanceur.defense_spe", "lanceur.vitesse", "lanceur.attaque", "lanceur.defense", "lanceur.hp",
+        "receveur.attaque_spe", "receveur.defense_spe", "receveur.vitesse", "receveur.attaque", "receveur.defense", "receveur.hp",
+        "puissance", "affinite", "diviseur"
+    ];
+}
+
+function formule_contexte_degats(_lanceur, _receveur, _puissance, _affinite, _div) {
+    var _ctx = {};
+    var _stats = ["hp", "attaque", "defense", "attaque_spe", "defense_spe", "vitesse"];
+    var _zones = ["attaque", "defense", "attaque_spe", "defense_spe"];
+    var _cl = -1;
+    var _cr = -1;
+    if (variable_instance_exists(_lanceur, "case_")) _cl = _lanceur.case_;
+    if (variable_instance_exists(_receveur, "case_")) _cr = _receveur.case_;
+    var _bz_l = get_zone_boost(_lanceur, _cl);
+    var _bz_r = get_zone_boost(_receveur, _cr);
+    for (var i = 0; i < array_length(_stats); i++) {
+        var _s = _stats[i];
+        _ctx[$ "lanceur." + _s] = get_final_stat(_lanceur, _s);
+        _ctx[$ "receveur." + _s] = get_final_stat(_receveur, _s);
+    }
+    for (var z = 0; z < array_length(_zones); z++) {
+        var _z = _zones[z];
+        _ctx[$ "lanceur.zone." + _z] = formule_zone_pour(_bz_l, _z);
+        _ctx[$ "receveur.zone." + _z] = formule_zone_pour(_bz_r, _z);
+    }
+    _ctx[$ "puissance"] = _puissance;
+    _ctx[$ "affinite"] = _affinite;
+    _ctx[$ "diviseur"] = _div;
+    return _ctx;
+}
+
+function formule_char(_st) {
+    if (_st.i < 1 || _st.i > _st.n) return "";
+    return string_char_at(_st.src, _st.i);
+}
+
+function formule_skip(_st) {
+    while (_st.i <= _st.n) {
+        var _c = string_char_at(_st.src, _st.i);
+        if (_c != " " && _c != "\t" && _c != "\n" && _c != "\r") break;
+        _st.i += 1;
+    }
+}
+
+function formule_est_chiffre(_c) {
+    return _c >= "0" && _c <= "9";
+}
+
+function formule_est_lettre(_c) {
+    if (_c >= "a" && _c <= "z") return true;
+    if (_c >= "A" && _c <= "Z") return true;
+    return _c == "_";
+}
+
+function formule_est_nom(_c) {
+    if (_c == "") return false;
+    return formule_est_lettre(_c) || formule_est_chiffre(_c) || _c == "_" || _c == ".";
+}
+
+function formule_lire_nombre(_st) {
+    var _s = "";
+    var _dot = false;
+    while (_st.i <= _st.n) {
+        var _c = string_char_at(_st.src, _st.i);
+        if (formule_est_chiffre(_c)) {
+            _s += _c;
+            _st.i += 1;
+        } else if (_c == "." && !_dot) {
+            _dot = true;
+            _s += _c;
+            _st.i += 1;
+        } else break;
+    }
+    if (_s == "" || _s == ".") {
+        _st.err = "nombre invalide";
+        return 0;
+    }
+    return real(_s);
+}
+
+function formule_lire_nom(_st, _ctx) {
+    var _s = "";
+    while (_st.i <= _st.n) {
+        var _c = string_char_at(_st.src, _st.i);
+        if (!formule_est_nom(_c)) break;
+        _s += _c;
+        _st.i += 1;
+    }
+    if (string_pos("..", _s) > 0 || string_char_at(_s, string_length(_s)) == ".") {
+        _st.err = "nom invalide";
+        return 0;
+    }
+    if (!is_struct(_ctx) || !variable_struct_exists(_ctx, _s)) {
+        _st.err = "inconnu : " + _s;
+        return 0;
+    }
+    return _ctx[$ _s];
+}
+
+function formule_parse_somme(_st, _ctx) {
+    var _v = formule_parse_produit(_st, _ctx);
+    if (_st.err != "") return 0;
+    while (true) {
+        formule_skip(_st);
+        var _c = formule_char(_st);
+        if (_c != "+" && _c != "-") break;
+        _st.i += 1;
+        var _d = formule_parse_produit(_st, _ctx);
+        if (_st.err != "") return 0;
+        if (_c == "+") _v += _d;
+        else _v -= _d;
+    }
+    return _v;
+}
+
+function formule_parse_produit(_st, _ctx) {
+    var _v = formule_parse_unaire(_st, _ctx);
+    if (_st.err != "") return 0;
+    while (true) {
+        formule_skip(_st);
+        var _c = formule_char(_st);
+        if (_c != "*" && _c != "/") break;
+        _st.i += 1;
+        var _d = formule_parse_unaire(_st, _ctx);
+        if (_st.err != "") return 0;
+        if (_c == "*") _v *= _d;
+        else if (_d == 0) {
+            _st.err = "division par zéro";
+            return 0;
+        } else _v /= _d;
+    }
+    return _v;
+}
+
+function formule_parse_unaire(_st, _ctx) {
+    formule_skip(_st);
+    var _c = formule_char(_st);
+    if (_c == "-") {
+        _st.i += 1;
+        return -formule_parse_unaire(_st, _ctx);
+    }
+    if (_c == "+") {
+        _st.i += 1;
+        return formule_parse_unaire(_st, _ctx);
+    }
+    return formule_parse_primaire(_st, _ctx);
+}
+
+function formule_parse_primaire(_st, _ctx) {
+    formule_skip(_st);
+    var _c = formule_char(_st);
+    if (_c == "") {
+        _st.err = "formule incomplète";
+        return 0;
+    }
+    if (_c == "(") {
+        _st.i += 1;
+        var _v = formule_parse_somme(_st, _ctx);
+        formule_skip(_st);
+        if (formule_char(_st) != ")") {
+            _st.err = "parenthèse manquante";
+            return 0;
+        }
+        _st.i += 1;
+        return _v;
+    }
+    if (formule_est_chiffre(_c) || _c == ".") return formule_lire_nombre(_st);
+    if (formule_est_lettre(_c)) return formule_lire_nom(_st, _ctx);
+    _st.err = "caractère inattendu";
+    return 0;
+}
+
+/// @description Calcule une formule. { ok, value, err }. Pas de code arbitraire : + - * / et parenthèses.
+function formule_eval(_expr, _ctx) {
+    var _src = string(_expr);
+    var _st = { src: _src, i: 1, n: string_length(_src), err: "" };
+    if (_st.n <= 0) return { ok: false, value: 0, err: "formule vide" };
+    var _v = formule_parse_somme(_st, _ctx);
+    formule_skip(_st);
+    if (_st.err != "") return { ok: false, value: 0, err: _st.err };
+    if (_st.i <= _st.n) return { ok: false, value: 0, err: "reste illisible" };
+    return { ok: true, value: _v, err: "" };
+}
+
+function formule_nom_present(_expr, _nom) {
+    var _p = 1;
+    var _n = string_length(_nom);
+    var _e = string_length(_expr);
+    while (_p <= _e) {
+        var _reste = string_copy(_expr, _p, _e);
+        var _at = string_pos(_nom, _reste);
+        if (_at <= 0) return false;
+        var _abs = _p + _at - 1;
+        var _avant = (_abs > 1) ? string_char_at(_expr, _abs - 1) : "";
+        var _apres_i = _abs + _n;
+        var _apres = (_apres_i <= _e) ? string_char_at(_expr, _apres_i) : "";
+        if (!formule_est_nom(_avant) && !formule_est_nom(_apres)) return true;
+        _p = _abs + 1;
+    }
+    return false;
+}
+
+function formule_test_vecteur() {
+    var _ctx = {};
+    _ctx[$ "lanceur.attaque"] = 50;
+    _ctx[$ "lanceur.zone.attaque"] = 1;
+    _ctx[$ "receveur.defense"] = 50;
+    _ctx[$ "receveur.zone.defense"] = 1;
+    _ctx[$ "puissance"] = 40;
+    _ctx[$ "affinite"] = 1;
+    _ctx[$ "diviseur"] = 3;
+    var _ev = formule_eval(formule_expr_defaut(TYPE_MOOV.PHYSIQUE), _ctx);
+    if (!_ev.ok) return false;
+    if (abs(_ev.value - (2000 / 150)) > 0.0001) return false;
+    var _bad = formule_eval("lanceur.foo", _ctx);
+    if (_bad.ok) return false;
+    var _z = formule_eval("1/0", _ctx);
+    return !_z.ok;
 }
 
 function get_actor_team(_acteur) {
@@ -796,7 +1062,6 @@ function apply_action_logic(_action) {
         cibles = combat_appliquer_taunt_cibles(move, cibles);
         cibles = combat_appliquer_redirection_cibles(move, cibles);
         cibles = combat_appliquer_reprise_volee(move, cibles, acteur);
-        var boosts_acteur = get_zone_boost(acteur, acteur.case_);
 
         if (combat_move_is_terrain(move)) {
             if (combat_debug_active()) {
@@ -859,25 +1124,32 @@ function apply_action_logic(_action) {
             }
 
             var _hp_before = cible.hp;
-            var boosts_cible = get_zone_boost(cible, cible.case_);
-            var atk_val = 0; var def_val = 0; var bz_atk = 1.0; var bz_def = 1.0;
-            
-            if (_move_eff.categorie == TYPE_MOOV.PHYSIQUE) {
-                atk_val = get_final_stat(acteur, "attaque");
-                def_val = get_final_stat(cible, "defense");
-                bz_atk = boosts_acteur.atk; bz_def = boosts_cible.def;
-            } else {
-                atk_val = get_final_stat(acteur, "attaque_spe");
-                def_val = get_final_stat(cible, "defense_spe");
-                bz_atk = boosts_acteur.atk_spe; bz_def = boosts_cible.def_spe;
-            }
-            
+            var _div = regle_get("formule.diviseur", 3);
+            if (_div <= 0) _div = 3;
+            var _puiss = combat_move_puissance_effective(_move_eff, acteur);
             var affinite = get_type_multiplier_vs_defender(_move_eff.type, cible);
-            var degats = ceil((atk_val * combat_move_puissance_effective(_move_eff, acteur) * bz_atk * affinite) / (3 * def_val * bz_def));
+            // voir docs/16-formule.md — l'expression vit dans regles.json
+            var _expr = formule_expr_pour(_move_eff.categorie);
+            var _ctx_f = formule_contexte_degats(acteur, cible, _puiss, affinite, _div);
+            var _ev = formule_eval(_expr, _ctx_f);
+            var degats = 0;
+            if (_ev.ok) degats = max(0, ceil(_ev.value));
+            else if (combat_debug_active()) {
+                combat_debug_log("Formule invalide : " + _ev.err, COMBAT_DBG_CAT_DAMAGE);
+            }
+
+            // voir docs/17-analyse.md — une ligne par palier qui change le nombre
+            var _etapes_an = [];
+            if (_ev.ok) {
+                array_push(_etapes_an, "Expression = " + string(_ev.value) + "  →  plafond " + string(degats));
+            } else {
+                array_push(_etapes_an, "Expression illisible (" + _ev.err + ")  →  0");
+            }
 
             var _mult_stab = combat_talent_maitrise_type_mult(acteur, _move_eff);
             if (_mult_stab != 1) {
                 degats = max(0, ceil(degats * _mult_stab));
+                array_push(_etapes_an, "Maîtrise du type ×" + string(_mult_stab) + "  →  " + string(degats));
                 if (combat_debug_active()) {
                     combat_debug_log("STAB (Maîtrise du type) ×" + string(_mult_stab), COMBAT_DBG_CAT_DAMAGE);
                 }
@@ -886,6 +1158,7 @@ function apply_action_logic(_action) {
             var _mult_combo = combat_combo_heroique_mult(acteur, _move_eff, cible);
             if (_mult_combo != 1) {
                 degats = max(0, ceil(degats * _mult_combo));
+                array_push(_etapes_an, "Combo héroïque ×" + string(_mult_combo) + "  →  " + string(degats));
                 if (combat_debug_active()) {
                     combat_debug_log("Combo héroïque ×" + string(_mult_combo), COMBAT_DBG_CAT_DAMAGE);
                 }
@@ -894,9 +1167,12 @@ function apply_action_logic(_action) {
 
             var _hits_avant = (variable_instance_exists(cible, "combat_hits_resolution"))
                 ? cible.combat_hits_resolution : 0;
-            var _mult_multi = power(0.5, _hits_avant);
+            var _decay = regle_get("formule.multi_decay", 0.5);
+            var _mult_multi = power(_decay, _hits_avant);
             if (_mult_multi < 1) {
                 degats = max(0, ceil(degats * _mult_multi));
+                array_push(_etapes_an, "Multi-attaques ×" + string(_mult_multi)
+                    + " (frappe " + string(_hits_avant + 1) + ")  →  " + string(degats));
                 if (combat_debug_active()) {
                     combat_debug_log("Malus multi-attaques (×" + string(_mult_multi) + ") : "
                         + string(_hits_avant + 1) + "e attaque ce tour", COMBAT_DBG_CAT_DAMAGE);
@@ -908,6 +1184,9 @@ function apply_action_logic(_action) {
             if (instance_exists(cible.talent) && variable_instance_exists(cible.talent, "recevoir_degats")) {
                 var _dmg_av = degats;
                 degats = cible.talent.recevoir_degats(degats, acteur, move);
+                if (degats != _dmg_av) {
+                    array_push(_etapes_an, "Talent recevoir_degats : " + string(_dmg_av) + " → " + string(degats));
+                }
                 if (combat_debug_active() && degats != _dmg_av) {
                     combat_debug_log("Talent recevoir_degats : " + string(_dmg_av) + " → " + string(degats), COMBAT_DBG_CAT_TALENT);
                 }
@@ -915,10 +1194,14 @@ function apply_action_logic(_action) {
             
             var _dmg_av2 = degats;
             degats = check_sacrifice_talent(cible, degats);
+            if (degats != _dmg_av2) {
+                array_push(_etapes_an, "Pion sacrificiel : " + string(_dmg_av2) + " → " + string(degats));
+            }
             if (combat_debug_active() && degats != _dmg_av2) {
                 combat_debug_log("Talent Pion sacrificiel : " + string(_dmg_av2) + " → " + string(degats), COMBAT_DBG_CAT_TALENT);
             }
 
+            var _av_dealt = degats;
             var _ctx_dmg_dealt = {
                 action: _action,
                 acteur: acteur,
@@ -930,6 +1213,9 @@ function apply_action_logic(_action) {
             emit_combat_hook(COMBAT_HOOK.ON_DAMAGE_DEALT, acteur, _ctx_dmg_dealt);
             effects_run_move(move, COMBAT_HOOK.ON_DAMAGE_DEALT, _ctx_dmg_dealt, acteur);
             degats = max(0, _ctx_dmg_dealt.damage);
+            if (degats != _av_dealt) {
+                array_push(_etapes_an, "À l'impact : " + string(_av_dealt) + " → " + string(degats));
+            }
 
             var _ctx_dmg_taken = {
                 action: _action,
@@ -938,20 +1224,31 @@ function apply_action_logic(_action) {
                 move: move,
                 damage: degats
             };
-            emit_combat_hook(COMBAT_HOOK.ON_DAMAGE_TAKEN, cible, _ctx_dmg_taken);
             var _dmg_av3 = degats;
+            emit_combat_hook(COMBAT_HOOK.ON_DAMAGE_TAKEN, cible, _ctx_dmg_taken);
             degats = max(0, _ctx_dmg_taken.damage);
+            if (degats != _dmg_av3) {
+                array_push(_etapes_an, "À la réception : " + string(_dmg_av3) + " → " + string(degats));
+            }
             if (combat_debug_active() && degats != _dmg_av3) {
                 combat_debug_log("Hooks ON_DAMAGE_TAKEN : " + string(_dmg_av3) + " → " + string(degats), COMBAT_DBG_CAT_TALENT);
             }
 
+            var _av_oc = degats;
             degats = combat_terrain_modifie_degats_ocean(acteur, cible, _move_eff, degats);
+            if (degats != _av_oc) {
+                array_push(_etapes_an, "Terrain océan : " + string(_av_oc) + " → " + string(degats));
+            }
 
             if (combat_debug_active()) {
                 combat_debug_log("Dégâts finaux : " + string(degats)
                     + " | HP " + string(_hp_before) + " → " + string(max(0, _hp_before - degats))
                     + (max(0, _hp_before - degats) <= 0 ? " (KO)" : ""), COMBAT_DBG_CAT_DAMAGE);
             }
+
+            combat_analyse_noter_coup(cible, combat_analyse_fiche_coup(
+                acteur, _move_eff, _expr, _ctx_f, _ev, _etapes_an, degats, _hp_before
+            ));
             
             cible.hp = max(0, cible.hp - degats);
             combat_acteur_apply_damage_vfx(cible, degats, combat_acteur_impact_hold_frames(acteur, _move_eff));

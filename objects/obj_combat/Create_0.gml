@@ -28,8 +28,17 @@ actions_ennemi = [];
 
 // Cases 0-5 pour chaque acteur
 // Index : [0]=creature0, [1]=creature1, [2]=dresseur
-cases_joueur = [1, 2, 1];  // creature0→C_soi, creature1→D_soi, dresseur→G_soi
-cases_ennemi = [4, 3, 4];  // creature0→C_ennemi, creature1→G_ennemi, dresseur→D_ennemi
+// [creature0, creature1, dresseur]. Une colonne par camp : le milieu de son terrain.
+// Joueur : C (case 1). Ennemi : C (case 4). Les trois lignes restent haut / dresseur / bas.
+cases_joueur = [1, 1, 1];
+cases_ennemi = [4, 4, 4];
+// Aventure : cases choisies sur la carte. Les tests gardent le milieu de chaque camp.
+if (aventure_combat_sur_place()
+&& variable_global_exists("aventure_cases_joueur") && is_array(global.aventure_cases_joueur)
+&& variable_global_exists("aventure_cases_ennemi") && is_array(global.aventure_cases_ennemi)) {
+    cases_joueur = global.aventure_cases_joueur;
+    cases_ennemi = global.aventure_cases_ennemi;
+}
 
 // UI
 etat_ui             = ETAT_UI.HUD;
@@ -40,10 +49,9 @@ mode_switch_ko      = false;
 slot_switch_ko      = -1;
 
 langue_get = function(struct_texte) {
-    if (is_struct(struct_texte)) {
-        return variable_struct_get(struct_texte, global.langue) ?? "(?)";
-    }
-    return string(struct_texte);
+    var _t = combat_menu_texte(struct_texte);
+    if (_t != "") return _t;
+    return "(?)";
 };
 
 combat_terrain_patches = [];
@@ -338,8 +346,12 @@ function confirmer_action(_type, _data, _forcer = false, _menu_source = noone) {
     array_push(actions_active, _act_plan);
 
     mode_switch_ko = false;
-    sequence_index++;
-    combat_apres_entree_sequence();
+    if (combat_pa_reprendre(acteur, _type, _act_plan.cout_pa ?? 0)) {
+        activer();
+    } else {
+        sequence_index++;
+        combat_apres_entree_sequence();
+    }
 }
 
 // --- Boutons du menu principal (colonne verticale bas-gauche) ---
@@ -530,6 +542,18 @@ activer = function() {
 
     if (combat_gerer_acteur_ko_planification()) return;
 
+    var _plan_pa = combat_get_acteur_planification();
+    if (combat_pa_epuise(_plan_pa)) {
+        if (combat_planning_global_active(id)) {
+            planning_global_index++;
+            combat_planning_suivant(id);
+        } else {
+            sequence_index++;
+            combat_apres_entree_sequence();
+        }
+        return;
+    }
+
     mode_switch_ko = false;
 
     // Menu ancré sous l'acteur courant
@@ -602,16 +626,33 @@ combat_annuler_derniere_intention = function() {
         return true;
     }
 
-    if (_len == 0 || combat_planning_global_active(id)) return false;
-
-    // Annule toutes les actions de l'acteur précédent (read + bonus compris)
-    var _who = _arr[_len - 1].acteur;
-    while (array_length(_arr) > 0 && _arr[array_length(_arr) - 1].acteur == _who) {
-        var _a = array_pop(_arr);
-        combat_pa_rembourser(id, _a);
-        if (_a.type_action == "read" && instance_exists(_a.acteur)) _a.acteur.pa_potentiel = undefined;
+    if (_len == 0 || combat_planning_global_active(id)) {
+        if (!combat_planning_global_active(id) || _len == 0) return false;
     }
-    combat_read_reset_etat(id);
+
+    var _cur = combat_get_acteur_planification();
+    var _last = _arr[_len - 1];
+    array_pop(_arr);
+    combat_pa_rembourser(id, _last);
+    if (_last.type_action == "read" && instance_exists(_last.acteur)) {
+        _last.acteur.pa_potentiel = undefined;
+        combat_read_reset_etat(id);
+    }
+
+    var _meme = instance_exists(_cur) && _last.acteur == _cur;
+    if (_meme) return true;
+
+    if (combat_planning_global_active(id)) {
+        var _file = planning_global;
+        for (var _gi = 0; _gi < array_length(_file); _gi++) {
+            if (_file[_gi].acteur == _last.acteur) {
+                planning_global_index = _gi;
+                break;
+            }
+        }
+        return true;
+    }
+
     sequence_index = max(0, sequence_index - 1);
     return true;
 };
@@ -626,3 +667,4 @@ activer();
 };
 
 // activer() est appelé par obj_turnBasedController après init_sequence()
+combat_savoir_charger();

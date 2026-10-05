@@ -86,11 +86,19 @@ function debug_menu_draw_list(_items, _focus, _scroll, _x1, _y1, _x2, _y2, _row_
         if (_idx >= _count) break;
         var _y = _y1 + 4 + i * _row_h;
         var _sel = (_idx == _focus);
+        var _hov = point_in_rectangle(mx, my, _x1, _y, _x2, _y + _row_h) && !debug_menu_point_in_nav(mx, my);
         if (_sel) {
             draw_set_alpha(0.85);
             draw_set_color(DBG_MENU_COL_SEL);
             draw_rectangle(_x1 + 6, _y, _x2 - 6, _y + _row_h - 4, false);
             draw_set_color(DBG_MENU_COL_SEL_BRD);
+            draw_rectangle(_x1 + 6, _y, _x2 - 6, _y + _row_h - 4, true);
+            draw_set_alpha(1);
+        } else if (_hov) {
+            draw_set_alpha(0.55);
+            draw_set_color(make_color_rgb(36, 48, 78));
+            draw_rectangle(_x1 + 6, _y, _x2 - 6, _y + _row_h - 4, false);
+            draw_set_color(DBG_MENU_COL_BORDER);
             draw_rectangle(_x1 + 6, _y, _x2 - 6, _y + _row_h - 4, true);
             draw_set_alpha(1);
         }
@@ -164,9 +172,26 @@ function debug_menu_list_step(_focus, _count, _scroll, _visible, _changed_focus 
     return { focus: _focus, scroll: _scroll, confirm: _confirm, back: _back };
 }
 
-/// @description Clic souris sur une ligne de liste (-1 si aucun).
-function debug_menu_list_mouse(_count, _scroll, _x1, _y1, _x2, _y2, _row_h = 40) {
-    if (!mouse_check_button_pressed(mb_left) || !debug_menu_mouse_ready()) return -1;
+/// @description Ligne sous le curseur (-1 si aucune). Une fois par pas : le déplacement est mémorisé.
+function debug_menu_souris_suivi() {
+    var mx = device_mouse_x_to_gui(0);
+    var my = device_mouse_y_to_gui(0);
+    if (variable_global_exists("debug_menu_souris_ms") && global.debug_menu_souris_ms == current_time) {
+        return { x: mx, y: my, bouge: global.debug_menu_souris_bouge };
+    }
+    var _bouge = false;
+    if (variable_global_exists("debug_menu_mx")) {
+        _bouge = point_distance(mx, my, global.debug_menu_mx, global.debug_menu_my) > 3;
+    }
+    global.debug_menu_mx = mx;
+    global.debug_menu_my = my;
+    global.debug_menu_souris_ms = current_time;
+    global.debug_menu_souris_bouge = _bouge;
+    return { x: mx, y: my, bouge: _bouge };
+}
+
+/// @description Index de ligne sous la souris, sans exiger un clic.
+function debug_menu_list_under(_count, _scroll, _x1, _y1, _x2, _y2, _row_h = 40) {
     var mx = device_mouse_x_to_gui(0);
     var my = device_mouse_y_to_gui(0);
     if (debug_menu_point_in_nav(mx, my)) return -1;
@@ -178,6 +203,19 @@ function debug_menu_list_mouse(_count, _scroll, _x1, _y1, _x2, _y2, _row_h = 40)
         if (point_in_rectangle(mx, my, _x1, _y, _x2, _y + _row_h)) return _idx;
     }
     return -1;
+}
+
+/// @description Si la souris bouge sur une ligne, la sélection la suit. Un curseur immobile laisse le clavier.
+function debug_menu_list_suivre(_focus, _count, _scroll, _x1, _y1, _x2, _y2, _row_h = 40) {
+    var _h = debug_menu_list_under(_count, _scroll, _x1, _y1, _x2, _y2, _row_h);
+    if (debug_menu_souris_suivi().bouge && _h >= 0) return _h;
+    return _focus;
+}
+
+/// @description Clic souris sur une ligne de liste (-1 si aucun).
+function debug_menu_list_mouse(_count, _scroll, _x1, _y1, _x2, _y2, _row_h = 40) {
+    if (!mouse_check_button_pressed(mb_left) || !debug_menu_mouse_ready()) return -1;
+    return debug_menu_list_under(_count, _scroll, _x1, _y1, _x2, _y2, _row_h);
 }
 
 function debug_menu_tabs_layout(_labels, _center_x, _y, _gap = 10) {
@@ -349,8 +387,7 @@ function debug_menu_pills_step(_labels, _focus, _x1, _y, _gap = 8) {
     return { focus: _focus, clicked: _clicked };
 }
 
-function debug_menu_pills_mouse(_labels, _active, _x1, _y, _gap = 8, _x2 = undefined) {
-    if (!mouse_check_button_pressed(mb_left) || !debug_menu_mouse_ready()) return -1;
+function debug_menu_pills_under(_labels, _x1, _y, _gap = 8, _x2 = undefined) {
     if (debug_menu_point_in_nav(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0))) return -1;
     if (_x2 == undefined) _x2 = _x1 + 2000;
     var _rects = debug_menu_pills_flow_layout(_labels, _x1, _y, _x2, _gap);
@@ -363,10 +400,15 @@ function debug_menu_pills_mouse(_labels, _active, _x1, _y, _gap = 8, _x2 = undef
     return -1;
 }
 
-// --- Formulaire hiérarchique : ↑↓ lignes · Entrée = entrer · Échap = sortir du sous-menu ---
+function debug_menu_pills_mouse(_labels, _active, _x1, _y, _gap = 8, _x2 = undefined) {
+    if (!mouse_check_button_pressed(mb_left) || !debug_menu_mouse_ready()) return -1;
+    return debug_menu_pills_under(_labels, _x1, _y, _gap, _x2);
+}
+
+// --- Formulaire hiérarchique : ↑↓ lignes · Entrée = entrer · sortir de la zone ou Échap = quitter ---
 
 function debug_menu_form_create() {
-    return { tier: "navigate", row: 0, sub_focus: 0, sub_scroll: 0 };
+    return { tier: "navigate", row: 0, sub_focus: 0, sub_scroll: 0, scope_arm: false };
 }
 
 function debug_menu_form_reset(_form) {
@@ -374,6 +416,7 @@ function debug_menu_form_reset(_form) {
     _form.row = 0;
     _form.sub_focus = 0;
     _form.sub_scroll = 0;
+    _form.scope_arm = false;
 }
 
 function debug_menu_form_row_value(_r) {
@@ -406,6 +449,31 @@ function debug_menu_array_contains(_arr, _val) {
     return debug_menu_array_index(_arr, _val) >= 0;
 }
 
+function debug_menu_form_dans_scope(_r, _mx, _my) {
+    if (!variable_struct_exists(_r, "block_y1")) return false;
+    var _x1 = variable_struct_exists(_r, "x1") ? _r.x1 : 0;
+    var _x2 = variable_struct_exists(_r, "x2") ? _r.x2 : (_x1 + 800);
+    return point_in_rectangle(_mx, _my, _x1 - 8, _r.block_y1, _x2 + 8, _r.block_y2);
+}
+
+/// @description La souris était dans le sous-menu et en est sortie.
+function debug_menu_quitte_scope(_arm, _inside) {
+    if (_inside) return { arm: true, sortir: false };
+    if (_arm) return { arm: false, sortir: true };
+    return { arm: false, sortir: false };
+}
+
+function debug_menu_form_entrer(_form, _r) {
+    _form.tier = "edit";
+    _form.scope_arm = false;
+    if (_r.kind == "pills" || _r.kind == "list") {
+        _form.sub_focus = debug_menu_form_row_value(_r);
+    } else if (_r.kind == "checklist") {
+        _form.sub_focus = 0;
+        _form.sub_scroll = 0;
+    }
+}
+
 function debug_menu_form_visible_indices(_rows) {
     var _out = [];
     for (var i = 0; i < array_length(_rows); i++) {
@@ -415,15 +483,70 @@ function debug_menu_form_visible_indices(_rows) {
     return _out;
 }
 
+/// @description Index cliqué sur les pastilles ou la liste visible. -1 sinon.
+function debug_menu_form_controle(_r, _scroll, _list_ok) {
+    if (!mouse_check_button_pressed(mb_left) || !debug_menu_mouse_ready()) return -1;
+    if (_r.kind == "pills") {
+        var _x2 = variable_struct_exists(_r, "x2") ? _r.x2 : debug_menu_gw();
+        return debug_menu_pills_under(_r.labels, _r.x1, _r.y, 8, _x2);
+    }
+    if (_r.kind == "checklist" || (_r.kind == "list" && _list_ok)) {
+        return debug_menu_list_under(_r.count, _scroll, _r.x1, _r.y1, _r.x2, _r.y2, _r.row_h);
+    }
+    return -1;
+}
+
+/// @description Entre dans la ligne et applique le clic. true = la liste se referme.
+function debug_menu_form_appliquer(_form, _r, _inst, _idx) {
+    debug_menu_form_entrer(_form, _r);
+    _form.sub_focus = _idx;
+    _form.scope_arm = true;
+    if (_r.kind == "pills") {
+        debug_menu_form_row_set(_r, _inst, _idx);
+        return false;
+    }
+    if (_r.kind == "list") {
+        debug_menu_form_row_set(_r, _inst, _idx);
+        return true;
+    }
+    if (_r.kind == "checklist") {
+        debug_menu_form_row_toggle(_r, _inst, _idx);
+    }
+    return false;
+}
+
 function debug_menu_form_step(_form, _rows, _inst) {
     var _vis = debug_menu_form_visible_indices(_rows);
     var _vn = array_length(_vis);
     if (_vn <= 0) return { back: InputPressed(INPUT_VERB.PAUSE), exit_edit: false };
+    if (!variable_struct_exists(_form, "scope_arm")) _form.scope_arm = false;
 
     var _back_screen = false;
     var _exit_edit = false;
+    var _suivi = debug_menu_souris_suivi();
+    var _under = -1;
+    for (var _ui = 0; _ui < _vn; _ui++) {
+        if (debug_menu_form_dans_scope(_rows[_vis[_ui]], _suivi.x, _suivi.y)) _under = _vis[_ui];
+    }
 
-    if (_form.tier == "navigate") {
+    // Clic direct sur un contrôle, même si un autre sous-menu est ouvert.
+    var _crow = -1;
+    var _cidx = -1;
+    for (var _ci = 0; _ci < _vn; _ci++) {
+        var _cr = _rows[_vis[_ci]];
+        var _sc = 0;
+        var _list_ok = (_form.tier == "edit" && _form.row == _vis[_ci]);
+        if (_list_ok) _sc = _form.sub_scroll;
+        var _hitc = debug_menu_form_controle(_cr, _sc, _list_ok || _cr.kind != "list");
+        if (_hitc >= 0) {
+            _crow = _vis[_ci];
+            _cidx = _hitc;
+        }
+    }
+    if (_crow >= 0) {
+        _form.row = _crow;
+        _exit_edit = debug_menu_form_appliquer(_form, _rows[_crow], _inst, _cidx);
+    } else if (_form.tier == "navigate") {
         if (InputPressed(INPUT_VERB.UP)) {
             var _pos = debug_menu_array_index(_vis, _form.row);
             if (_pos < 0) _pos = 0;
@@ -438,31 +561,32 @@ function debug_menu_form_step(_form, _rows, _inst) {
         }
         if (!debug_menu_array_contains(_vis, _form.row)) _form.row = _vis[0];
 
+        if (_suivi.bouge && _under >= 0) _form.row = _under;
+
         if (InputPressed(INPUT_VERB.ACCEPT)) {
-            var _r = _rows[_form.row];
-            _form.tier = "edit";
-            if (_r.kind == "pills" || _r.kind == "list") {
-                _form.sub_focus = debug_menu_form_row_value(_r);
-            } else if (_r.kind == "checklist") {
-                _form.sub_focus = 0;
-                _form.sub_scroll = 0;
-            }
+            debug_menu_form_entrer(_form, _rows[_form.row]);
         }
         if (InputPressed(INPUT_VERB.PAUSE)) _back_screen = true;
 
-        var _rn = _rows[_form.row];
-        if (_rn.kind == "pills") {
-            var _rx2n = variable_struct_exists(_rn, "x2") ? _rn.x2 : debug_menu_gw();
-            var _clk0 = debug_menu_pills_mouse(_rn.labels, debug_menu_form_row_value(_rn), _rn.x1, _rn.y, 8, _rx2n);
-            if (_clk0 >= 0) {
-                _form.tier = "edit";
-                _form.sub_focus = _clk0;
-                debug_menu_form_row_set(_rn, _inst, _clk0);
-            }
+        if (_under >= 0 && mouse_check_button_pressed(mb_left) && debug_menu_mouse_ready()
+        && _form.tier == "navigate") {
+            _form.row = _under;
+            debug_menu_form_entrer(_form, _rows[_form.row]);
         }
     } else {
+        if (_under >= 0 && _under != _form.row) {
+            _form.row = _under;
+            debug_menu_form_entrer(_form, _rows[_under]);
+            _form.scope_arm = true;
+        }
         var _r = _rows[_form.row];
-        if (_r.kind == "pills") {
+        var _suivi_e = debug_menu_souris_suivi();
+        var _inside = debug_menu_form_dans_scope(_r, _suivi_e.x, _suivi_e.y);
+        var _scope = debug_menu_quitte_scope(_form.scope_arm, _inside);
+        _form.scope_arm = _scope.arm;
+        if (_scope.sortir) _exit_edit = true;
+
+        if (!_exit_edit && _r.kind == "pills") {
             var _labels = _r.labels;
             var _n = array_length(_labels);
             if (InputPressed(INPUT_VERB.LEFT)) _form.sub_focus = max(0, _form.sub_focus - 1);
@@ -470,22 +594,39 @@ function debug_menu_form_step(_form, _rows, _inst) {
             var _rx2e = variable_struct_exists(_r, "x2") ? _r.x2 : debug_menu_gw();
             var _clk = debug_menu_pills_mouse(_labels, _form.sub_focus, _r.x1, _r.y, 8, _rx2e);
             if (_clk >= 0) _form.sub_focus = _clk;
+            if (_suivi_e.bouge) {
+                var _ph = debug_menu_pills_under(_labels, _r.x1, _r.y, 8, _rx2e);
+                if (_ph >= 0) _form.sub_focus = _ph;
+            }
             debug_menu_form_row_set(_r, _inst, _form.sub_focus);
-        } else if (_r.kind == "list") {
+        } else if (!_exit_edit && _r.kind == "list") {
             var _cnt = _r.count;
             var _visl = variable_struct_exists(_r, "visible_rows") ? _r.visible_rows : _cnt;
             var _nav = debug_menu_list_step(_form.sub_focus, _cnt, 0, _visl, false, false);
             _form.sub_focus = _nav.focus;
-            if (_nav.confirm) {
+            if (_suivi_e.bouge) {
+                var _hl = debug_menu_list_under(_cnt, 0, _r.x1, _r.y1, _r.x2, _r.y2, _r.row_h);
+                if (_hl >= 0) _form.sub_focus = _hl;
+            }
+            var _clkl = debug_menu_list_mouse(_cnt, 0, _r.x1, _r.y1, _r.x2, _r.y2, _r.row_h);
+            if (_clkl >= 0) {
+                _form.sub_focus = _clkl;
+                debug_menu_form_row_set(_r, _inst, _clkl);
+                _exit_edit = true;
+            } else if (_nav.confirm) {
                 debug_menu_form_row_set(_r, _inst, _form.sub_focus);
                 _exit_edit = true;
             }
-        } else if (_r.kind == "checklist") {
+        } else if (!_exit_edit && _r.kind == "checklist") {
             var _cntc = _r.count;
             var _visc = variable_struct_exists(_r, "visible_rows") ? _r.visible_rows : 8;
             var _navc = debug_menu_list_step(_form.sub_focus, _cntc, _form.sub_scroll, _visc, false, false);
             _form.sub_focus = _navc.focus;
             _form.sub_scroll = _navc.scroll;
+            if (_suivi_e.bouge) {
+                var _hc = debug_menu_list_under(_cntc, _form.sub_scroll, _r.x1, _r.y1, _r.x2, _r.y2, _r.row_h);
+                if (_hc >= 0) _form.sub_focus = _hc;
+            }
             if (_navc.confirm) debug_menu_form_row_toggle(_r, _inst, _form.sub_focus);
             var _clkc = debug_menu_list_mouse(_cntc, _form.sub_scroll, _r.x1, _r.y1, _r.x2, _r.y2, _r.row_h);
             if (_clkc >= 0) {
@@ -495,11 +636,13 @@ function debug_menu_form_step(_form, _rows, _inst) {
         }
 
         if (InputPressed(INPUT_VERB.PAUSE)) _exit_edit = true;
-        if (_exit_edit) {
-            _form.tier = "navigate";
-            _form.sub_focus = 0;
-            _form.sub_scroll = 0;
-        }
+    }
+
+    if (_exit_edit) {
+        _form.tier = "navigate";
+        _form.sub_focus = 0;
+        _form.sub_scroll = 0;
+        _form.scope_arm = false;
     }
 
     if (!debug_menu_array_contains(_vis, _form.row)) _form.row = _vis[0];
@@ -525,6 +668,13 @@ function debug_menu_form_draw(_form, _rows, _x1, _x2, _inst) {
             draw_rectangle(_x1, _r.block_y1, _x2, _r.block_y2, false);
             draw_set_color(DBG_MENU_COL_SEL_BRD);
             draw_rectangle(_x1, _r.block_y1, _x2, _r.block_y2, true);
+        } else if (_form.tier == "navigate" && debug_menu_form_dans_scope(_r, device_mouse_x_to_gui(0), device_mouse_y_to_gui(0))) {
+            draw_set_alpha(0.55);
+            draw_set_color(make_color_rgb(36, 48, 78));
+            draw_rectangle(_x1, _r.block_y1, _x2, _r.block_y2, false);
+            draw_set_alpha(1);
+            draw_set_color(DBG_MENU_COL_BORDER);
+            draw_rectangle(_x1, _r.block_y1, _x2, _r.block_y2, true);
         }
 
         draw_set_color(_dim ? make_color_rgb(90, 100, 120) : DBG_MENU_COL_ACCENT);
@@ -536,7 +686,7 @@ function debug_menu_form_draw(_form, _rows, _x1, _x2, _inst) {
         }
         if (_editing) {
             draw_set_color(make_color_rgb(255, 220, 120));
-            draw_text(_x2 - 120, _r.block_y1 + 6, "◂ Échap");
+            draw_text(_x2 - 220, _r.block_y1 + 6, "sortir · Échap");
         }
 
         if (_r.kind == "pills") {
@@ -576,10 +726,13 @@ function debug_menu_draw_pills(_labels, _active, _x1, _y, _gap = 8, _dimmed = fa
     for (var i = 0; i < array_length(_rects); i++) {
         var _r = _rects[i];
         var _on = (i == _active);
+        var _hov = point_in_rectangle(mx, my, _r.x1, _r.y1, _r.x2, _r.y2);
         var _w = _r.x2 - _r.x1;
-        draw_set_color(_on ? DBG_MENU_COL_SEL : DBG_MENU_COL_PANEL);
+        if (_on) draw_set_color(DBG_MENU_COL_SEL);
+        else if (_hov && !_dimmed) draw_set_color(make_color_rgb(36, 48, 78));
+        else draw_set_color(DBG_MENU_COL_PANEL);
         draw_rectangle(_r.x1, _r.y1, _r.x2, _r.y2, false);
-        draw_set_color(_on ? DBG_MENU_COL_SEL_BRD : DBG_MENU_COL_BORDER);
+        draw_set_color((_on || (_hov && !_dimmed)) ? DBG_MENU_COL_SEL_BRD : DBG_MENU_COL_BORDER);
         draw_rectangle(_r.x1, _r.y1, _r.x2, _r.y2, true);
         draw_set_color(_on ? DBG_MENU_COL_TEXT : DBG_MENU_COL_MUT);
         debug_menu_draw_text_clipped_center(_r.x1 + _w * 0.5, (_r.y1 + _r.y2) * 0.5, _r.label, _w - 12);

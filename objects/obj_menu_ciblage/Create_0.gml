@@ -290,6 +290,7 @@ function ouvrir_placement_terrain(_terrain_id, _w, _h, _tours, _source) {
         obj_turnBasedController.etat_combat = "RETARGET";
         var _tnom = combat_terrain_nom(_terrain_id);
         obj_turnBasedController.current_text = "Placez : " + _tnom + " (←→↑↓ / souris, Entrée)";
+        obj_turnBasedController.current_stats = "";
     }
     if (instance_exists(obj_combat)) {
         obj_combat.desactiver_boutons();
@@ -306,6 +307,7 @@ function ouvrir_retarget(_action) {
 
     if (instance_exists(obj_turnBasedController)) {
         obj_turnBasedController.current_text = "Cible KO ! Choisissez une nouvelle cible.";
+        obj_turnBasedController.current_stats = "";
     }
 
     actif   = true;

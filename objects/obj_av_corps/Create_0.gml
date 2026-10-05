@@ -1,0 +1,10 @@
+av_x = x;
+av_y = y;
+av_kind = "corps";
+av_creature = "";
+av_id = "";
+av_label = "";
+av_mode = "idle";
+av_dx = 0;
+av_dy = 1;
+image_speed = 1;

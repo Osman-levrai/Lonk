@@ -19,7 +19,8 @@ Ouvrir dans **Chrome/Edge** (pas `file://`, pas l’aperçu IDE) pour le sélect
 
 | Fichier | Rôle |
 |---------|------|
-| `core.js` | DATA_FILES, NAV, schemas, save |
+| `core.js` | DATA_FILES, NAV, schemas, save, coquille (palette, filtre, fil d'Ariane) |
+| `history.js` | Annuler / rétablir par fichier JSON |
 | `inspector.js` | Formulaires + studios |
 | `dialogue-editor.js` | Dialogue Studio + aperçu live |
 | `acteur-editor.js` | Acteur Studio |
@@ -27,14 +28,38 @@ Ouvrir dans **Chrome/Edge** (pas `file://`, pas l’aperçu IDE) pour le sélect
 | `assets.js` | Sprites/sons, picker, `loadSpriteSheet` |
 | `sprite-editors.js` | OW / combat sprites sur créatures |
 | `effect-builder.js` | Constructeur d'effets (talents + moves), piloté par `effects_registry.json` |
+| `formule-studio.js` | Catégorie Formule : expressions physique / spécial — [16-formule.md](16-formule.md) |
+| `registre-studio.js` | Aventure → Registre : Pokédex de départ dans `aventure.json` — [18-aventure.md](18-aventure.md) |
 | `validator.js` | Validateur de références (Labo → Validateur) |
 | `lonk_manifest.json` | Index projet |
 
 ## Données éditées
 
-Alignées sur `Core.DATA_FILES` : creatures, moves, talents, status, terrain, types, combats, **acteurs**, dialogues, cinématiques, zones, **regles, effects_registry, scenarios** (+ rooms via manifest).
+Alignées sur `Core.DATA_FILES` : creatures, moves, talents, status, terrain, types, combats, **acteurs**, dialogues, cinématiques, zones, **regles, effects_registry, scenarios, aventure** (+ rooms via manifest).
+
+Groupe **Combat** : après Attaques, **Formule** (`formule-studio.js`) édite l'expression des dégâts (stats du lanceur et du receveur). Détail : [16-formule.md](16-formule.md).
 
 Groupe **Labo** : Scénarios de test (bouton **▶ Tester dans le jeu** → `datafiles/_launch.json`), Validateur, Règles, Registre d'effets. Un fichier sans schéma dédié s'édite en JSON direct. Détail : [14-effets.md](14-effets.md).
+
+Groupe **Aventure** : **Registre** (`registre-studio.js`) choisit des créatures de `creatures.json` et leur ordre dans `aventure.json → registre`. C'est le Pokédex de départ du test aventure, pas le registre d'effets, et pas l'équipe de six (celle-là se règle en jeu). Détail : [18-aventure.md](18-aventure.md).
+
+## Ergonomie
+
+La coquille (en-tête, volet, barre du bas, palette) est dans `index.html` + `styles.css` + `UI` dans `core.js`. Les studios ne changent pas de contrat : mêmes id DOM (`view-rooms`, `view-data`, `view-formule`, `entry-list`, `form-panel`).
+
+| Geste | Effet |
+|-------|--------|
+| **Ctrl+K** ou **Aller à…** | Palette. Sans texte : les pages. Avec du texte : pages et entrées (id, nom fr/eng, nom d'acteur). **Entrée** ouvre. **Échap** ferme. Marche aussi depuis un champ. |
+| **Ctrl+S** | Écrit tout de suite les JSON encore marqués modifiés (l'auto-save part déjà ~0,8 s après une édition). |
+| **Ctrl+Z** / **Ctrl+Shift+Z** | Annule / rétablit le fichier en cours (`history.js`). Dans un champ, le navigateur garde son propre annuler. |
+| **Ctrl+B** | Masque ou montre le volet des pages. |
+| **?** ou **Raccourcis** | Liste des gestes. |
+| Filtre du volet | Réduit les pages. **Entrée** ouvre la première restante. **Échap** vide le filtre. |
+| Liste d'entrées | Le filtre reste collé en haut, avec le compte `affichées/total`. **↑↓** depuis ce champ change d'entrée. |
+
+Le fil d'Ariane (`#crumb`) est `groupe / page / entrée`. Le compte à droite d'une page du volet est le nombre de clés du JSON (pas pour la formule, la table des types, les règles, le registre).
+
+La barre du bas reprend `#statut` (chargement, sauvegarde, erreur).
 
 ## Évolution prévue
 

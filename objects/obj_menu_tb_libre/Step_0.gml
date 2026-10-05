@@ -44,19 +44,17 @@ if (phase < 2) {
     var _slots = slot_labels();
     var _cat = catalogue_lines();
     var _cat_n = array_length(_cat);
+    var _sn = array_length(_slots);
 
     if (InputPressed(INPUT_VERB.LEFT) || InputPressed(INPUT_VERB.RIGHT)) {
         pane = (pane == "slots") ? "catalogue" : "slots";
     }
 
     if (pane == "slots") {
-        var _sn = array_length(_slots);
         var _nav_s = debug_menu_list_step(slot_focus, _sn, 0, _sn);
         slot_focus = _nav_s.focus;
         if (_nav_s.back) { reculer_phase(); exit; }
         if (_nav_s.confirm) pane = "catalogue";
-        var _clk = debug_menu_list_mouse(_sn, 0, px_slots, _py + 28, px_slots + pw_slots, _py2, 40);
-        if (_clk >= 0) { slot_focus = _clk; pane = "catalogue"; }
     } else {
         var _nav2 = debug_menu_list_step(catalogue_focus, _cat_n, catalogue_scroll, catalogue_visible);
         catalogue_focus = _nav2.focus;
@@ -67,16 +65,26 @@ if (phase < 2) {
             var _ids = combat_libre_liste_ids(liste_type());
             assigner_slot(_ids[catalogue_focus]);
         }
-
-        var _clk2 = debug_menu_list_mouse(_cat_n, catalogue_scroll, px_cat, _py + 28, px_cat + pw_cat, _py2, 34);
-        if (_clk2 >= 0) {
-            catalogue_focus = _clk2;
-            var _ids2 = combat_libre_liste_ids(liste_type());
-            assigner_slot(_ids2[catalogue_focus]);
-        }
-
-        if (keyboard_check_pressed(ord("V"))) vider_slot();
     }
+
+    var _clk = debug_menu_list_mouse(_sn, 0, px_slots, _py + 28, px_slots + pw_slots, _py2, 40);
+    var _clk2 = debug_menu_list_mouse(_cat_n, catalogue_scroll, px_cat, _py + 28, px_cat + pw_cat, _py2, 34);
+    if (_clk >= 0) {
+        slot_focus = _clk;
+        pane = "catalogue";
+    } else {
+        slot_focus = debug_menu_list_suivre(slot_focus, array_length(_slots), 0, px_slots, _py + 28, px_slots + pw_slots, _py2, 40);
+    }
+    if (_clk2 >= 0) {
+        catalogue_focus = _clk2;
+        pane = "catalogue";
+        var _ids2 = combat_libre_liste_ids(liste_type());
+        if (catalogue_focus < array_length(_ids2)) assigner_slot(_ids2[catalogue_focus]);
+    } else {
+        catalogue_focus = debug_menu_list_suivre(catalogue_focus, _cat_n, catalogue_scroll, px_cat, _py + 28, px_cat + pw_cat, _py2, 34);
+    }
+
+    if (pane == "catalogue" && keyboard_check_pressed(ord("V"))) vider_slot();
 
     var px_f = gw * 0.62;
     var pw_f = gw * 0.35;

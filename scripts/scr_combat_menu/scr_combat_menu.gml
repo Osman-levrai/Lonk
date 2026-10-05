@@ -5,12 +5,94 @@
 // Deux colonnes qui ne se recouvrent pas, collées à la créature du tour
 // (joueur : à gauche du sprite, ennemi : à droite) :
 //   racine = actions (toujours cliquables, sauf fenêtre modale)
-//   page   = capacités, équipe, résumé…
+//   page   = équipe, résumé…
+// Page Capacités : seule la liste des coups + Retour (la colonne d'avant est masquée).
 // Page Déplacement : pas de boutons sur les cases. Cercles sur la grille, Annuler en bas.
 // Le survol est recalculé chaque frame. Entrée valide la sélection clavier.
 // Un clic valide le bouton sous le curseur. Échap recule d'une page.
 // Le ciblage (obj_menu_ciblage) reste à part : visée sur la grille.
+// Souris en jeu : après une touche ou la manette, elle se tait 30 s
+// si elle ne bouge pas, 2 s dès qu'elle bouge (jeu_souris_avancer).
 // ================================================
+
+/// @description Touche ou bouton / stick de manette, pas la souris.
+function jeu_souris_device_presse() {
+    if (keyboard_check_pressed(vk_anykey)) return true;
+    if (!variable_global_exists("jeu_souris_stick")) global.jeu_souris_stick = false;
+    var _btn = false;
+    var _stick = false;
+    var _pads = gamepad_get_device_count();
+    for (var i = 0; i < _pads; i++) {
+        if (!gamepad_is_connected(i)) continue;
+        var _btns = [
+            gp_face1, gp_face2, gp_face3, gp_face4,
+            gp_shoulderl, gp_shoulderr, gp_shoulderlb, gp_shoulderrb,
+            gp_start, gp_select, gp_padu, gp_padd, gp_padl, gp_padr,
+            gp_stickl, gp_stickr
+        ];
+        for (var b = 0; b < array_length(_btns); b++) {
+            if (gamepad_button_check_pressed(i, _btns[b])) _btn = true;
+        }
+        if (abs(gamepad_axis_value(i, gp_axislh)) > 0.45
+        || abs(gamepad_axis_value(i, gp_axislv)) > 0.45
+        || abs(gamepad_axis_value(i, gp_axisrh)) > 0.45
+        || abs(gamepad_axis_value(i, gp_axisrv)) > 0.45) _stick = true;
+    }
+    var _edge = _stick && !global.jeu_souris_stick;
+    global.jeu_souris_stick = _stick;
+    return _btn || _edge;
+}
+
+/// @description Cooldown souris. _device = touche ou manette. _bouge = la souris a bougé. _dt en ms.
+function jeu_souris_avancer(_reste, _court, _device, _bouge, _dt) {
+    if (_device) {
+        if (_bouge) return { reste: 2000, court: true };
+        return { reste: 30000, court: false };
+    }
+    if (_reste <= 0) return { reste: 0, court: false };
+    if (_bouge && !_court) return { reste: 2000, court: true };
+    var _r = _reste - _dt;
+    if (_r <= 0) return { reste: 0, court: false };
+    return { reste: _r, court: _court };
+}
+
+function jeu_souris_tick() {
+    if (variable_global_exists("jeu_souris_ms") && global.jeu_souris_ms == current_time) return;
+    global.jeu_souris_ms = current_time;
+    if (!variable_global_exists("jeu_souris_reste")) global.jeu_souris_reste = 0;
+    if (!variable_global_exists("jeu_souris_court")) global.jeu_souris_court = false;
+    var _mx = device_mouse_x_to_gui(0);
+    var _my = device_mouse_y_to_gui(0);
+    if (!variable_global_exists("jeu_souris_x") || !variable_global_exists("jeu_souris_y")) {
+        global.jeu_souris_x = _mx;
+        global.jeu_souris_y = _my;
+    }
+    var _bouge = point_distance(_mx, _my, global.jeu_souris_x, global.jeu_souris_y) > 4;
+    global.jeu_souris_x = _mx;
+    global.jeu_souris_y = _my;
+    var _dt = delta_time / 1000;
+    if (_dt < 0) _dt = 0;
+    if (_dt > 100) _dt = 100;
+    var _e = jeu_souris_avancer(global.jeu_souris_reste, global.jeu_souris_court, jeu_souris_device_presse(), _bouge, _dt);
+    global.jeu_souris_reste = _e.reste;
+    global.jeu_souris_court = _e.court;
+}
+
+function jeu_souris_prete() {
+    if (!variable_global_exists("jeu_souris_reste")) return true;
+    return global.jeu_souris_reste <= 0;
+}
+
+function jeu_souris_relacher() {
+    global.jeu_souris_reste = 0;
+    global.jeu_souris_court = false;
+}
+
+/// @description Le hub et le combat sur mesure gardent la souris. Le combat et l'overworld suivent le cooldown.
+function jeu_souris_menu_ok() {
+    if (instance_exists(obj_menu_Home) || instance_exists(obj_menu_tb_libre)) return true;
+    return jeu_souris_prete();
+}
 
 function combat_menu_modele() {
     // Tailles fixes. La position réelle est combat_menu_ancrer (à côté de la créature du tour).
@@ -52,7 +134,7 @@ function combat_menu_acteur_ecran(_combat) {
 }
 
 function combat_menu_page_modale(_page) {
-    return _page == "avertissement" || _page == "switch_ko";
+    return _page == "avertissement" || _page == "switch_ko" || _page == "capacites";
 }
 
 function combat_menu_rects_colonne(_x, _y, _n, _w, _h, _gap) {
@@ -197,13 +279,22 @@ function combat_menu_clamp_index(_i, _n) {
 }
 
 function combat_menu_texte(_s) {
-    if (is_struct(_s)) {
-        var _l = global.langue;
-        if (variable_struct_exists(_s, _l) && _s[$ _l] != "") return _s[$ _l];
-        if (variable_struct_exists(_s, "fr")) return _s.fr;
-        return "";
+    if (is_string(_s)) return _s;
+    if (is_real(_s)) return string(_s);
+    if (!is_struct(_s)) return "";
+    var _l = "fr";
+    if (variable_global_exists("langue") && is_string(global.langue) && global.langue != "") _l = global.langue;
+    if (variable_struct_exists(_s, _l)) {
+        var _t = _s[$ _l];
+        if (is_string(_t) && _t != "") return _t;
     }
-    return string(_s);
+    var _cles = ["fr", "eng", "jap"];
+    for (var i = 0; i < array_length(_cles); i++) {
+        if (!variable_struct_exists(_s, _cles[i])) continue;
+        var _u = _s[$ _cles[i]];
+        if (is_string(_u) && _u != "") return _u;
+    }
+    return "";
 }
 
 function combat_menu_item(_id, _texte, _enabled = true, _extra = undefined, _teinte = -1) {
@@ -625,11 +716,13 @@ function combat_menu_ui_etat(_combat) {
     var _lay = combat_menu_layout(_combat.menu_page, _nr, _np, _gw, _gh, _an.x, _an.y, _an.page_x);
     var _mx = device_mouse_x_to_gui(0);
     var _my = device_mouse_y_to_gui(0);
+    jeu_souris_tick();
+    var _souris = jeu_souris_prete();
     return {
         rects_r: _lay.root,
         rects_p: _lay.page,
-        hit_r: combat_menu_hit(_lay.root, _mx, _my),
-        hit_p: combat_menu_hit(_lay.page, _mx, _my),
+        hit_r: _souris ? combat_menu_hit(_lay.root, _mx, _my) : -1,
+        hit_p: _souris ? combat_menu_hit(_lay.page, _mx, _my) : -1,
         modale: combat_menu_page_modale(_combat.menu_page),
         horiz: (_combat.menu_page == "avertissement")
     };
@@ -645,6 +738,7 @@ function combat_menu_step(_combat) {
     if (combat_placement_terrain_en_attente()) return;
     var _ctrl = instance_find(obj_turnBasedController, 0);
     if (!instance_exists(_ctrl) || _ctrl.etat_combat != "PLANNING") return;
+    if (combat_analyse_ouverte() || combat_analyse_a_mange()) return;
 
     var _ui = combat_menu_ui_etat(_combat);
 
@@ -658,7 +752,10 @@ function combat_menu_step(_combat) {
     if (instance_exists(_combat.menu_ciblage) && _combat.menu_ciblage.actif && _combat.menu_ciblage.mode_ciblage == "planning") {
         var _nr_c = array_length(_combat.menu_items_racine);
         var _rects_c = combat_menu_rects_ciblage(_nr_c, display_get_gui_width(), display_get_gui_height());
-        var _hit_c = combat_menu_hit(_rects_c, device_mouse_x_to_gui(0), device_mouse_y_to_gui(0));
+        var _hit_c = -1;
+        if (jeu_souris_prete()) {
+            _hit_c = combat_menu_hit(_rects_c, device_mouse_x_to_gui(0), device_mouse_y_to_gui(0));
+        }
         var _sync_c = combat_menu_sync_souris(
             _hit_c, -1, _combat.menu_hit_racine, -1,
             "racine", _combat.menu_i_racine, _combat.menu_i_page
@@ -954,6 +1051,8 @@ function combat_menu_deplacement_step(_combat) {
             break;
         }
     }
+    jeu_souris_tick();
+    if (!jeu_souris_prete()) _hit = -1;
     if (_hit >= 0 && _hit != _combat.menu_hit_page) {
         _combat.menu_focus = "page";
         _combat.menu_i_page = _hit;
@@ -964,7 +1063,7 @@ function combat_menu_deplacement_step(_combat) {
     var _gw = display_get_gui_width();
     var _gh = display_get_gui_height();
     var _ann = combat_menu_deplacement_annuler_rect(_gw, _gh);
-    var _sur_ann = point_in_rectangle(_mx, _my, _ann.x1, _ann.y1, _ann.x2, _ann.y2);
+    var _sur_ann = jeu_souris_prete() && point_in_rectangle(_mx, _my, _ann.x1, _ann.y1, _ann.x2, _ann.y2);
 
     var _bas = InputPressed(INPUT_VERB.DOWN);
     var _haut = InputPressed(INPUT_VERB.UP);
@@ -1023,7 +1122,7 @@ function combat_menu_deplacement_draw(_combat) {
     var _ann = combat_menu_deplacement_annuler_rect(_gw, _gh);
     var _mx = device_mouse_x_to_gui(0);
     var _my = device_mouse_y_to_gui(0);
-    var _hot = point_in_rectangle(_mx, _my, _ann.x1, _ann.y1, _ann.x2, _ann.y2);
+    var _hot = jeu_souris_prete() && point_in_rectangle(_mx, _my, _ann.x1, _ann.y1, _ann.x2, _ann.y2);
     var _txt = { fr: "Annuler", eng: "Cancel", jap: "キャンセル" };
     var _items = _combat.menu_items_page;
     for (var j = 0; j < array_length(_items); j++) {
@@ -1043,6 +1142,7 @@ function combat_menu_deplacement_draw(_combat) {
         jap: "マスをクリック    ↑↓    決定    キャンセル"
     }));
     draw_set_color(c_white);
+    combat_menu_draw_file(_combat, 16, 30);
 }
 
 function combat_menu_draw_marqueur_case(_combat) {
@@ -1094,20 +1194,51 @@ function combat_menu_fiche_zone(_rects_root, _rects_page, _gw, _gh) {
 
 /// @description Colonne racine seule, par-dessus le ciblage (Draw GUI End).
 function combat_menu_draw_racine(_combat) {
+    if (combat_analyse_ouverte()) return;
     if (!instance_exists(_combat) || !_combat.actif) return;
     if (_combat.equipe_joueur == noone || _combat.equipe_ennemi == noone) return;
     combat_menu_reconstruire(_combat);
     var _n = array_length(_combat.menu_items_racine);
     if (_n == 0) return;
     var _rects = combat_menu_rects_ciblage(_n, display_get_gui_width(), display_get_gui_height());
-    var _hit = combat_menu_hit(_rects, device_mouse_x_to_gui(0), device_mouse_y_to_gui(0));
+    var _hit = -1;
+    if (jeu_souris_prete()) _hit = combat_menu_hit(_rects, device_mouse_x_to_gui(0), device_mouse_y_to_gui(0));
     draw_set_font(fnt_base);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     draw_set_alpha(1);
     draw_set_color(make_color_rgb(200, 210, 235));
     draw_text(_rects[0].x1, _rects[0].y1 - 36, combat_menu_titre_racine(_combat));
+    combat_menu_draw_file(_combat, _rects[0].x1, _rects[0].y1 - 58);
     combat_menu_draw_colonne(_rects, _combat.menu_items_racine, _hit, _combat.menu_i_racine, true, "");
+    draw_set_color(c_white);
+}
+
+/// @description File des actions déjà choisies ce tour, et les points qui restent.
+function combat_menu_draw_file(_combat, _x, _y) {
+    if (!combat_pa_actif()) return;
+    var _act = _combat.combat_get_acteur_planification();
+    if (!instance_exists(_act)) return;
+    var _liste = combat_actions_acteur(_combat, _act);
+    var _reste = combat_pa_get(_act);
+    var _n = array_length(_liste);
+    var _ligne = "";
+    if (_n <= 0) {
+        if (_reste > 1) _ligne = string(_reste) + " points  ·  enchaîne les actions, ou Passer";
+        else _ligne = string(_reste) + " point";
+    } else {
+        _ligne = "Ce tour";
+        for (var i = 0; i < _n; i++) {
+            _ligne += "    " + string(i + 1) + "  " + combat_action_libelle(_liste[i]);
+        }
+        _ligne += "     ·  " + string(_reste) + " restant";
+        if (_reste > 1) _ligne += "s";
+    }
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_font(fnt_base);
+    draw_set_color(make_color_rgb(255, 214, 120));
+    draw_text(_x, max(8, _y), _ligne);
     draw_set_color(c_white);
 }
 
@@ -1118,6 +1249,7 @@ function combat_menu_draw(_combat) {
     if (_combat.equipe_joueur == noone || _combat.equipe_ennemi == noone) return;
     var _ctrl = instance_find(obj_turnBasedController, 0);
     if (!instance_exists(_ctrl) || _ctrl.etat_combat != "PLANNING") return;
+    if (combat_analyse_ouverte()) return;
     if (instance_exists(_combat.menu_ciblage) && _combat.menu_ciblage.actif) return;
     if (_combat.menu_page == "deplacement") {
         combat_menu_reconstruire(_combat);
@@ -1133,6 +1265,17 @@ function combat_menu_draw(_combat) {
 
     var _gw = display_get_gui_width();
     var _gh = display_get_gui_height();
+
+    var _fx = 16;
+    var _fy = 36;
+    if (array_length(_ui.rects_r) > 0) {
+        _fx = _ui.rects_r[0].x1;
+        _fy = _ui.rects_r[0].y1 - 58;
+    } else if (array_length(_ui.rects_p) > 0) {
+        _fx = _ui.rects_p[0].x1;
+        _fy = _ui.rects_p[0].y1 - 58;
+    }
+    combat_menu_draw_file(_combat, _fx, _fy);
 
     if (!_ui.modale && array_length(_ui.rects_r) > 0) {
         draw_set_color(make_color_rgb(200, 210, 235));
@@ -1226,7 +1369,7 @@ function combat_menu_run_ui_tests(_fail) {
 
     _fail = combat_menu_test_check(_fail, combat_menu_page_modale("switch_ko"), "modale ko");
     _fail = combat_menu_test_check(_fail, combat_menu_page_modale("avertissement"), "modale warn");
-    _fail = combat_menu_test_check(_fail, !combat_menu_page_modale("capacites"), "capacites pas modale");
+    _fail = combat_menu_test_check(_fail, combat_menu_page_modale("capacites"), "capacites sans colonne d'avant");
     _fail = combat_menu_test_check(_fail, !combat_menu_page_modale(""), "racine pas modale");
 
     var _m = combat_menu_modele();
@@ -1243,7 +1386,7 @@ function combat_menu_run_ui_tests(_fail) {
     _fail = combat_menu_test_check(_fail, combat_menu_hit(_rs, 111, 60) == -1, "hors bord");
     _fail = combat_menu_test_check(_fail, combat_menu_hit(_rs, 10, 66) == 1, "deuxieme bouton");
 
-    var _lay = combat_menu_layout("capacites", 8, 10, 1280, 720);
+    var _lay = combat_menu_layout("actions", 8, 10, 1280, 720);
     _fail = combat_menu_test_check(_fail, combat_menu_rects_separent(_lay.root, _lay.page), "8+10 sans chevauchement");
     var _c0 = _lay.root[0];
     var _cx = (_c0.x1 + _c0.x2) * 0.5;
@@ -1256,6 +1399,8 @@ function combat_menu_run_ui_tests(_fail) {
     _fail = combat_menu_test_check(_fail, combat_menu_hit(_lay.page, _px, _py) == 0, "clic page");
     _fail = combat_menu_test_check(_fail, combat_menu_hit(_lay.root, _px, _py) == -1, "page pas sur la racine");
 
+    var _cap = combat_menu_layout("capacites", 8, 5, 1280, 720);
+    _fail = combat_menu_test_check(_fail, array_length(_cap.root) == 0 && array_length(_cap.page) == 5, "capacites sans racine");
     var _ko = combat_menu_layout("switch_ko", 5, 3, 1280, 720);
     _fail = combat_menu_test_check(_fail, array_length(_ko.root) == 0 && array_length(_ko.page) == 3, "ko sans racine");
     var _aw = combat_menu_layout("avertissement", 5, 2, 1280, 720);
@@ -1302,5 +1447,25 @@ function combat_menu_run_ui_tests(_fail) {
     _fail = combat_menu_test_check(_fail, combat_cam_mob_camp(true, true, "ennemi", "joueur") == "joueur", "mob alterne joueur");
     _fail = combat_menu_test_check(_fail, combat_cam_mob_camp(true, true, "joueur", "") == "ennemi", "mob alterne ennemi");
     _fail = combat_menu_test_check(_fail, combat_cam_mob_camp(false, true, "joueur", "joueur") == "ennemi", "mob seul ennemi");
+    var _cd = jeu_souris_avancer(0, false, true, false, 16);
+    _fail = combat_menu_test_check(_fail, _cd.reste == 30000 && !_cd.court, "souris 30s sans bouger");
+    _cd = jeu_souris_avancer(30000, false, false, true, 16);
+    _fail = combat_menu_test_check(_fail, _cd.reste == 2000 && _cd.court, "souris 2s si elle bouge");
+    _cd = jeu_souris_avancer(2000, true, false, true, 500);
+    _fail = combat_menu_test_check(_fail, _cd.reste == 1500, "le mouvement ne relance pas les 2s");
+    _cd = jeu_souris_avancer(1500, true, true, false, 16);
+    _fail = combat_menu_test_check(_fail, _cd.reste == 30000 && !_cd.court, "une touche relance 30s");
+    var _qs = debug_menu_quitte_scope(false, false);
+    _fail = combat_menu_test_check(_fail, !_qs.sortir && !_qs.arm, "sous-menu ignore la souris dehors");
+    _qs = debug_menu_quitte_scope(false, true);
+    _fail = combat_menu_test_check(_fail, _qs.arm && !_qs.sortir, "entrer dans le sous-menu arme");
+    _qs = debug_menu_quitte_scope(true, false);
+    _fail = combat_menu_test_check(_fail, _qs.sortir, "sortir du scope quitte");
+    _fail = combat_menu_test_check(_fail, formule_test_vecteur(), "formule 50x40 / 3x50");
+    _fail = combat_menu_test_check(_fail, combat_pa_doit_reprendre(true, "capacite", 1, 2), "2 points : rejoue");
+    _fail = combat_menu_test_check(_fail, !combat_pa_doit_reprendre(true, "capacite", 1, 0), "0 point : tour suivant");
+    _fail = combat_menu_test_check(_fail, !combat_pa_doit_reprendre(true, "passer", 0, 2), "passer termine");
+    _fail = combat_menu_test_check(_fail, !combat_pa_doit_reprendre(false, "capacite", 1, 2), "sans points d'action");
+    _fail = combat_menu_test_check(_fail, combat_analyse_test(), "analyse panneau, zoom, tours");
     return _fail;
 }

@@ -10,6 +10,7 @@ Lancer : python3 tools/test_menu_combat.py
 """
 
 import json
+import math
 import os
 import sys
 
@@ -226,7 +227,7 @@ def separent(a, b):
 
 
 def page_modale(page):
-    return page in ("avertissement", "switch_ko")
+    return page in ("avertissement", "switch_ko", "capacites")
 
 
 def ancrer(sx, sy, camp, gw, gh, nr, np):
@@ -343,7 +344,7 @@ def test_layout_menu():
     check(hit(rs, 111, 60) == -1, "hors bord")
     check(hit(rs, 10, 66) == 1, "deuxieme bouton")
 
-    root, page = layout("capacites", 8, 10, 1280, 720)
+    root, page = layout("actions", 8, 10, 1280, 720)
     check(separent(root, page), "8+10 sans chevauchement")
     cx = (root[0][0] + root[0][2]) / 2
     cy = (root[0][1] + root[0][3]) / 2
@@ -352,6 +353,8 @@ def test_layout_menu():
     py = (page[0][1] + page[0][3]) / 2
     check(hit(page, px, py) == 0 and hit(root, px, py) == -1, "clic page")
 
+    cap_r, cap_p = layout("capacites", 8, 5, 1280, 720)
+    check(cap_r == [] and len(cap_p) == 5, "capacites sans colonne d'avant")
     ko_r, ko_p = layout("switch_ko", 5, 3, 1280, 720)
     check(ko_r == [] and len(ko_p) == 3, "ko sans racine")
     aw_r, aw_p = layout("avertissement", 5, 2, 1280, 720)
@@ -368,7 +371,7 @@ def test_layout_menu():
     check(jx + M["w"] < 800, "menu joueur a gauche du sprite")
     ex, ey, epx = ancrer(400, 360, "ennemi", 1280, 720, 4, 3)
     check(ex > 400 and epx >= ex + M["w"], "menu ennemi a droite, colonnes separees")
-    root_a, page_a = layout("capacites", 4, 3, 1280, 720, jx, jy, jpx)
+    root_a, page_a = layout("actions", 4, 3, 1280, 720, jx, jy, jpx)
     check(separent(root_a, page_a), "ancre sans chevauchement")
     check(root_a[0][0] >= 12 and page_a[0][2] <= 1268, "ancre dans l'ecran")
 
@@ -493,6 +496,16 @@ def test_regles():
     check(lien["switch_gratuit_apres_ko"] is True, "switch ko gratuit")
     check(r["lecture"]["points_potentiels"] == 2, "points potentiels")
     check(r["lecture"]["par_tour"] == 1, "une read par tour (donnée)")
+    check(r["formule"]["diviseur"] == 3, "diviseur formule")
+    check(abs(r["formule"]["stab"] - 1.2) < 0.001, "stab formule")
+    check(r["formule"]["multi_decay"] == 0.5, "decay multi-attaques")
+    expr = r["formule"]["expr"]
+    check("lanceur.attaque" in expr["PHYSIQUE"] and "receveur.defense" in expr["PHYSIQUE"], "expr physique")
+    check("lanceur.attaque_spe" in expr["SPECIAL"] and "receveur.defense_spe" in expr["SPECIAL"], "expr special")
+    res = open(os.path.join(ROOT, "scripts", "scr_combat_resolution", "scr_combat_resolution.gml"), encoding="utf-8").read()
+    dbg = open(os.path.join(ROOT, "scripts", "scr_combat_debug", "scr_combat_debug.gml"), encoding="utf-8").read()
+    check("function formule_eval" in res and "formule_expr_pour(" in res, "le combat evalue l'expression")
+    check("formule_eval" in dbg, "le debug evalue la meme expression")
 
 
 def test_gml_contient_les_gardes():
@@ -557,11 +570,14 @@ def test_ordre_et_camera():
     check("function combat_cam_idle_appliquer" in cam and "2.6" in cam, "repos après 2,6 s")
     check('etat_combat != "PLANNING"' in cam, "repos seulement en planification")
     check('"defile"' in cam and '"mob"' in cam and '"tour"' in cam, "trois plans")
-    check("1.72" in cam and "1.12" in cam, "zoom créature et dézoom déplacement")
+    check("1.12" in cam, "dézoom de déplacement encore décrit")
     tour = cam[cam.find("function combat_cam_appliquer_tour"):cam.find("function combat_cam_update")]
-    check("combat_cam_visee" in tour and "1.28" not in tour, "visée en vue large, comme le déplacement")
+    check("combat_cam_vue_large(_ctrl, 1)" in tour and "1.72" not in tour, "décision en plan global")
     menu = open(os.path.join(ROOT, "scripts", "scr_combat_menu", "scr_combat_menu.gml"), encoding="utf-8").read()
     check("function combat_menu_ancrer" in menu, "menu ancré sur la créature")
+    check("function combat_cam_vue_monde" in cam, "le zoom de la room suit la camera")
+    trans = cam[cam.find("function combat_cam_transform_pos"):cam.find("function combat_cam_vue_monde")]
+    check("aventure_combat_sur_place" not in trans, "aucun test ne coupe le zoom")
     check("function combat_cam_mob_camp" in cam, "gros plan choisit un camp")
     idle = cam[cam.find("function combat_cam_idle_mob"):cam.find("function combat_cam_idle_appliquer")]
     check("get_pos_terrain_case" in idle, "gros plan sur la case de get_tous_acteurs")
@@ -622,6 +638,587 @@ def test_ecran_fin():
     check("function combat_fin_apercu_step" in hud, "pastilles et retour hub")
 
 
+def quitte_scope(arm, inside):
+    if inside:
+        return True, False
+    if arm:
+        return False, True
+    return False, False
+
+
+def souris_avancer(reste, court, device, bouge, dt):
+    if device:
+        if bouge:
+            return 2000, True
+        return 30000, False
+    if reste <= 0:
+        return 0, False
+    if bouge and not court:
+        return 2000, True
+    r = reste - dt
+    if r <= 0:
+        return 0, False
+    return r, court
+
+
+def analyse_largeur(gw):
+    large = int(gw * 0.44)
+    if large < 360:
+        large = min(gw - 32, 360)
+    return large
+
+
+def analyse_panneau(gw, gh, camp):
+    marge = 16
+    large = analyse_largeur(gw)
+    if camp == "ennemi":
+        return gw - marge - large, 20, gw - marge, gh - 16
+    return marge, 20, marge + large, gh - 16
+
+
+def analyse_ecran(camp):
+    part = 0.13
+    if camp == "ennemi":
+        return 0.5 - part
+    return 0.5 + part
+
+
+def test_analyse():
+    x1, y1, x2, y2 = analyse_panneau(1280, 720, "joueur")
+    check(x2 < 640 and x1 < 40, "panneau joueur à gauche")
+    ex1, _, ex2, _ = analyse_panneau(1280, 720, "ennemi")
+    check(ex1 > 640 and ex2 > 1200, "panneau ennemi à droite")
+    check(analyse_ecran("joueur") > x2 / 1280, "le zoom joueur laisse le panneau libre")
+    check(analyse_ecran("ennemi") < ex1 / 1280, "le zoom ennemi laisse le panneau libre")
+    gml = open(os.path.join(ROOT, "scripts", "scr_combat_analyse", "scr_combat_analyse.gml"), encoding="utf-8").read()
+    check("function combat_analyse_step" in gml, "step analyse")
+    check("function combat_analyse_draw" in gml, "dessin analyse")
+    check("function combat_analyse_noter_coup" in gml, "mémoire du coup")
+    check("function combat_move_nom" in gml and "function combat_action_stats_texte" in gml, "nom du coup et stats du bandeau")
+    check("function combat_savoir_noter_coup" in gml and "function combat_analyse_souris_au_menu" in gml, "decouverte et clic de visee")
+    check("Pas encore utilisée." in gml and "Pas encore découverte." in gml, "coups et stats masques")
+    check("function combat_stat_brute" in gml, "stats lues sur l'instance ou le JSON")
+    check("function combat_analyse_zoom_zone" in gml and "analyse_detail" in gml, "fiche avant les spécifications")
+    check("function combat_analyse_deplacer" in gml and "combat_analyse_camp_autre" in gml, "au bout du camp, l'autre camp")
+    check("function combat_analyse_hover_seuil" in gml and "return _s * 2" in gml, "survol de deux secondes")
+    create = open(os.path.join(ROOT, "objects", "obj_combat", "Create_0.gml"), encoding="utf-8").read()
+    check("cases_joueur = [1, 1, 1]" in create, "camp joueur aligné au milieu")
+    check("cases_ennemi = [4, 4, 4]" in create, "camp ennemi aligné au milieu")
+    check('return _camp == "ennemi"' in gml, "capacités seulement chez l'ennemi")
+    res = open(os.path.join(ROOT, "scripts", "scr_combat_resolution", "scr_combat_resolution.gml"), encoding="utf-8").read()
+    check("combat_analyse_noter_coup" in res, "le coup est noté à la résolution")
+    cam = open(os.path.join(ROOT, "scripts", "scr_combat_camera", "scr_combat_camera.gml"), encoding="utf-8").read()
+    check("combat_analyse_cadrer" in cam, "la caméra cadre l'analyse")
+    doc = open(os.path.join(ROOT, "docs", "17-analyse.md"), encoding="utf-8").read()
+    check("gp_shoulderlb" in doc and "analyse_coups" in doc, "doc des touches et de la fiche")
+    check("stats_ligne" in doc and "current_stats" in doc, "doc des stats du coup")
+    check("savoir" in doc and "visée" in doc, "doc decouverte et clic de visee")
+    step = open(os.path.join(ROOT, "objects", "obj_turnBasedController", "Step_0.gml"), encoding="utf-8").read()
+    check("current_stats" in step and "combat_action_stats_texte" in step, "bandeau des stats")
+    check("combat_savoir_noter_coup" in step, "decouverte a l'action")
+    check("combat_savoir_charger" in create, "savoir relu au combat")
+    check(step.find("combat_analyse_step") < step.find("combat_cam_update"), "l'analyse passe avant la caméra")
+    check("scr_combat_analyse" in open(os.path.join(ROOT, "test.yyp"), encoding="utf-8").read(), "script dans le projet")
+
+
+HW = 14
+HH = 18
+
+
+def av_boite(x, y):
+    return (x - HW, y - HH, x + HW, y)
+
+
+def av_chevauche(a, b):
+    return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
+
+
+def av_qui(boite, murs, acteurs):
+    for m in murs:
+        if av_chevauche(boite, m):
+            return "mur"
+    for act in acteurs:
+        if av_chevauche(boite, act[:4]):
+            return act[4]
+    return ""
+
+
+def av_axe(x, y, delta, axis, murs, acteurs):
+    pos = x if axis == "x" else y
+    qui = ""
+    if delta == 0:
+        return pos, qui
+    sign = 1 if delta > 0 else -1
+    rest = abs(delta)
+    cx, cy = x, y
+    while rest > 0.0001:
+        step = min(1, rest)
+        nx, ny = cx, cy
+        if axis == "x":
+            nx += sign * step
+        else:
+            ny += sign * step
+        q = av_qui(av_boite(nx, ny), murs, acteurs)
+        if q:
+            qui = q
+            break
+        cx, cy = nx, ny
+        rest -= step
+    return (cx if axis == "x" else cy), qui
+
+
+def av_avancer(x, y, dx, dy, murs, acteurs=None):
+    if acteurs is None:
+        acteurs = []
+    px, qx = av_axe(x, y, dx, "x", murs, acteurs)
+    py, qy = av_axe(px, y, dy, "y", murs, acteurs)
+    return px, py, qx or qy
+
+
+def test_aventure_collisions():
+    vide = []
+    x, y, _q = av_avancer(100, 100, 10, 0, vide)
+    check(x == 110 and y == 100, "libre")
+    mur_d = [(120, 0, 160, 200)]
+    x, y, _q = av_avancer(100, 100, 30, 0, mur_d)
+    check(x == 106 and y == 100, "contact droite")
+    x, y, _q = av_avancer(106, 100, 5, 0, mur_d)
+    check(x == 106, "deja au contact")
+    x, y, _q = av_avancer(160, 100, -40, 0, [(80, 0, 140, 200)])
+    check(x == 154, "contact gauche")
+    x, y, _q = av_avancer(100, 120, 0, 40, [(0, 150, 400, 180)])
+    check(y == 150, "contact bas")
+    x, y, _q = av_avancer(100, 100, 30, 20, [(120, 0, 200, 400)])
+    check(x == 106 and y == 120, "glisse")
+    x, y, _q = av_avancer(100, 100, 30, 30, [(120, 120, 200, 200)])
+    check(x == 130 and y == 120, "coin")
+    mince = [(100, 0, 104, 400)]
+    x, y, _q = av_avancer(80, 100, 50, 0, mince)
+    check(x == 86, "pas de traversee")
+    x, y, _q = av_avancer(50, 80, 0, 0, vide)
+    check(x == 50 and y == 80, "delta nul")
+    x, y, _q = av_avancer(86, 100, -10, 0, mince)
+    check(x == 76, "repart")
+    x, y, _q = av_avancer(100, 100, 15, 0, [(0, 0, 400, 70), (0, 130, 400, 200)])
+    check(x == 115 and y == 100, "couloir")
+    x, y, _q = av_avancer(100, 100, 30.5, 0, mur_d)
+    check(x == 106, "pas fractionnaire")
+    act = [(*av_boite(150, 100), "enc_1")]
+    x, y, qui = av_avancer(100, 100, 80, 0, vide, act)
+    check(x == 122 and qui == "enc_1", "contact creature")
+    x, y, _q = av_avancer(110, 100, 50, 0, [(100, 0, 140, 200)])
+    check(x == 110, "deja dedans")
+
+    data = json.load(open(os.path.join(ROOT, "datafiles", "data", "aventure.json"), encoding="utf-8"))
+    murs = []
+    for m in data["carte"]["murs"]:
+        murs.append((m["x"], m["y"], m["x"] + m["w"], m["y"] + m["h"]))
+    jx, jy = data["joueur"]["x"], data["joueur"]["y"]
+    check(av_qui(av_boite(jx, jy), murs, []) == "", "depart joueur libre")
+    px, py = data["pnj"]["x"], data["pnj"]["y"]
+    check(av_qui(av_boite(px, py), murs, []) == "", "depart guide libre")
+    creatures = json.load(open(os.path.join(ROOT, "datafiles", "data", "creatures.json"), encoding="utf-8"))
+    for cid in data["registre"]:
+        check(cid in creatures, "registre " + cid)
+    dialogues = json.load(open(os.path.join(ROOT, "datafiles", "data", "dialogues.json"), encoding="utf-8"))
+    check(data["dialogue"] in dialogues, "dialogue du guide")
+    check(data["carte"]["largeur"] > 1366 and data["carte"]["hauteur"] > 768, "carte plus grande que la vue")
+
+
+def _ldir_x(length, direction):
+    return math.cos(math.radians(direction)) * length
+
+
+def _ldir_y(length, direction):
+    return -math.sin(math.radians(direction)) * length
+
+
+def suite_libre(x, y, murs, pris, ecart=56, marge=12):
+    boite = (x - HW - marge, y - HH - marge, x + HW + marge, y)
+    if av_qui(boite, murs, []) == "mur":
+        return False
+    for px, py in pris:
+        if math.hypot(x - px, y - py) < ecart:
+            return False
+    return True
+
+
+def suite_aise(x, y, murs):
+    ok = 0
+    for dx, dy in ((48, 0), (-48, 0), (0, 48), (0, -48)):
+        if av_qui(av_boite(x + dx, y + dy), murs, []) == "":
+            ok += 1
+    return ok >= 2
+
+
+def suite_chercher(ix, iy, murs, pris):
+    if suite_libre(ix, iy, murs, pris) and suite_aise(ix, iy, murs):
+        return (ix, iy)
+    fallback = None
+    fall_d = 1e9
+    rayon = 0
+    while rayon <= 240:
+        n = 1 if rayon == 0 else 8
+        best = None
+        best_d = 1e9
+        for k in range(n):
+            x = ix + _ldir_x(rayon, k * 45)
+            y = iy + _ldir_y(rayon, k * 45)
+            if not suite_libre(x, y, murs, pris):
+                continue
+            d = math.hypot(x - ix, y - iy)
+            if suite_aise(x, y, murs):
+                if d < best_d:
+                    best_d = d
+                    best = (x, y)
+            elif d < fall_d:
+                fall_d = d
+                fallback = (x, y)
+        if best is not None:
+            return best
+        rayon += 16
+    return fallback if fallback else (ix, iy)
+
+
+def suite_ideaux(px, py, dx, dy, n):
+    length = math.hypot(dx, dy)
+    if length < 0.01:
+        dx, dy, length = 0, 1, 1
+    bx, by = -dx / length, -dy / length
+    sx, sy = -by, bx
+    out = []
+    for i in range(n):
+        col = (0, -1, 1)[i % 3]
+        row = i // 3
+        back = 72 + row * 64
+        lat = col * 64
+        out.append((px + bx * back + sx * lat, py + by * back + sy * lat))
+    return out
+
+
+def suite_placer(px, py, dx, dy, n, murs):
+    pris = [(px, py)]
+    pts = []
+    for ideal in suite_ideaux(px, py, dx, dy, n):
+        p = suite_chercher(ideal[0], ideal[1], murs, pris)
+        pts.append(p)
+        pris.append(p)
+    return pts
+
+
+def test_aventure_suite():
+    vide = []
+    pts = suite_placer(400, 500, 0, 1, 3, vide)
+    check(len(pts) == 3, "trois places")
+    check(abs(pts[0][0] - 400) < 0.01 and abs(pts[0][1] - 428) < 0.01, "centre derriere")
+    check(abs(pts[1][0] - 336) < 0.01 and abs(pts[1][1] - 428) < 0.01, "gauche")
+    check(abs(pts[2][0] - 464) < 0.01 and abs(pts[2][1] - 428) < 0.01, "droite")
+    for i, p in enumerate(pts):
+        check(math.hypot(p[0] - 400, p[1] - 500) >= 56, "loin du joueur")
+        check(suite_aise(p[0], p[1], vide), "place pour marcher")
+        for q in pts[i + 1:]:
+            check(math.hypot(p[0] - q[0], p[1] - q[1]) >= 56, "espace entre eux")
+    six = suite_placer(400, 500, 0, 1, 6, vide)
+    check(len(six) == 6, "six places")
+    for i, p in enumerate(six):
+        check(math.hypot(p[0] - 400, p[1] - 500) >= 56, "six loin du joueur")
+        for q in six[i + 1:]:
+            check(math.hypot(p[0] - q[0], p[1] - q[1]) >= 56, "six espaces")
+    mur = [(0, 390, 800, 450)]
+    coin = suite_placer(400, 500, 0, 1, 1, mur)
+    check(suite_libre(coin[0][0], coin[0][1], mur, [(400, 500)]), "evite le mur")
+    check(math.hypot(coin[0][0] - 400, coin[0][1] - 500) >= 56, "mur loin du joueur")
+    dos = suite_ideaux(400, 500, 0, -1, 1)
+    check(dos[0][1] > 500, "derriere quand on regarde en haut")
+
+
+VUE_W = 1366
+VUE_H = 768
+# Mêmes fractions que combat_terrain_frac_x / combat_terrain_frac_y.
+FRAC_X = (0.08, 0.21, 0.34, 0.66, 0.79, 0.92)
+FRAC_Y = (0.25, 0.50, 0.75)
+
+
+def cases_camp(haut, bas, dresseur, cote):
+    if cote == "joueur":
+        return [1, 1, 1]
+    return [4, 4, 4]
+
+
+def colonne_x(col, gw):
+    return gw * FRAC_X[col]
+
+
+def ligne_y(slot, gh):
+    return gh * FRAC_Y[slot]
+
+
+def grille_cellule(cx, cy, dx, dy, col, slot):
+    along = colonne_x(col, VUE_W) - VUE_W * 0.5
+    lat = ligne_y(slot, VUE_H) - VUE_H * 0.5
+    return (cx + along, cy + lat)
+
+
+def grille_cellules(cx, cy, dx, dy):
+    cell = []
+    for col in range(6):
+        for slot in range(3):
+            cell.append(grille_cellule(cx, cy, dx, dy, col, slot))
+    return cell
+
+
+def grille_score(cell, occ, murs):
+    pris = []
+    score = 0
+    for col, slot in occ:
+        p = cell[col * 3 + slot]
+        libre = suite_libre(p[0], p[1], murs, pris) and suite_aise(p[0], p[1], murs)
+        vers = col + 1 if col <= 2 else col - 1
+        avant = True
+        if 0 <= vers <= 5:
+            np = cell[vers * 3 + slot]
+            if av_qui(av_boite(np[0], np[1]), murs, []) != "":
+                avant = False
+        if libre and avant:
+            score += 1
+        pris.append(p)
+    return score
+
+
+def grille_chercher(px, py, ex, ey, occ, murs):
+    dx, dy = ex - px, ey - py
+    cx0, cy0 = (px + ex) * 0.5, (py + ey) * 0.5
+    besoin = len(occ)
+    best = None
+    best_s = -1
+    rayon = 0
+    while rayon <= 240:
+        n = 1 if rayon == 0 else 8
+        for k in range(n):
+            cx = cx0 + _ldir_x(rayon, k * 45)
+            cy = cy0 + _ldir_y(rayon, k * 45)
+            cell = grille_cellules(cx, cy, dx, dy)
+            score = grille_score(cell, occ, murs)
+            if score > best_s:
+                best_s = score
+                best = {"cell": cell, "cx": cx, "cy": cy, "score": score}
+            if score >= besoin:
+                return best
+        rayon += 16
+    return best
+
+
+def cadre_1v1(cx, cy):
+    return {
+        "x": cx - VUE_W * 0.5,
+        "y": cy - VUE_H * 0.5,
+        "w": VUE_W,
+        "h": VUE_H,
+        "cx": cx,
+        "cy": cy,
+    }
+
+
+def ecran_hud(gx, gy, cam_x, cam_y, zoom, gw, gh):
+    if zoom <= 1.01:
+        return gx, gy
+    return (gx - cam_x) * zoom + gw * 0.5, (gy - cam_y) * zoom + gh * 0.5
+
+
+def ecran_monde(wx, wy, base, cam_x, cam_y, zoom, gw, gh):
+    vx, vy, vw, vh = vue_monde(base, cam_x, cam_y, zoom, gw, gh, zoom > 1.01)
+    return (wx - vx) / vw * gw, (wy - vy) / vh * gh
+
+
+def test_aventure_mise():
+    check(cases_camp(True, True, True, "joueur") == [1, 1, 1], "joueur au milieu")
+    check(cases_camp(True, False, True, "joueur") == [1, 1, 1], "toujours la colonne du milieu")
+    check(cases_camp(True, False, False, "ennemi") == [4, 4, 4], "sauvage au milieu")
+    occ = [(1, 0), (1, 2), (1, 1), (4, 0)]
+    g = grille_chercher(800, 1000, 1200, 1000, occ, [])
+    check(g["score"] == 4, "terrain ouvert")
+    mur = [(560, 760, 810, 1260)]
+    g2 = grille_chercher(800, 1000, 1200, 1000, occ, mur)
+    check(g2["score"] == 4, "mur encore jouable")
+    check(abs(g2["cx"] - 1000) > 1 or abs(g2["cy"] - 1000) > 1, "la grille quitte le mur")
+    vertical = grille_cellules(800, 1000, 0, 400)
+    check(vertical[1 * 3 + 1][0] < vertical[4 * 3 + 1][0], "approche verticale : joueur a gauche")
+    check(vertical[1 * 3][1] < vertical[1 * 3 + 2][1], "le haut de la colonne reste au-dessus")
+
+
+def vue_monde(base, cam_x, cam_y, zoom, gw, gh, active):
+    if (not active) or zoom <= 1.01:
+        return base["x"], base["y"], base["w"], base["h"]
+    if zoom < 0.05:
+        zoom = 0.05
+    vw = base["w"] / zoom
+    vh = base["h"] / zoom
+    vx = base["x"] + (cam_x - gw / (2 * zoom)) * base["w"] / gw
+    vy = base["y"] + (cam_y - gh / (2 * zoom)) * base["h"] / gh
+    return vx, vy, vw, vh
+
+
+def test_placements_1v1():
+    dirs = [(120, 0), (0, 140), (-40, 90)]
+    sizes = [(1366, 768), (1920, 1080), (1280, 720)]
+    zooms = [1, 1.12, 1.16, 1.32, 1.38, 1.55, 1.88, 2.15]
+    cx, cy = 1000.0, 2000.0
+    mismatches = []
+    for dx, dy in dirs:
+        cell = grille_cellules(cx, cy, dx, dy)
+        if not (cell[1 * 3 + 1][0] < cell[4 * 3 + 1][0]):
+            mismatches.append(("gauche", dx, dy))
+        base = cadre_1v1(cx, cy)
+        for gw, gh in sizes:
+            for col in range(6):
+                for slot in range(3):
+                    wx, wy = cell[col * 3 + slot]
+                    gx, gy = colonne_x(col, gw), ligne_y(slot, gh)
+                    sx = (wx - base["x"]) / base["w"] * gw
+                    sy = (wy - base["y"]) / base["h"] * gh
+                    if abs(sx - gx) > 0.05 or abs(sy - gy) > 0.05:
+                        mismatches.append(("place", col, slot, gw, gh))
+                    for zoom in zooms:
+                        cam_x, cam_y = gx, gy - 8
+                        biais = gw * 0.10 / max(zoom, 1)
+                        cam_x += -biais if col <= 2 else biais
+                        hx, hy = ecran_hud(gx, gy, cam_x, cam_y, zoom, gw, gh)
+                        mx, my = ecran_monde(wx, wy, base, cam_x, cam_y, zoom, gw, gh)
+                        if abs(hx - mx) > 0.05 or abs(hy - my) > 0.05:
+                            mismatches.append(("zoom", col, slot, zoom, gw))
+                    hx, hy = ecran_hud(gx, gy, gw * 0.5, gh * 0.5, 1, gw, gh)
+                    mx, my = ecran_monde(wx, wy, base, gw * 0.5, gh * 0.5, 1, gw, gh)
+                    if abs(hx - gx) > 0.05 or abs(mx - gx) > 0.05 or abs(hy - gy) > 0.05 or abs(my - gy) > 0.05:
+                        mismatches.append(("decision", col, slot, gw))
+            for u in (0.0, 0.35, 0.5, 1.0):
+                cam_x = (0.12 + 0.76 * u) * gw
+                cam_y = 0.48 * gh + math.sin(u * math.pi * 2) * (0.06 * gh)
+                for col, slot in ((0, 0), (1, 1), (2, 2), (3, 0), (4, 1), (5, 2)):
+                    wx, wy = cell[col * 3 + slot]
+                    gx, gy = colonne_x(col, gw), ligne_y(slot, gh)
+                    hx, hy = ecran_hud(gx, gy, cam_x, cam_y, 1.55, gw, gh)
+                    mx, my = ecran_monde(wx, wy, base, cam_x, cam_y, 1.55, gw, gh)
+                    if abs(hx - mx) > 0.05 or abs(hy - my) > 0.05:
+                        mismatches.append(("defile", col, slot, u, gw))
+            for camp, milieu, ecran, col in (("joueur", 0.21, 0.72, 1), ("ennemi", 0.79, 0.28, 4)):
+                zoom = 1.32
+                cam_x = (milieu - (ecran - 0.5) / zoom) * gw
+                cam_y = 0.50 * gh
+                zx, zy = milieu * gw, 0.50 * gh
+                hx, hy = ecran_hud(zx, zy, cam_x, cam_y, zoom, gw, gh)
+                if abs(hx - ecran * gw) > 0.05 or abs(hy - zy) > 0.05:
+                    mismatches.append(("analyse-zone", camp, gw))
+                wx, wy = cell[col * 3 + 1]
+                gx, gy = colonne_x(col, gw), ligne_y(1, gh)
+                hx, hy = ecran_hud(gx, gy, cam_x, cam_y, zoom, gw, gh)
+                mx, my = ecran_monde(wx, wy, base, cam_x, cam_y, zoom, gw, gh)
+                if abs(hx - mx) > 0.05 or abs(hy - my) > 0.05:
+                    mismatches.append(("analyse-monde", camp, gw))
+                zoom = 2.15
+                decal = gw * 0.13 / zoom
+                cam_x = gx - decal if camp == "joueur" else gx + decal
+                cam_y = gy - 12
+                hx, hy = ecran_hud(gx, gy, cam_x, cam_y, zoom, gw, gh)
+                mx, my = ecran_monde(wx, wy, base, cam_x, cam_y, zoom, gw, gh)
+                want = (0.5 + 0.13) if camp == "joueur" else (0.5 - 0.13)
+                if abs(hx - mx) > 0.05 or abs(hy - my) > 0.05 or abs(hx / gw - want) > 0.01:
+                    mismatches.append(("analyse-detail", camp, gw, hx / gw))
+    check(len(mismatches) == 0, "placements et zooms identiques au 1vs1")
+    if mismatches:
+        print("  exemple:", mismatches[:8])
+
+
+def test_zoom_monde():
+    base = {"x": 100.0, "y": 200.0, "w": 1422.0, "h": 800.0}
+    gw, gh = 1366.0, 768.0
+    vx, vy, vw, vh = vue_monde(base, gw * 0.5, gh * 0.5, 1, gw, gh, False)
+    check(abs(vx - 100) < 0.01 and abs(vy - 200) < 0.01, "zoom 1 laisse le cadre")
+    check(abs(vw - 1422) < 0.01 and abs(vh - 800) < 0.01, "zoom 1 garde la taille")
+    fx, fy = 400.0, 300.0
+    wx = base["x"] + fx / gw * base["w"]
+    wy = base["y"] + fy / gh * base["h"]
+    vx, vy, vw, vh = vue_monde(base, fx, fy, 2, gw, gh, True)
+    check(abs((vx + vw * 0.5) - wx) < 0.05, "le zoom centre le point en x")
+    check(abs((vy + vh * 0.5) - wy) < 0.05, "le zoom centre le point en y")
+    check(abs(vw - base["w"] / 2) < 0.01 and abs(vh - base["h"] / 2) < 0.01, "le zoom divise la vue")
+
+
+def test_aventure_sources():
+    gml = open(os.path.join(ROOT, "scripts", "scr_aventure", "scr_aventure.gml"), encoding="utf-8").read()
+    check("function aventure_avancer" in gml, "avancer")
+    check("function aventure_collision_tests" in gml, "tests gml")
+    check("AVENTURE_BOX_HW 14" in gml and "AVENTURE_BOX_H 18" in gml, "taille de boite")
+    check("aventure_collision_tests()" in gml, "tests lances")
+    check("creature_ow_appliquer" in gml, "sprites ow")
+    check("spr_c_adv_walk_" in gml and "spr_c_adv_attack1_d" in gml and "function aventure_hero_animer" in gml, "sprites aventurier")
+    check("function aventure_camera_step" in gml and "AVENTURE_CAM_AHEAD 56" in gml, "camera")
+    check("function aventure_camera_poser" in gml and "view_camera[0]" in gml, "camera branchee sur la vue")
+    check("function aventure_draw_fond" in gml and "spr_proto_room_floor" in gml, "fond tuile")
+    check('av_kind == "equipe"' in gml, "equipe sans collision")
+    check("function aventure_suite_placer" in gml and "AVENTURE_SUITE_ECART 56" in gml, "placement de la suite")
+    check("aventure_lancer_rencontre(_ctrl)" in gml, "combat quand la place est prise")
+    check("function aventure_mise_preparer" in gml and "AVENTURE_MISE_VIT" in gml, "marche visible")
+    check("function aventure_combat_sur_place" in gml and "obj_turnBasedController" in gml, "tour par tour sur la carte")
+    check("function aventure_combat_draw_monde" in gml and "camera_set_view_size" in gml, "sprites dans la room et vue adaptee")
+    check("combat_cam_vue_monde" in gml and "function aventure_cadre_coin" in gml, "la room suit le zoom de combat")
+    check("cam_vw" in gml and "view_xview[0]" in gml, "le defilement ne recalcule pas la taille")
+    check("room_goto(rm_test_tbRPG)" not in gml, "pas de room noire")
+    hud = open(os.path.join(ROOT, "scripts", "scr_combat_hud", "scr_combat_hud.gml"), encoding="utf-8").read()
+    utils = open(os.path.join(ROOT, "scripts", "scr_combat_utils", "scr_combat_utils.gml"), encoding="utf-8").read()
+    check("aventure_combat_sur_place()" in hud, "le fond fixe ne couvre pas la carte")
+    check("function combat_colonne_x" in utils and "function combat_terrain_frac_x" in utils, "fractions du 1vs1")
+    check("function aventure_grille_gui" in gml and "combat_colonne_x(_col, _gw)" in gml, "l'aventure reprend ces fractions")
+    check("function aventure_placements_comme_1v1" in gml and "AVENTURE_GRILLE_PAS" not in gml, "plus de grille serre")
+    check("intro = 48" not in gml and "fondu" not in gml, "pas de fondu")
+    data = json.load(open(os.path.join(ROOT, "datafiles", "data", "aventure.json"), encoding="utf-8"))
+    check(data["carte"].get("fond") == "spr_proto_room_floor", "fond dans le json")
+    check("function aventure_vitesse_sprite" in gml and "15 / _spd" in gml, "quinze images par seconde")
+    check("game_get_speed" not in gml, "plus de division par le fps du jeu")
+    check("image_speed = 0.18" not in gml, "plus de vitesse inventee")
+    check("savoir: {}" in gml and "function aventure_savoir_connu" in gml, "savoir en sauvegarde")
+    check('menu = "racine"' in gml and "function aventure_menu_ouvrir_dresseur" in gml, "echap ouvre le menu")
+    check("function aventure_dresseur_id" in gml and "global.ow_dresseur = _dr_id" in gml, "le dresseur du combat vient du menu")
+    check("function aventure_suite_terrain" in gml and "aventure_suite_terrain(_ctrl)" in gml, "deux creatures suivent")
+    check("AVENTURE_VUE_H * 0.25 * (2 + _bi)" not in gml, "le banc ne se place pas derriere")
+    check('dresseur: aventure_dresseur_defaut()' in gml, "emplacement avec dresseur")
+    check(data.get("dresseur") == "dresseur_test", "dresseur par defaut")
+    yy = open(os.path.join(ROOT, "objects", "obj_aventure", "obj_aventure.yy"), encoding="utf-8").read()
+    check('"eventNum":2' in yy and '"eventType":3' in yy, "fin de step")
+    check("function aventure_ajouter_pris" in gml and 'regle_get("equipe.max"' in gml, "equipe et capture")
+    check('type: "sauvage"' in gml, "combat sauvage")
+    check("dialogue_lancer" in gml, "dialogue")
+    hub = open(os.path.join(ROOT, "objects", "obj_menu_Home", "Create_0.gml"), encoding="utf-8").read()
+    check('"Test aventure"' in hub, "entree du hub")
+    step = open(os.path.join(ROOT, "objects", "obj_menu_Home", "Step_0.gml"), encoding="utf-8").read()
+    check('screen == "aventure"' in step and "case 8:" in step, "ecran du hub")
+    data = open(os.path.join(ROOT, "scripts", "scr_creatures_data", "scr_creatures_data.gml"), encoding="utf-8").read()
+    check('data_load_json("data/aventure.json")' in data, "data_init")
+    yyp = open(os.path.join(ROOT, "test.yyp"), encoding="utf-8").read()
+    check("obj_aventure" in yyp and "rm_aventure" in yyp and "scr_aventure" in yyp, "projet")
+    nav = open(os.path.join(ROOT, "tools", "lonk_engine", "core.js"), encoding="utf-8").read()
+    check('id: "registre"' in nav and "aventure.json" in nav, "page engine")
+    check("18-aventure.md" in open(os.path.join(ROOT, "docs", "README.md"), encoding="utf-8").read(), "index doc")
+
+
+def test_souris_cooldown():
+    r, c = souris_avancer(0, False, True, False, 16)
+    check(r == 30000 and not c, "touche sans bouger : 30s")
+    r, c = souris_avancer(30000, False, False, True, 16)
+    check(r == 2000 and c, "la souris qui bouge passe a 2s")
+    r, c = souris_avancer(2000, True, False, True, 500)
+    check(r == 1500 and c, "bouger encore ne relance pas")
+    r, c = souris_avancer(1500, True, True, False, 16)
+    check(r == 30000 and not c, "nouvelle touche : 30s")
+    r, c = souris_avancer(100, True, False, False, 100)
+    check(r == 0 and not c, "fin du cooldown")
+    arm, out = quitte_scope(False, False)
+    check(not arm and not out, "dehors sans etre entre")
+    arm, out = quitte_scope(False, True)
+    check(arm and not out, "entrer arme le scope")
+    arm, out = quitte_scope(True, False)
+    check(out and not arm, "sortir du scope quitte")
+
+
 if __name__ == "__main__":
     test_rect()
     test_bascule_table()
@@ -634,6 +1231,14 @@ if __name__ == "__main__":
     test_gml_contient_les_gardes()
     test_ecran_fin()
     test_ordre_et_camera()
+    test_analyse()
+    test_souris_cooldown()
+    test_aventure_collisions()
+    test_aventure_suite()
+    test_aventure_mise()
+    test_zoom_monde()
+    test_placements_1v1()
+    test_aventure_sources()
     if FAILS:
         print(f"{FAILS} test(s) failed")
         sys.exit(1)

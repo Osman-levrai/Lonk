@@ -23,6 +23,7 @@ hub_items = [
     "Configurer les touches",
     "Scénarios de test (scenarios.json)",
     "Écran de fin (aperçu)",
+    "Test aventure",
 ];
 sc_focus = 0;
 sc_scroll = 0;
@@ -31,4 +32,5 @@ sc_ids = [];
 activer();
 
 data_init();
+aventure_hub_reprise();
 scenario_consommer_launch_file();

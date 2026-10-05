@@ -130,7 +130,7 @@ function check_sacrifice_talent(_cible, _degats) {
     return _degats;
 }
 
-/// @description STAB — talent Maîtrise du type (×1,2 si le move partage un type du lanceur).
+/// @description STAB — talent Maîtrise du type. Le coefficient est regles.json → formule.stab (voir docs/16-formule.md).
 function combat_talent_maitrise_type_mult(_acteur, _move) {
     if (!instance_exists(_acteur) || !instance_exists(_move)) return 1.0;
     if (!instance_exists(_acteur.talent) || !variable_instance_exists(_acteur.talent, "talent_id")) return 1.0;
@@ -138,7 +138,7 @@ function combat_talent_maitrise_type_mult(_acteur, _move) {
 
     var _types = combat_get_defender_types(_acteur);
     for (var i = 0; i < array_length(_types); i++) {
-        if (_types[i] == _move.type) return 1.2;
+        if (_types[i] == _move.type) return regle_get("formule.stab", 1.2);
     }
     return 1.0;
 }

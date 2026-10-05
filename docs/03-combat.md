@@ -29,7 +29,7 @@ Règle inchangée : dresseur ennemi à 0 PV → `victoire` ; dresseur joueur à 
 |----------|--------|--------|
 | `victoire` | VICTOIRE | L'adversaire est K.O. |
 | `defaite` | DÉFAITE | Votre dresseur est K.O. |
-| `capture` | CAPTURÉ | La créature rejoint le PC. |
+| `capture` | CAPTURÉ | La créature rejoint le PC. Depuis le test aventure, elle rejoint l'équipe (6) ou la boîte de l'emplacement. |
 
 La carte montre les deux camps (dresseur en tête, puis l’équipe) avec PV et le nombre de K.O. Le dresseur a un repère coloré. En capture, sa ligne adverse est marquée **PC**.
 
@@ -88,15 +88,22 @@ Pipeline simplifié (`scr_combat_resolution`) :
 8. Application HP, statuts, VFX
 9. `ON_HIT_DEALT` ; si K.O. : `notify_death_hooks` puis `ON_KO_DEALT` ; après toutes les cibles : `AFTER_ATTACK`. Fin de tour : `ON_TURN_END` pour chaque acteur présent. Les effets `effets` des moves (langage d'effets) sont exécutés sur ces mêmes hooks — [14-effets.md](14-effets.md).
 
-Formule debug (voir `combat_debug_compute_damage`) :
-
-```
-ceil((ATK × Puissance × Zone_ATK × Affinité) / (3 × DEF × Zone_DEF))
-```
+Formule (voir [16-formule.md](16-formule.md)) : une expression dans `regles.json → formule.expr`, une pour le physique et une pour le spécial. Elle peut lire toutes les stats du lanceur et du receveur, leurs bonus de case, la puissance, l'affinité et le diviseur. Le jeu fait le plafond, puis `formule.stab` et `formule.multi_decay`. L'éditeur Combat → Formule écrit ces expressions. Les défauts reproduisent attaque × puissance × zone / (diviseur × défense × zone).
 
 ## Déplacement & grille
 
-**Rendu GUI** (`obj_combat`) : fond uni `combat_hud_fond_terrain` (fixe), puis `scr_draw_terrain` — zones joueur/ennemi, séparateur et labels G/C/D via `combat_hud_draw_terrain_zones` (même transform que la grille : `combat_cam_transform_pos`). La frontière entre camps est entre les colonnes 2 et 3, pas au milieu écran pendant un zoom.
+**Rendu GUI** (`obj_combat`) : fond uni `combat_hud_fond_terrain` (fixe, tests rapide et libre), puis `scr_draw_terrain` — zones joueur/ennemi, séparateur et labels G/C/D via `combat_hud_draw_terrain_zones` (même transform que la grille : `combat_cam_transform_pos`). La frontière entre camps est entre les colonnes 2 et 3, pas au milieu écran pendant un zoom. Un combat du test aventure ne quitte pas la carte : le sol reste la room, les sprites sont dessinés dessus, et **le même zoom** (`cam_x`, `cam_y`, `cam_zoom`) recadre la vue via `combat_cam_vue_monde`. Le texte et le menu restent en HUD. Voir [18-aventure.md](18-aventure.md).
+
+**Départ** (`cases_joueur` / `cases_ennemi`, index `[créature du haut, créature du bas, dresseur]`) : tout un camp partage la colonne du milieu de **son** terrain. Les trois restent l'un au-dessus de l'autre (haut, dresseur, bas).
+
+| Camp | Colonne | Cases |
+|------|---------|--------|
+| Joueur | C, milieu du côté gauche | `[1, 1, 1]` |
+| Ennemi | C, milieu du côté droit | `[4, 4, 4]` |
+
+Les colonnes G et D de chaque camp restent vides au départ. Un déplacement peut les occuper ensuite.
+
+À l'écran, les six colonnes sont à 8 %, 21 %, 34 %, 66 %, 79 % et 92 % de la largeur, et les trois lignes à 25 %, 50 % et 75 % de la hauteur (`combat_terrain_frac_x` / `combat_terrain_frac_y`). Le test aventure pose les mêmes cases dans la room, joueur à gauche et ennemi à droite, sous une vue 1366×768 centrée sur le terrain. Un zoom qui cadre une case en 1vs1 cadre donc le même point de l'écran.
 
 - Cases numérotées ; poids pour poussée
 - Statuts : entrave, `mouvement_inverse` (déplacement inversé — `scr_move_effects` / `combat_deplacement_case_effective`)
@@ -149,7 +156,7 @@ Debug : `combat_debug_log_hook`, `combat_debug_log_talent_effet`.
 
 ## Animations & caméra
 
-Script : `scr_combat_camera` (`combat_cam_update`, appelé chaque step par `obj_turnBasedController`). Le terrain, les PV et les points d'action suivent `combat_cam_transform_pos`. Les menus de choix suivent la **créature du tour** à l'écran — [15-points-action-read.md](15-points-action-read.md).
+Script : `scr_combat_camera` (`combat_cam_update`, appelé chaque step par `obj_turnBasedController`). Le test rapide, le test libre et le test aventure lisent la même caméra. En rapide et en libre, le plateau est en HUD : `combat_cam_transform_pos`. En aventure, le sol est dans la room : `combat_cam_vue_monde` applique ce zoom à la vue, et les positions de grille restent celles du plan large pour ne pas zoomer deux fois. Les menus de choix suivent la **créature du tour** à l'écran — [15-points-action-read.md](15-points-action-read.md).
 
 - Config par créature/dresseur : `sprites_combat` dans JSON (`camera.zoom`, `camera.zoom_impact`)
 - Dash phased : `dash_sub_phase`, `impact_hold_frames` sur controller
@@ -162,18 +169,19 @@ Le déplacement vers la cible est lent (lerp ~0,065) pour que le zoom **entre** 
 
 | Moment | Zoom | Où regarde la caméra |
 |--------|------|----------------------|
-| Début du choix (racine, capacités, équipe…) | **1,72** | La créature qui doit agir. Le cadre est décalé pour laisser le menu sur le côté extérieur (joueur → créature un peu à droite, ennemi → un peu à gauche). |
-| Page **Déplacement**, placement de terrain, visée d'une capacité, retarget, ou choix de cible Read | **1,12** | Centre du terrain, la même vue large. |
+| Prise de décision (racine, capacités, équipe, déplacement, pose, visée, Read) | **1** | Centre du terrain. Tout le plateau reste à l'écran. Toucher un bouton ne zoome pas. |
 | Résolution d'un **déplacement** | **1,12** | Le personnage qui se déplace (`vfx_cam_zoom` forcé, le suivi ne rezoom pas). |
 | Résolution d'une capacité | `sprites_combat.camera.zoom`, puis punch `zoom_impact` | L'attaquant. |
+| **Analyse**, fiche (A / E, flèches, survol) | **1,32** | Toute la zone, décalée pour laisser le panneau. L'anneau doré marque la personne lue. |
+| **Analyse**, spécifications (Entrée) | **2,15** | Cette personne, gros plan à côté du panneau. Détail : [17-analyse.md](17-analyse.md). |
 
-Dès qu'on quitte la visée (déplacement, capacité, Read), le zoom créature revient.
+Une animation de coup reprend la caméra même si l'analyse est ouverte. À la fin du coup, la décision retrouve le plan global. Ces zooms sont les mêmes en test rapide, en test libre et en test aventure. En aventure, ils déplacent la vue de la room au lieu de laisser le sol fixe.
 
 ### Trois caméras au repos
 
-En **planification**, si aucune touche, aucun clic et la souris ne bouge pas pendant **2,6 s**, un plan est tiré au hasard. À la fin du plan, un autre est choisi (pas le même deux fois de suite). Bouger ou cliquer revient tout de suite au zoom du tour.
+En **planification**, si aucune touche, aucun clic et la souris ne bouge pas pendant **2,6 s**, un plan est tiré au hasard. À la fin du plan, un autre est choisi (pas le même deux fois de suite). Bouger ou cliquer revient tout de suite au plan global.
 
-Ça ne se lance pas pendant un déplacement, une visée, un placement de terrain, ni pendant une animation de coup. Le choix d'ordre (`ORDRE_EGALITE`) remet la vue large (`combat_cam_reset`) pour garder le panneau dans le couloir entre les zones.
+Ça ne se lance pas pendant un déplacement, une visée, un placement de terrain, une animation de coup, ni pendant l'analyse. Le choix d'ordre (`ORDRE_EGALITE`) remet la vue large (`combat_cam_reset`) pour garder le panneau dans le couloir entre les zones.
 
 | Id | Plan | Zoom | Mouvement |
 |----|------|------|-----------|
@@ -192,3 +200,4 @@ En **planification**, si aucune touche, aucun clic et la souris ne bouge pas pen
 | Marque persistante | `effets_triggers` + `scr_combat_triggers` |
 | Feedback joueur | `scr_combat_vfx`, `scr_creature_sprites` |
 | Menu de planification | `scr_combat_menu` (pages) + `obj_menu_ciblage` (visée) — [15](15-points-action-read.md) |
+| Analyse d'un combattant | `scr_combat_analyse` — [17](17-analyse.md) |

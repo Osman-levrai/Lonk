@@ -133,6 +133,58 @@ function combat_action_payer(_action) {
     return true;
 }
 
+/// @description Après une action payée, le même acteur rejoue s'il lui reste des points.
+///              Passer, ou une action gratuite, termine sa planification.
+function combat_pa_doit_reprendre(_actif, _type, _cout, _reste) {
+    if (!_actif) return false;
+    if (_type == "passer") return false;
+    if (_cout <= 0) return false;
+    return _reste > 0;
+}
+
+function combat_pa_reprendre(_acteur, _type, _cout) {
+    return combat_pa_doit_reprendre(combat_pa_actif(), _type, _cout, combat_pa_get(_acteur));
+}
+
+/// @description Plus aucun point : on saute l'acteur (sauf pendant une read).
+function combat_pa_epuise(_acteur) {
+    if (!combat_pa_actif() || !instance_exists(_acteur) || !instance_exists(obj_combat)) return false;
+    var _e = obj_combat.read_etat;
+    if (_e == "cible" || _e == "prediction" || _e == "bonus") return false;
+    return combat_pa_get(_acteur) <= 0;
+}
+
+/// @description Libellé court d'une action déjà posée ce tour.
+function combat_action_libelle(_action) {
+    var _t = _action[$ "type_action"] ?? "";
+    if (_t == "capacite") {
+        var _m = undefined;
+        if (is_struct(_action[$ "data"]) && variable_struct_exists(_action.data, "move")) _m = _action.data.move;
+        if (instance_exists(_m) && variable_instance_exists(_m, "nom")) return combat_menu_texte(_m.nom);
+        return "Capacité";
+    }
+    if (_t == "deplacement") return "Déplacement";
+    if (_t == "switch") return "Changement";
+    if (_t == "capture") return "Capture";
+    if (_t == "read") return "Read";
+    return "";
+}
+
+/// @description Actions déjà planifiées par cet acteur pendant ce tour (hors Passer).
+function combat_actions_acteur(_combat, _acteur) {
+    var _out = [];
+    if (!instance_exists(_combat) || !instance_exists(_acteur)) return _out;
+    var _camp = get_actor_team(_acteur);
+    var _arr = (_camp == "ennemi") ? _combat.actions_ennemi : _combat.actions_joueur;
+    if (!is_array(_arr)) return _out;
+    for (var i = 0; i < array_length(_arr); i++) {
+        if (_arr[i].acteur != _acteur) continue;
+        if (_arr[i].type_action == "passer") continue;
+        array_push(_out, _arr[i]);
+    }
+    return _out;
+}
+
 /// @description Rend les points d'une action annulée (réels ou potentiels).
 function combat_pa_rembourser(_combat, _action) {
     var _cout = _action[$ "cout_pa"] ?? 0;
@@ -210,7 +262,12 @@ function combat_read_valider(_combat, _dresseur, _prediction) {
 
 /// @description Fin des actions bonus : le planificateur passe à l'acteur suivant.
 function combat_read_terminer_bonus(_combat) {
+    var _dr = _combat.read_dresseur;
     combat_read_reset_etat(_combat);
+    if (instance_exists(_dr) && combat_pa_actif() && combat_pa_get(_dr) > 0) {
+        _combat.activer();
+        return;
+    }
     if (combat_planning_use_global()) {
         _combat.planning_global_index++;
         combat_planning_suivant(_combat);
@@ -536,7 +593,9 @@ function combat_menu_racine_souris(_combat) {
 /// @description F9 — abandonne le combat et revient au hub (room Home).
 function combat_quitter_vers_hub() {
     global.game_paused = false;
+    jeu_souris_relacher();
     if (variable_global_exists("combat_retour_room")) global.combat_retour_room = -1;
+    if (variable_global_exists("aventure_sur_place")) global.aventure_sur_place = false;
     room_goto(Home);
 }
 

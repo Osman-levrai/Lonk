@@ -126,6 +126,7 @@ function combat_preparer_cibles_action(_action) {
             obj_combat.menu_ciblage.ouvrir_retarget(_action);
             if (instance_exists(obj_turnBasedController)) {
                 obj_turnBasedController.current_text = "Cible KO ! Choisissez une nouvelle cible.";
+                obj_turnBasedController.current_stats = "";
             }
             obj_turnBasedController.etat_combat = "RETARGET";
             return false;
@@ -195,29 +196,38 @@ function combat_sync_acteurs_terrain() {
     }
 }
 
+// Fractions d'écran du 1vs1. L'aventure pose ses cases pour tomber dessus.
+// voir docs/03-combat.md
+function combat_terrain_frac_x(_case) {
+    if (_case == 0) return 0.08;
+    if (_case == 1) return 0.21;
+    if (_case == 2) return 0.34;
+    if (_case == 3) return 0.66;
+    if (_case == 4) return 0.79;
+    if (_case == 5) return 0.92;
+    return 0.5;
+}
+
+function combat_terrain_frac_y(_slot) {
+    if (_slot == 0) return 0.25;
+    if (_slot == 2) return 0.75;
+    return 0.50;
+}
+
+function combat_colonne_x(_case, _gw) {
+    return _gw * combat_terrain_frac_x(_case);
+}
+
+function combat_ligne_y(_slot, _gh) {
+    return _gh * combat_terrain_frac_y(_slot);
+}
+
 // Convertit une case 0-5 en position GUI
 // _case   : 0-5
 // _slot   : 0=creature0, 1=dresseur, 2=creature1 (ligne verticale)
 // _gw/_gh : dimensions GUI
 function get_pos_terrain_case(_case, _slot, _gw, _gh) {
-    // X : 6 colonnes réparties sur la largeur
-    var colonnes_x = [
-        _gw * 0.08,   // 0 : G_soi
-        _gw * 0.21,   // 1 : C_soi
-        _gw * 0.34,   // 2 : D_soi
-        _gw * 0.66,   // 3 : G_ennemi
-        _gw * 0.79,   // 4 : C_ennemi
-        _gw * 0.92    // 5 : D_ennemi
-    ];
-
-    // Y : 3 lignes
-    var lignes_y = [
-        _gh * 0.25,   // slot 0 : creature 0
-        _gh * 0.50,   // slot 1 : dresseur
-        _gh * 0.75    // slot 2 : creature 1
-    ];
-
-    return { x: colonnes_x[_case], y: lignes_y[_slot] };
+    return { x: combat_colonne_x(_case, _gw), y: combat_ligne_y(_slot, _gh) };
 }
 
 // Retourne toutes les cases occupées sous forme de map_ case→acteur

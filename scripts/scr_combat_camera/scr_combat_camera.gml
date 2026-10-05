@@ -1,7 +1,10 @@
 // ============================================================
-// scr_combat_camera — Caméra virtuelle GUI (zoom + suivi TB)
-// Fond uni = combat_hud_fond_terrain ; zones/séparateur = combat_hud_draw_terrain_zones (transformées).
+// scr_combat_camera — Caméra de combat (zoom + suivi TB)
+// Même focus dans le test rapide, le test libre et le test aventure.
+// Rapide / libre : le plateau est en HUD, combat_cam_transform_pos.
+// Aventure : le sol est dans la room, combat_cam_vue_monde recadre la vue 0.
 // voir docs/03-combat.md (caméra d'action et dérive au repos)
+// Analyse : docs/17-analyse.md — zoom 2,15, le panneau occupe le côté extérieur
 // ============================================================
 
 /// @description Position monde GUI d'un acteur (case + offsets).
@@ -28,6 +31,7 @@ function combat_cam_is_active(_ctrl = undefined) {
 }
 
 /// @description Transforme une position terrain → écran (pan + zoom autour du focus).
+/// Rapide, libre et aventure lisent le même cam_x / cam_y / cam_zoom.
 function combat_cam_transform_pos(_wx, _wy) {
     var _ctrl = obj_turnBasedController;
     if (!instance_exists(_ctrl) || !combat_cam_is_active(_ctrl)) {
@@ -39,6 +43,25 @@ function combat_cam_transform_pos(_wx, _wy) {
         x: (_wx - _ctrl.cam_x) * _ctrl.cam_zoom + _gw * 0.5,
         y: (_wy - _ctrl.cam_y) * _ctrl.cam_zoom + _gh * 0.5,
         scale: _ctrl.cam_zoom
+    };
+}
+
+/// @description Vue monde qui reproduit ce zoom. _base est le plan zoom 1 : coin haut-gauche, largeur, hauteur.
+/// À zoom 1 la vue reste ce cadre. Au-dessus, elle se resserre sur cam_x / cam_y, comme le HUD des autres tests.
+function combat_cam_vue_monde(_base) {
+    var _ctrl = obj_turnBasedController;
+    if (!instance_exists(_ctrl) || !combat_cam_is_active(_ctrl)) {
+        return { x: _base.x, y: _base.y, w: _base.w, h: _base.h };
+    }
+    var _zoom = _ctrl.cam_zoom;
+    if (_zoom < 0.05) _zoom = 0.05;
+    var _gw = max(1, display_get_gui_width());
+    var _gh = max(1, display_get_gui_height());
+    return {
+        x: _base.x + (_ctrl.cam_x - _gw / (2 * _zoom)) * _base.w / _gw,
+        y: _base.y + (_ctrl.cam_y - _gh / (2 * _zoom)) * _base.h / _gh,
+        w: _base.w / _zoom,
+        h: _base.h / _zoom
     };
 }
 
@@ -83,6 +106,7 @@ function combat_cam_plan_acteur() {
 /// @description Le repos ne joue qu'en planification, hors visée et hors déplacement.
 function combat_cam_idle_autorise(_ctrl) {
     if (!instance_exists(_ctrl) || _ctrl.etat_combat != "PLANNING") return false;
+    if (combat_analyse_ouverte()) return false;
     if (combat_cam_en_action(_ctrl)) return false;
     if (combat_cam_visee()) return false;
     return true;
@@ -240,18 +264,10 @@ function combat_cam_vue_large(_ctrl, _zoom = 1.12) {
     _ctrl.cam_tz = _zoom;
 }
 
-/// @description Zoom du tour en cours : créature, ou vue large dès qu'on vise.
+/// @description Prise de décision : plan global, tout le terrain au centre.
+/// Poser, viser, ou toucher un bouton ne resserre pas. Le gros plan reste l'analyse et les coups.
 function combat_cam_appliquer_tour(_ctrl) {
-    if (!combat_test_graphique_active("camera_zoom", true)) {
-        combat_cam_vue_large(_ctrl, 1);
-        return;
-    }
-    if (combat_cam_visee()) {
-        combat_cam_vue_large(_ctrl, 1.12);
-        return;
-    }
-    var _act = combat_cam_plan_acteur();
-    if (instance_exists(_act)) combat_cam_focus_acteur(_ctrl, _act, 1.72, get_actor_team(_act));
+    combat_cam_vue_large(_ctrl, 1);
 }
 
 /// @description Interpolation fluide du focus et du zoom. Au repos, dérive cinématique.
@@ -261,7 +277,11 @@ function combat_cam_update(_ctrl) {
     var _dt = delta_time / 1000000;
     if (_dt <= 0 || _dt > 0.1) _dt = 1 / 60;
 
-    if (combat_cam_en_action(_ctrl)) {
+    if (combat_analyse_ouverte() && !combat_cam_en_action(_ctrl) && _ctrl.etat_combat != "FIN") {
+        _ctrl.cam_idle_on = false;
+        _ctrl.cam_idle_ms = 0;
+        combat_analyse_cadrer(_ctrl);
+    } else if (combat_cam_en_action(_ctrl)) {
         _ctrl.cam_idle_on = false;
         _ctrl.cam_idle_ms = 0;
     } else if (_ctrl.etat_combat == "PLANNING") {
@@ -306,6 +326,9 @@ function combat_cam_update(_ctrl) {
     } else if (_ctrl.cam_idle_on) {
         _spd = 0.03 * global.animation_speed;
         _zspd = 0.035 * global.animation_speed;
+    } else if (combat_analyse_ouverte()) {
+        _spd = 0.12 * global.animation_speed;
+        _zspd = 0.09 * global.animation_speed;
     } else {
         _spd = 0.065 * global.animation_speed;
         _zspd = 0.04 * global.animation_speed;

@@ -142,6 +142,15 @@ function combat_planning_commit_action(_combat, _acteur, _type, _data) {
         array_push(_combat.actions_ennemi, _act);
     }
     combat_planning_after_action_confirmed(_combat, _acteur, _type, _data);
+    var _cout_commit = variable_struct_exists(_act, "cout_pa") ? _act.cout_pa : 0;
+    if (combat_pa_reprendre(_acteur, _type, _cout_commit)) {
+        if (combat_camp_est_humain(_camp)) {
+            _combat.activer();
+            return;
+        }
+        combat_planning_suivant(_combat);
+        return;
+    }
     _combat.planning_global_index++;
     combat_planning_suivant(_combat);
 }

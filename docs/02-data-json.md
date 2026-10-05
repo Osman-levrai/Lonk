@@ -49,7 +49,7 @@ Champs importants :
 |-------|------|
 | `type` | Type élémentaire |
 | `categorie` | `PHYSIQUE`, `SPECIAL`, `NON_OFFENSIF`, … |
-| `attaque` | Puissance (ou 0 si utilitaire) |
+| `attaque` | Puissance (ou 0 si utilitaire). Entre dans la formule — [16-formule.md](16-formule.md) |
 | `pp_max`, `priorite`, `range` | `solo`, multi-cases, etc. |
 | `effect_id` | Branche `scr_move_effects` |
 | `effets_statuts` | Application statuts |
@@ -84,11 +84,15 @@ Exemples `effect_id` (non exhaustif) : `combo_heroique`, `inversement_heroique`,
 
 ## regles.json
 
-Valeurs chiffrées du design (priorités d'actions, équipe min/max, Lien, Lecture, ruées, limites des talents). Lecture : `regle_get("lien.depart", 1)`. Voir [14-effets.md](14-effets.md) §4.
+Valeurs chiffrées du design (priorités d'actions, équipe min/max, Lien, Lecture, ruées, limites des talents). Lecture : `regle_get("lien.depart", 1)`. La formule de dégâts est `formule.expr` (une expression physique, une spéciale) plus `formule.diviseur`, `formule.stab`, `formule.multi_decay`. Voir [14-effets.md](14-effets.md) §4 et [16-formule.md](16-formule.md).
 
 ## effects_registry.json
 
 Catalogue des hooks, rôles, cibles, conditions et actions du langage d'effets (libellés, phrases, paramètres). Lu par l'engine (menus du constructeur) et par `data_validate()`.
+
+## aventure.json
+
+Test aventure (vue de haut). `registre` : Pokédex de départ, ids de créatures dans l'ordre d'affichage. Une sauvegarde neuve en met six en équipe (`equipe.max`) et le reste dans la boîte. `dialogue` : id dans `dialogues.json`. `dresseur` : id dans `dresseurs.json`, défaut du milieu de terrain. `pnj` (`creature`, `x`, `y`, `nom`) et `joueur` (`x`, `y`). `carte` (`fond`, `largeur`, `hauteur`, `murs` en rectangles `{x, y, w, h}`). `fond` est un sprite déjà dans le jeu (défaut `spr_proto_room_floor`), tuilé sur la vue. La page **Registre** de l'engine édite `registre`. Les deux emplacements de jeu sont un fichier local, pas ce JSON. Chaque emplacement a un `savoir` : par espèce, les coups et les stats déjà vus au combat. Voir [18-aventure.md](18-aventure.md).
 
 ## scenarios.json
 

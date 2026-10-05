@@ -77,3 +77,7 @@ Actions fin dialogue : `ow_dialogue_action` — enchaîne combat ou autre dialog
 ## Legacy
 
 Certains PNJ embarquent encore des dialogues en GML (`obj_pnj_test`) avec la même forme `casting` / `lignes`. Préférer JSON pour le nouveau contenu.
+
+## Test aventure
+
+La room `rm_aventure` n'est pas une entrée de `zones.json`. Elle réutilise `dialogue_lancer` (dialogue `aventure_guide`). Le joueur est `spr_c_adv` ; les rencontres gardent `sprites_ow`. Caméra, Pokédex, équipe et boîte : [18-aventure.md](18-aventure.md).
