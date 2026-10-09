@@ -5,11 +5,23 @@
     "sprite_idle": "spr_lucien_iddle_d",
     "son_defaut": "parler",
     "sons": [
-      { "id": "parler", "nom": "Voix grave", "sound": "snd_speach_text_test" }
+      {
+        "id": "parler",
+        "nom": "Voix grave",
+        "sound": "snd_speach_text_test"
+      }
     ],
     "sprites": [
-      { "etiquette": "normal", "sprite": "spr_lucien_iddle_d", "vitesse": 0.05 },
-      { "etiquette": "parole", "sprite": "spr_lucien_iddle_d", "vitesse": 0.2 }
+      {
+        "etiquette": "normal",
+        "sprite": "spr_lucien_iddle_d",
+        "vitesse": 0.05
+      },
+      {
+        "etiquette": "parole",
+        "sprite": "spr_lucien_iddle_d",
+        "vitesse": 0.2
+      }
     ]
   }
 }

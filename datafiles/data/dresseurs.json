@@ -22,7 +22,7 @@
       "vitesse": 40
     },
     "moves": [
-      "charge",
+      "Drainage_Stellaire",
       "vent_glacial"
     ],
     "talent": "none",
@@ -130,7 +130,7 @@
     "moves": [
       "trident",
       "redirection",
-      "charge"
+      "Drainage_Stellaire"
     ],
     "talent": "environnement_marin",
     "sprites_combat": {

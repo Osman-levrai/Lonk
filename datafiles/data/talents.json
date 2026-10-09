@@ -309,5 +309,43 @@
         }
       }
     ]
+  },
+  "test": {
+    "nom": {
+      "fr": "test",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "BEFORE_ATTACK",
+        "action": "multiplicateur_stat",
+        "stat": "attaque",
+        "valeur": 1.2,
+        "terrain_id": ""
+      },
+      {
+        "hook": "ON_TURN_START",
+        "conditions": [
+          {
+            "type": "dans_zone",
+            "qui": "owner"
+          }
+        ],
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "boost_stat",
+            "stat": "attaque",
+            "valeur": 1
+          }
+        ]
+      }
+    ]
   }
 }

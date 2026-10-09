@@ -1,27 +1,4 @@
 {
-  "charge": {
-    "nom": {
-      "fr": "Charge solo",
-      "eng": "Tackle",
-      "jap": ""
-    },
-    "description": {
-      "fr": "La créature charge",
-      "eng": "The creature tackle",
-      "jap": ""
-    },
-    "type": "OCEAN",
-    "categorie": "PHYSIQUE",
-    "attaque": 40,
-    "pp_max": 3,
-    "priorite": 0,
-    "range": "solo",
-    "effets_stats": [],
-    "effets_statuts": [],
-    "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": []
-  },
   "charge_duo": {
     "nom": {
       "fr": "Charge duo",
@@ -43,7 +20,8 @@
     "effets_statuts": [],
     "effets_self_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": []
+    "effets_triggers": [],
+    "effets": []
   },
   "charge_radius": {
     "nom": {
@@ -607,5 +585,175 @@
     "effets_self_stats": [],
     "effets_self_statuts": [],
     "effets_triggers": []
+  },
+  "Drainage_Stellaire": {
+    "nom": {
+      "fr": "Drainage_Stellaire",
+      "eng": "Stellar Drain",
+      "jap": ""
+    },
+    "description": {
+      "fr": "La créature utilise sa magie cosmique pour drainer la vie de son adversaire",
+      "eng": "The creature channels cosmic magic to drain the life force from its opponent.",
+      "jap": ""
+    },
+    "type": "ZODIAQUE",
+    "categorie": "SPECIAL",
+    "attaque": 25,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "vampirisme_pct": 33
+  },
+  "Provoc tellurique": {
+    "nom": {
+      "fr": "Provoc tellurique",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "L'utilisateur provoc ses adversaires.",
+      "eng": "The user taunts their opponents.",
+      "jap": ""
+    },
+    "type": "TELLURIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 8,
+    "priorite": 1,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [
+      {
+        "statut": "taunt",
+        "tours": 2,
+        "chance": 1
+      }
+    ],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "Chatiment Divin": {
+    "nom": {
+      "fr": "Chatiment Divin",
+      "eng": "Divine Punishment",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "CELESTE",
+    "categorie": "SPECIAL",
+    "attaque": 25,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [
+      {
+        "statut": "empoisonne",
+        "tours": 3,
+        "chance": 1
+      }
+    ],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "Morsure des sables": {
+    "nom": {
+      "fr": "Morsure des sables",
+      "eng": "Sand's bite",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "TELLURIQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 20,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "vampirisme_pct": 33
+  },
+  "taunt_brasier": {
+    "nom": {
+      "fr": "taunt_brasier",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "BRASIER",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [
+      {
+        "statut": "taunt",
+        "tours": 2,
+        "chance": 1
+      }
+    ],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "Brise des sables": {
+    "nom": {
+      "fr": "Brise des sables",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "TELLURIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "terrain": {
+      "id": "Désert",
+      "w": 3,
+      "h": 3,
+      "tours": 3
+    }
   }
 }

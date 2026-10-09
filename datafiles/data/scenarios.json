@@ -1,9 +1,31 @@
 {
   "bac_a_sable": {
-    "nom": { "fr": "Bac à sable 2v2", "eng": "Sandbox 2v2", "jap": "" },
-    "objectif": { "fr": "Combat standard pour tester n'importe quoi.", "eng": "Standard fight.", "jap": "" },
-    "joueur": { "dresseur": "dresseur_test", "equipe": ["zouglou", "basilic", "cerbere"] },
-    "ennemi": { "dresseur": "hades", "equipe": ["octolus", "pegase", "lockpin"] },
+    "nom": {
+      "fr": "Bac à sable 2v2",
+      "eng": "Sandbox 2v2",
+      "jap": ""
+    },
+    "objectif": {
+      "fr": "Combat standard pour tester n'importe quoi.",
+      "eng": "Standard fight.",
+      "jap": ""
+    },
+    "joueur": {
+      "dresseur": "dresseur_test",
+      "equipe": [
+        "zouglou",
+        "basilic",
+        "cerbere"
+      ]
+    },
+    "ennemi": {
+      "dresseur": "hades",
+      "equipe": [
+        "octolus",
+        "pegase",
+        "lockpin"
+      ]
+    },
     "mode": "p1_ia",
     "ia_type": "aleatoire",
     "ordre_equipes": "statique",
@@ -13,10 +35,30 @@
     "etat_initial": []
   },
   "test_riposte": {
-    "nom": { "fr": "Talent DSL : Riposte", "eng": "DSL talent: Riposte", "jap": "" },
-    "objectif": { "fr": "Frappe l'Octolus adverse : 30% de chance qu'il te brûle (1×/tour). Vérifie le log F8.", "eng": "Hit the enemy Octolus: 30% chance it burns you.", "jap": "" },
-    "joueur": { "dresseur": "dresseur_test", "equipe": ["zouglou", "basilic"] },
-    "ennemi": { "dresseur": "hades", "equipe": ["octolus", "pegase"] },
+    "nom": {
+      "fr": "Talent DSL : Riposte",
+      "eng": "DSL talent: Riposte",
+      "jap": ""
+    },
+    "objectif": {
+      "fr": "Frappe l'Octolus adverse : 30% de chance qu'il te brûle (1×/tour). Vérifie le log F8.",
+      "eng": "Hit the enemy Octolus: 30% chance it burns you.",
+      "jap": ""
+    },
+    "joueur": {
+      "dresseur": "dresseur_test",
+      "equipe": [
+        "zouglou",
+        "basilic"
+      ]
+    },
+    "ennemi": {
+      "dresseur": "hades",
+      "equipe": [
+        "octolus",
+        "pegase"
+      ]
+    },
     "mode": "p1_ia",
     "ia_type": "defensive",
     "ordre_equipes": "statique",
@@ -24,14 +66,38 @@
     "debug_combat": true,
     "mecaniques": {},
     "etat_initial": [
-      { "camp": "ennemi", "slot": 0, "talent": "exemple_riposte" }
+      {
+        "camp": "ennemi",
+        "slot": 0,
+        "talent": "exemple_riposte"
+      }
     ]
   },
   "test_achevement": {
-    "nom": { "fr": "Talent DSL : Achèvement", "eng": "DSL talent: Finisher", "jap": "" },
-    "objectif": { "fr": "Lockpin (+30% contre cible < 50% PV, +1 atk après KO). Pégase adverse démarre à 40% PV.", "eng": "Lockpin finisher test.", "jap": "" },
-    "joueur": { "dresseur": "dresseur_test", "equipe": ["lockpin", "zouglou"] },
-    "ennemi": { "dresseur": "hades", "equipe": ["pegase", "octolus"] },
+    "nom": {
+      "fr": "Talent DSL : Achèvement",
+      "eng": "DSL talent: Finisher",
+      "jap": ""
+    },
+    "objectif": {
+      "fr": "Lockpin (+30% contre cible < 50% PV, +1 atk après KO). Pégase adverse démarre à 40% PV.",
+      "eng": "Lockpin finisher test.",
+      "jap": ""
+    },
+    "joueur": {
+      "dresseur": "dresseur_test",
+      "equipe": [
+        "lockpin",
+        "zouglou"
+      ]
+    },
+    "ennemi": {
+      "dresseur": "hades",
+      "equipe": [
+        "pegase",
+        "octolus"
+      ]
+    },
     "mode": "p1_ia",
     "ia_type": "aleatoire",
     "ordre_equipes": "statique",
@@ -39,15 +105,43 @@
     "debug_combat": true,
     "mecaniques": {},
     "etat_initial": [
-      { "camp": "joueur", "slot": 0, "talent": "exemple_achevement" },
-      { "camp": "ennemi", "slot": 0, "hp_pct": 40 }
+      {
+        "camp": "joueur",
+        "slot": 0,
+        "talent": "exemple_achevement"
+      },
+      {
+        "camp": "ennemi",
+        "slot": 0,
+        "hp_pct": 40
+      }
     ]
   },
   "test_etat_initial": {
-    "nom": { "fr": "État initial : statuts & boosts", "eng": "Initial state: statuses & boosts", "jap": "" },
-    "objectif": { "fr": "Zouglou démarre à 50% PV et +2 attaque ; Octolus démarre brûlé et empoisonné.", "eng": "Start with HP, statuses and boosts preset.", "jap": "" },
-    "joueur": { "dresseur": "dresseur_test", "equipe": ["zouglou", "basilic"] },
-    "ennemi": { "dresseur": "hades", "equipe": ["octolus", "pegase"] },
+    "nom": {
+      "fr": "État initial : statuts & boosts",
+      "eng": "Initial state: statuses & boosts",
+      "jap": ""
+    },
+    "objectif": {
+      "fr": "Zouglou démarre à 50% PV et +2 attaque ; Octolus démarre brûlé et empoisonné.",
+      "eng": "Start with HP, statuses and boosts preset.",
+      "jap": ""
+    },
+    "joueur": {
+      "dresseur": "dresseur_test",
+      "equipe": [
+        "zouglou",
+        "basilic"
+      ]
+    },
+    "ennemi": {
+      "dresseur": "hades",
+      "equipe": [
+        "octolus",
+        "pegase"
+      ]
+    },
     "mode": "p1_ia",
     "ia_type": "aleatoire",
     "ordre_equipes": "statique",
@@ -55,15 +149,58 @@
     "debug_combat": true,
     "mecaniques": {},
     "etat_initial": [
-      { "camp": "joueur", "slot": 0, "hp_pct": 50, "boosts": { "attaque": 2 } },
-      { "camp": "ennemi", "slot": 0, "statuts": [{ "id": "brulure", "tours": 3 }, { "id": "empoisonne", "tours": 3 }] }
+      {
+        "camp": "joueur",
+        "slot": 0,
+        "hp_pct": 50,
+        "boosts": {
+          "attaque": 2
+        }
+      },
+      {
+        "camp": "ennemi",
+        "slot": 0,
+        "statuts": [
+          {
+            "id": "brulure",
+            "tours": 3
+          },
+          {
+            "id": "empoisonne",
+            "tours": 3
+          }
+        ]
+      }
     ]
   },
   "test_switch_priorite": {
-    "nom": { "fr": "Priorité du switch (+6)", "eng": "Switch priority (+6)", "jap": "" },
-    "objectif": { "fr": "Fais un switch : il doit passer avant toutes les attaques (panneau priorités).", "eng": "Switch must resolve before attacks.", "jap": "" },
-    "joueur": { "dresseur": "dresseur_test", "equipe": ["zouglou", "basilic", "cerbere", "griffon"] },
-    "ennemi": { "dresseur": "hades", "equipe": ["octolus", "pegase", "lockpin"] },
+    "nom": {
+      "fr": "Priorité du switch (+6)",
+      "eng": "Switch priority (+6)",
+      "jap": ""
+    },
+    "objectif": {
+      "fr": "Fais un switch : il doit passer avant toutes les attaques (panneau priorités).",
+      "eng": "Switch must resolve before attacks.",
+      "jap": ""
+    },
+    "joueur": {
+      "dresseur": "dresseur_test",
+      "equipe": [
+        "zouglou",
+        "basilic",
+        "cerbere",
+        "griffon"
+      ]
+    },
+    "ennemi": {
+      "dresseur": "hades",
+      "equipe": [
+        "octolus",
+        "pegase",
+        "lockpin"
+      ]
+    },
     "mode": "p1_ia",
     "ia_type": "agressive",
     "ordre_equipes": "statique",

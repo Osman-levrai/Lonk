@@ -233,5 +233,20 @@
       "x": 200,
       "y": 400
     }
+  },
+  "rm_aventure": {
+    "note": "",
+    "ost": "",
+    "fond": "",
+    "largeur": 1366,
+    "hauteur": 768,
+    "sprites": [],
+    "mobs": [],
+    "dresseurs": [],
+    "pnj_ennemis": [],
+    "spawn_joueur": {
+      "x": 336,
+      "y": 279
+    }
   }
 }
