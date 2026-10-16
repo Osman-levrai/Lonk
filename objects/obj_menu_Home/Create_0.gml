@@ -18,6 +18,7 @@ hub_items = [
     "Explorer l'overworld (carte principale)",
     "Combat sur mesure (équipes, bot, difficulté)",
     "Combat rapide vs IA (test dresseur)",
+    "Affronter l'IA optimale",
     "Combat P1 vs P2 (même écran)",
     "Combat sauvage (test capture)",
     "Configurer les touches",

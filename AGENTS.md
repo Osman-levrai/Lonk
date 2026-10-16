@@ -77,9 +77,10 @@ Combat TB
 | `scr_combat_lien` | Points d'action (Lien), coûts, Read du dresseur |
 | `scr_combat_menu` | Menu de planification : colonne racine + pages (souris, clavier) |
 | `scr_combat_debug` | Console debug combat (F8, F4…) |
-| `scr_combat_ai` | IA ennemie |
+| `scr_combat_ai` | IA ennemie (`aleatoire`, `agressive`, `defensive`, `optimal`) |
 | `scr_combat_analyse` | Inspection d'un combattant (zoom + panneau) |
 | `scr_aventure` | Test aventure : vue de haut, Pokédex, équipe et boîte, caméra — [18-aventure.md](docs/18-aventure.md) |
+| `scr_tiled` | Cartes Tiled (TMX / TMJ) pour le sol de l'aventure — [18-aventure.md](docs/18-aventure.md) |
 | `scr_combat_terrain` | Placement / talents terrain |
 
 ## Objets clés
@@ -145,6 +146,8 @@ Combat TB
 
 ## Contexte récent (à ne pas oublier)
 
+- **Terrains Tiled** : `carte.tmx` = `maps/test.yy` (export room). Feuilles intégrées : `spr_futaie_arterielle` + tileset `futaie_arterielle`, `tree_zone_1_Sheet`, `racine_sol_Sheet`. Le jeu dessine les images `spr_tuile_futaie`, `spr_tuile_arbre`, `spr_tuile_racine`. Un calque `solide` visible est dessiné et bloque. CSV, zlib, JSON ou room `.yy`. Sans fichier, le sol JSON reste — `docs/18-aventure.md`.
+- **IA optimale** : `ia_type` `"optimal"` dans `scr_combat_ai`. Glouton sur la formule réelle, les K.O. et les coups déjà posés. Hub « Affronter l'IA optimale », pastille Optimale du combat sur mesure — `docs/03-combat.md`.
 - **Lockpin** : talent `maitrise_type` (STAB ×1,2), moves `combo_heroique`, `inversement_heroique`, `reprise_de_volee`, statuts `mouvement_inverse`, `reprise_volee` — logique dans `scr_move_effects` + `scr_combat_resolution`.
 - **Acteurs dialogue** : `acteurs.json` + casting `acteur_id` + overrides par ligne `lignes[].acteurs`.
 - **Sprites combat** : structure `sprites_combat` (dash par phases, hurt list, boost…) — `scr_creature_sprites`, `scr_combat_vfx`.

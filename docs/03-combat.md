@@ -152,7 +152,30 @@ Debug : `combat_debug_log_hook`, `combat_debug_log_talent_effet`.
 
 ## IA
 
-`scr_combat_ai.gml` — choix actions ennemi en planning.
+`scr_combat_ai.gml` — choix des actions du camp IA en planification.
+
+| `ia_type` | Choix |
+|-----------|--------|
+| `aleatoire` | Coup et cible au hasard |
+| `agressive` | Plus grosse puissance, cible la plus basse en PV |
+| `defensive` | Coup non offensif, sinon la plus faible puissance |
+| `optimal` | Glouton : le coup qui maximise le score ci-dessous |
+
+**Optimale** (`global.combat_ia_type = "optimal"`). Pour chaque action, le bot évalue les coups jouables avec la même formule que la résolution (affinité, zones, STAB, combo, malus multi-attaques). Il lit les actions déjà posées et, pour un adversaire qui n'a pas encore choisi, suppose son meilleur coup.
+
+| Situation | Score |
+|-----------|--------|
+| Dégâts | PV réellement retirés |
+| K.O. du dresseur adverse | +100 000 (le combat se termine) |
+| K.O. d'une créature | +280, plus si elle menace notre dresseur |
+| K.O. d'une créature qui peut achever notre dresseur | +4 000 en plus |
+| Priorité du coup | départage |
+
+Un coup qui part après notre K.O. vaut 0. Toucher un allié retire le score. Les soins de vampirisme, les baisses de stats et les statuts (poison, brûlure, provocation) s'ajoutent, sans passer devant un K.O.
+
+Le déplacement ne remplace un coup que si la colonne fait passer un K.O. à portée, ou si le gain de zone paie le tour sauté. Le switch ne sort une créature que si elle ne peut presque plus frapper, ou si elle est basse et le banc est en meilleur état. L'IA optimale ne Read pas.
+
+Hub : **Affronter l'IA optimale** (preset `test_dresseur`). Combat sur mesure : pastille **Optimale**. Scénario : `"ia_type": "optimal"`.
 
 ## Animations & caméra
 

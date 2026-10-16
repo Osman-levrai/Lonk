@@ -22,6 +22,8 @@
   },
   "carte": {
     "fond": "spr_proto_room_floor",
+    "tmx": "maps/test.yy",
+    "tiled": "",
     "largeur": 2560,
     "hauteur": 1920,
     "murs": [

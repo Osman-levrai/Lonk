@@ -422,11 +422,16 @@ function combat_libre_libelle_mode(_mode) {
     return { fr: "?", eng: "?", jap: "?" };
 }
 
+function combat_libre_liste_ia() {
+    return ["aleatoire", "agressive", "defensive", "optimal"];
+}
+
 function combat_libre_libelle_ia(_type) {
     switch (_type) {
-        case "aleatoire":  return { fr: "IA aléatoire", eng: "Random AI", jap: "ランダムAI" };
-        case "agressive":  return { fr: "IA agressive", eng: "Aggressive AI", jap: "攻撃的AI" };
-        case "defensive":  return { fr: "IA défensive", eng: "Defensive AI", jap: "防御的AI" };
+        case "aleatoire":  return { fr: "Aléatoire", eng: "Random", jap: "ランダム" };
+        case "agressive":  return { fr: "Agressive", eng: "Aggressive", jap: "攻撃" };
+        case "defensive":  return { fr: "Défensive", eng: "Defensive", jap: "防御" };
+        case "optimal":    return { fr: "Optimale", eng: "Optimal", jap: "最適" };
     }
     return { fr: "?", eng: "?", jap: "?" };
 }

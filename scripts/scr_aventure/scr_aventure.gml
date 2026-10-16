@@ -1402,7 +1402,25 @@ function aventure_creer() {
         if (variable_struct_exists(_d.carte, "largeur")) carte_w = _d.carte.largeur;
         if (variable_struct_exists(_d.carte, "hauteur")) carte_h = _d.carte.hauteur;
     }
-    murs = aventure_murs_depuis_data();
+    tiled_map = tiled_carte_aventure();
+    if (is_struct(tiled_map) && tiled_map.ok) {
+        carte_w = tiled_map.largeur;
+        carte_h = tiled_map.hauteur;
+        if (tiled_map.collision) murs = tiled_map.murs;
+        else murs = aventure_murs_depuis_data();
+        if (is_struct(tiled_map.joueur)) {
+            var _connu = variable_struct_exists(slot, "carte_tmx") ? string(slot.carte_tmx) : "";
+            if (_connu != tiled_map.fichier) {
+                slot.x = tiled_map.joueur.x;
+                slot.y = tiled_map.joueur.y;
+                slot.carte_tmx = tiled_map.fichier;
+            }
+        }
+    } else {
+        if (is_struct(tiled_map)) tiled_liberer(tiled_map);
+        tiled_map = undefined;
+        murs = aventure_murs_depuis_data();
+    }
     for (var _mi = 0; _mi < array_length(murs); _mi++) aventure_spawn_mur(murs[_mi]);
 
     var _spot = aventure_chercher_libre(slot.x, slot.y, murs, []);
@@ -1430,6 +1448,11 @@ function aventure_creer() {
         if (variable_struct_exists(_d.pnj, "x")) _px = _d.pnj.x;
         if (variable_struct_exists(_d.pnj, "y")) _py = _d.pnj.y;
         if (variable_struct_exists(_d.pnj, "nom")) _pnom = aventure_texte(_d.pnj.nom, "Guide");
+    }
+    if (is_struct(tiled_map) && is_struct(tiled_map.pnj)) {
+        _px = tiled_map.pnj.x;
+        _py = tiled_map.pnj.y;
+        if (tiled_map.pnj.creature != "") _pc = tiled_map.pnj.creature;
     }
     if (!variable_struct_exists(global.data_creatures, _pc)) _pc = _lead;
     var _ps = aventure_chercher_libre(_px, _py, murs, aventure_boites_obstacles(noone));
@@ -1865,25 +1888,32 @@ function aventure_draw_fond(_ctrl) {
             _vh = camera_get_view_height(_cam);
         }
     }
-    if (!sprite_exists(_spr)) {
+    var _tiled = (variable_instance_exists(_ctrl, "tiled_map") && is_struct(_ctrl.tiled_map) && _ctrl.tiled_map.ok);
+    if (_tiled) {
+        draw_set_alpha(1);
+        draw_set_color(make_color_rgb(28, 18, 16));
+        draw_rectangle(0, 0, _ctrl.carte_w, _ctrl.carte_h, false);
+        tiled_dessiner(_ctrl.tiled_map, _vx, _vy, _vw, _vh);
+    } else if (!sprite_exists(_spr)) {
         draw_set_alpha(1);
         draw_set_color(make_color_rgb(46, 92, 58));
         draw_rectangle(0, 0, _ctrl.carte_w, _ctrl.carte_h, false);
         draw_set_color(c_white);
         return;
-    }
-    var _tw = sprite_get_width(_spr);
-    var _th = sprite_get_height(_spr);
-    if (_tw < 1) _tw = 768;
-    if (_th < 1) _th = 768;
-    var _x0 = floor((_vx - 8) / _tw) * _tw;
-    var _y0 = floor((_vy - 8) / _th) * _th;
-    var _x1 = _vx + _vw + _tw;
-    var _y1 = _vy + _vh + _th;
-    draw_set_alpha(1);
-    for (var _x = _x0; _x < _x1; _x += _tw) {
-        for (var _y = _y0; _y < _y1; _y += _th) {
-            draw_sprite(_spr, 0, _x, _y);
+    } else {
+        var _tw = sprite_get_width(_spr);
+        var _th = sprite_get_height(_spr);
+        if (_tw < 1) _tw = 768;
+        if (_th < 1) _th = 768;
+        var _x0 = floor((_vx - 8) / _tw) * _tw;
+        var _y0 = floor((_vy - 8) / _th) * _th;
+        var _x1 = _vx + _vw + _tw;
+        var _y1 = _vy + _vh + _th;
+        draw_set_alpha(1);
+        for (var _x = _x0; _x < _x1; _x += _tw) {
+            for (var _y = _y0; _y < _y1; _y += _th) {
+                draw_sprite(_spr, 0, _x, _y);
+            }
         }
     }
     if (instance_exists(_ctrl.joueur)) {

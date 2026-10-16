@@ -23,12 +23,13 @@ Un scénario lancé par `datafiles/_launch.json` (bouton Tester de l’engine) p
 | 1 | **Explorer l'overworld** → room `test_tiled` (zone `zones.json` → `test_tiled`) |
 | 2 | **Combat sur mesure** → `obj_menu_tb_libre` |
 | 3 | Combat rapide vs IA (`combats.json` → `test_dresseur`) |
-| 4 | Combat P1 vs P2 (même preset, `global.combat_pvp`) |
-| 5 | Combat sauvage (`test_sauvage`) |
-| 6 | Config touches → `obj_remap_menu` |
-| 7 | **Scénarios de test** → écran liste (`screen = "scenarios"`), `scenario_lancer(id)` — [14-effets.md](14-effets.md) §7 |
-| 8 | **Écran de fin (aperçu)** → revient à `screen = "fin_apercu"` |
-| 9 | **Test aventure** → deux emplacements, puis la room `rm_aventure` — [18-aventure.md](18-aventure.md) |
+| 4 | **Affronter l'IA optimale** — même preset, `ia_type` `optimal` — [03-combat.md](03-combat.md) |
+| 5 | Combat P1 vs P2 (même preset, `global.combat_pvp`) |
+| 6 | Combat sauvage (`test_sauvage`) |
+| 7 | Config touches → `obj_remap_menu` |
+| 8 | **Scénarios de test** → écran liste (`screen = "scenarios"`), `scenario_lancer(id)` — [14-effets.md](14-effets.md) §7 |
+| 9 | **Écran de fin (aperçu)** → revient à `screen = "fin_apercu"` |
+| 10 | **Test aventure** → deux emplacements, puis la room `rm_aventure` — [18-aventure.md](18-aventure.md) |
 
 **F5** recharge les données au hub. Le hub lit aussi `datafiles/_launch.json` (bouton Tester de l'engine) à sa création puis toutes les ~0,5 s.
 
@@ -88,7 +89,7 @@ Champs importants :
   "ennemi": { "dresseur": "id", "equipe": ["c1", "", ""] },
   "mode": "p1_ia" | "ia_p1" | "p1_p2",
   "difficulte": "facile" | "normal" | "difficile",
-  "ia_type": "aleatoire" | "agressive" | "defensive",
+  "ia_type": "aleatoire" | "agressive" | "defensive" | "optimal",
   "camp_humain": "joueur"
 }
 ```

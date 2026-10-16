@@ -84,30 +84,33 @@ switch (focus) {
         debug_menu_start_combat_preset("test_dresseur", false);
         break;
     case 3:
-        debug_menu_start_combat_preset("test_dresseur", true);
+        debug_menu_start_combat_preset("test_dresseur", false, "optimal");
         break;
     case 4:
-        debug_menu_start_combat_preset("test_sauvage", false);
+        debug_menu_start_combat_preset("test_dresseur", true);
         break;
     case 5:
+        debug_menu_start_combat_preset("test_sauvage", false);
+        break;
+    case 6:
         var cfg = instance_create_layer(0, 0, "Instances", obj_remap_menu);
         cfg.parent = id;
         actif = false;
         visible = false;
         break;
-    case 6:
+    case 7:
         sc_ids = scenario_liste_ids();
         sc_focus = 0;
         sc_scroll = 0;
         screen = "scenarios";
         debug_menu_arm_mouse_block();
         break;
-    case 7:
+    case 8:
         fin_idx = 0;
         screen = "fin_apercu";
         debug_menu_arm_mouse_block();
         break;
-    case 8:
+    case 9:
         av_focus = 0;
         screen = "aventure";
         aventure_charger_saves();

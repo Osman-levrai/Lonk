@@ -197,8 +197,8 @@ sync_diff_from_focus = function() {
 };
 
 sync_ia_from_focus = function() {
-    var _ias = ["aleatoire", "agressive", "defensive"];
-    ia_focus = clamp(ia_focus, 0, 2);
+    var _ias = combat_libre_liste_ia();
+    ia_focus = clamp(ia_focus, 0, array_length(_ias) - 1);
     global.combat_libre.ia_type = _ias[ia_focus];
 };
 
@@ -227,7 +227,7 @@ difficulte_pill_labels = function() {
 };
 
 ia_pill_labels = function() {
-    var _ias = ["aleatoire", "agressive", "defensive"];
+    var _ias = combat_libre_liste_ia();
     var _out = [];
     for (var i = 0; i < array_length(_ias); i++) {
         var _il = combat_libre_libelle_ia(_ias[i]);
@@ -345,9 +345,9 @@ load_options_focus_from_globals = function() {
     for (var d = 0; d < array_length(_difs); d++) {
         if (_difs[d] == global.combat_libre.difficulte) diff_focus = d;
     }
-    var _ias = ["aleatoire", "agressive", "defensive"];
+    var _ias = combat_libre_liste_ia();
     ia_focus = 0;
-    for (var ia = 0; ia < 3; ia++) {
+    for (var ia = 0; ia < array_length(_ias); ia++) {
         if (_ias[ia] == global.combat_libre.ia_type) ia_focus = ia;
     }
     var _pr = global.combat_libre.test.preset;

@@ -783,7 +783,7 @@ function debug_menu_start_combat_libre() {
 }
 
 /// @description Combat preset depuis combats.json.
-function debug_menu_start_combat_preset(_combat_id, _pvp = false) {
+function debug_menu_start_combat_preset(_combat_id, _pvp = false, _ia = "") {
     global.scenario_pending = undefined;
     global.combat_libre_active = false;
     global.combat_id = _combat_id;
@@ -797,6 +797,7 @@ function debug_menu_start_combat_preset(_combat_id, _pvp = false) {
         global.combat_ia_joueur = false;
         global.combat_ia_ennemi = true;
         combat_libre_appliquer_difficulte({ difficulte: variable_global_exists("debug_combat_difficulte") ? global.debug_combat_difficulte : "normal" });
+        if (_ia != "") global.combat_ia_type = _ia;
     }
     global.game_paused = false;
     room_goto(rm_test_tbRPG);

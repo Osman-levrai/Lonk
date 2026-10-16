@@ -175,7 +175,7 @@ const Inspector = {
           { key: "mode", type: "enum", label: "Mode", options: [
             { v: "p1_ia", l: "P1 vs IA" }, { v: "ia_p1", l: "IA vs P1" }, { v: "p1_p2", l: "Joueur vs joueur" },
           ]},
-          { key: "ia_type", type: "enum", label: "IA", options: ["aleatoire", "agressive", "defensive"] },
+          { key: "ia_type", type: "enum", label: "IA", options: ["aleatoire", "agressive", "defensive", "optimal"] },
           { key: "ordre_equipes", type: "enum", label: "Ordre", options: ["statique", "dynamique"] },
           { key: "graine", type: "number", label: "Graine aléatoire (-1 = au hasard)", min: -1, aide: "Même graine = mêmes jets (chance, IA) à chaque lancement." },
           { key: "debug_combat", type: "bool", label: "Debug combat (F8) actif" },

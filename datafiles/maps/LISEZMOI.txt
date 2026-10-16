@@ -1,0 +1,15 @@
+Textures du test aventure.
+
+Les feuilles Aseprite sont des sprites du projet GameMaker :
+- futaie arterielle -> sprite spr_futaie_arterielle, tileset futaie_arterielle, images spr_tuile_futaie
+- tree zone 1-Sheet -> sprite tree_zone_1_Sheet, images spr_tuile_arbre
+- racine-sol-Sheet -> sprite racine_sol_Sheet, images spr_tuile_racine
+
+La carte jouee est datafiles/maps/test.yy (export room GameMaker).
+La meme carte est la room test, pour la voir dans l'editeur.
+
+Ferme GameMaker, rouvre le projet, et choisis Recharger si on te le demande.
+Ouvre la room test : le sol, les arbres et les racines doivent etre la.
+Puis Stop, Play, Test aventure.
+
+Le TMX test.tmx reste a cote, pour Tiled. Le jeu lit test.yy.
