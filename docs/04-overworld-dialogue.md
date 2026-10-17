@@ -80,4 +80,4 @@ Certains PNJ embarquent encore des dialogues en GML (`obj_pnj_test`) avec la mê
 
 ## Test aventure
 
-La room `rm_aventure` n'est pas une entrée de `zones.json`. Elle réutilise `dialogue_lancer` (dialogue `aventure_guide`). Le joueur est `spr_c_adv` ; les rencontres gardent `sprites_ow`. Caméra, Pokédex, équipe et boîte : [18-aventure.md](18-aventure.md).
+La room d'aventure (`carte.room`, sinon `rm_aventure`) n'est pas une entrée de `zones.json`. Elle réutilise `dialogue_lancer` (dialogue `aventure_guide`). Le joueur est `spr_c_adv` ; les rencontres gardent `sprites_ow`. Caméra, Pokédex, équipe et boîte : [18-aventure.md](18-aventure.md).

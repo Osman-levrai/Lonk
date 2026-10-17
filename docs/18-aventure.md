@@ -6,8 +6,8 @@ Hub : **Test aventure**. Doc menu : [08-debug-menus.md](08-debug-menus.md). Pok�
 
 ## Carte
 
-- Room `rm_aventure`, contrôleur `obj_aventure`. La carte fait 2560×1920. La vue fait 1366×768.
-- Murs, départ et PNJ : `datafiles/data/aventure.json` (`carte`, `joueur`, `pnj`), sauf si une carte Tiled est posée (section suivante).
+- La room est celle de `aventure.json → carte.room` (en ce moment `test`). Le contrôleur est `obj_aventure`. La vue fait 1366×768. La taille est celle de la room.
+- Le guide et le départ de secours restent dans `aventure.json` (`pnj`, `joueur`) tant que la room ne les pose pas (section suivante).
 - Tu déplaces l'aventurier, pas une créature. L'équipe sert au combat.
 - Le guide parle avec `dialogue_lancer` (dialogue `aventure.dialogue`, par défaut `aventure_guide`). **Espace**, **Entrée** ou **E** à moins de 72 px.
 
@@ -52,43 +52,26 @@ Le HUD est en Draw GUI : il ne bouge pas avec la carte.
 
 ## Fond
 
-Le sol du test aventure reprend `spr_proto_room_floor`, le fond déjà posé dans la room `tactical`. `carte.fond` dans `aventure.json` peut nommer un autre sprite. `aventure_draw_fond` ne dessine que les tuiles qui croisent la vue : le dessin suit la caméra. Une lumière légère suit l'aventurier.
+Tant que `carte.room` est rempli, GameMaker dessine la room. Le test ne pose pas de sol par-dessus.
 
-S'il manque le sprite, le sol retombe sur le rectangle vert. Les combats de test et les autres rooms ne changent pas : leur fond reste celui de la room, et le combat tactique garde le rectangle fixe `combat_hud_fond_terrain`. Le combat lancé depuis cette carte ne l'utilise pas : il reste sur ce sol.
+Si `carte.room` est vide, le sol reprend `spr_proto_room_floor` (`carte.fond`), ou le TMX de `carte.tmx`. Une lumière légère suit alors l'aventurier. Les combats de test et les autres rooms ne changent pas.
 
-Dès qu'une carte Tiled est lue, ce sprite n'est plus dessiné : le sol vient du TMX, et la lumière suit toujours l'aventurier.
+## Room de l'éditeur
 
-## Terrains Tiled
+Tu construis le terrain dans l'éditeur de room. `carte.room` vaut `test` : **Test aventure** ouvre cette room. Les tuiles et les sprites du projet (`futaie_arterielle`, `spr_futaie_arterielle`, `tree_zone_1_Sheet`, `racine_sol_Sheet`, `spr_tuile_*`) se posent comme dans n'importe quelle room. La room `test` crée `obj_aventure` toute seule. Une autre room doit contenir une instance de `obj_aventure`.
 
-Les cartes se font dans [Tiled](https://www.mapeditor.org/). Le test aventure prend le fichier nommé par `aventure.json → carte.tmx` (en ce moment `maps/test.yy`, l'export room GameMaker). Si ce champ est vide, il prend le premier `*.tmx` de `datafiles/maps/`, sinon le premier `*.tmj`. S'il est introuvable, le jeu le signale et **garde** le sol JSON.
+Stop, puis Play, après un changement de room ou de script. F5 relit le JSON, pas la room.
 
-Depuis l'IDE, déposer le fichier suffit (le jeu lit `datafiles/` du projet). Pour un build exporté, le TMX et l'image du jeu de tuiles doivent être des fichiers inclus. Rouvrir la room (F9, puis Test aventure) recharge la carte. F5 relit le JSON, pas le TMX déjà ouvert. Un changement de `scr_tiled` ne s'applique qu'après avoir arrêté le jeu et relancé avec Play.
+| Dans la room | En jeu |
+|--------------|--------|
+| Tuiles et sprites | Dessinés par GameMaker |
+| `obj_colision` | Bloque. La boîte suit le sprite et son échelle |
+| Calque nommé `collision`, `collisions`, `murs`, `mur`, `solid` ou `solide` | Ses tuiles non vides et ses sprites bloquent. GameMaker les dessine |
+| `obj_av_spawn` | Départ, à l'origine de l'instance. S'il y en a plusieurs, le dernier gagne. Le déplacer puis relancer déplace l'aventurier |
+| Instance sur un calque `joueur`, `player`, `spawn` ou `depart` | Même rôle, s'il n'y a pas de `obj_av_spawn` |
+| Instance sur un calque `pnj`, `guide` ou `npc` | Place le guide |
 
-Lecture : CSV, base64, et le **zlib** par défaut de Tiled. Le JSON Tiled (`.tmj`) aussi. gzip et zstd sont refusés. Une carte infinie aussi.
-
-Un jeu de tuiles est **une feuille**, mais le jeu dessine **une image par tuile** avec `draw_sprite_ext` sur un sprite du projet. Les feuilles Aseprite sont intégrées ainsi :
-
-| Fichier source | Sprite feuille (room) | Sprite une image par tuile | Tileset |
-|----------------|----------------------|----------------------------|---------|
-| `futaie arterielle` 160×160, 32×32 | `spr_futaie_arterielle` | `spr_tuile_futaie` (25 images) | `futaie_arterielle` |
-| `tree zone 1-Sheet` 300×140, 100×140 | `tree_zone_1_Sheet` | `spr_tuile_arbre` (3 images) | |
-| `racine-sol-Sheet` 360×110, 120×110 | `racine_sol_Sheet` | `spr_tuile_racine` (3 images) | |
-
-L'export room `datafiles/maps/test.yy` est aussi la room `test` du projet. Le test aventure relit ce `.yy` : case vide = `2147483648`, sinon l'indice de l'image. Les arbres et les racines utilisent le rectangle `u0` pour choisir l'image. L'origine est en bas à gauche, donc une tuile plus grande que la grille dépasse vers le haut. Un calque `solide` est dessiné et bloque au pied de chaque image. `carte.tiled` peut nommer un autre dossier ; vide, les images d'un TMX sont cherchées à côté de la carte.
-
-| Dans Tiled | En jeu |
-|------------|--------|
-| Calque de tuiles | Dessiné dans l'ordre. Un calque masqué est ignoré |
-| Calque nommé `collision`, `collisions`, `murs`, `mur`, `solid` ou `solide` | Chaque tuile non vide est un mur. Le calque est dessiné s'il est visible dans Tiled. Masqué, il bloque sans être dessiné |
-| Objet ou calque `joueur`, `player`, `spawn` ou `depart` | Pieds de l'aventurier. Un point : ses coordonnées. Un rectangle ou une tuile : le bas, au milieu |
-| Objet `pnj`, `guide` ou `npc` | Le guide. Propriété `creature` ou `id` : l'espèce. Sinon celle du JSON |
-| Calque d'objets du même nom que les murs | Chaque rectangle est un mur |
-
-S'il **n'y a pas** de calque de collision, les rectangles `carte.murs` du JSON restent (les bords). S'il y en a un, même vide, seuls les murs Tiled comptent.
-
-Le point `joueur` ne s'applique **qu'une fois** par fichier : la sauvegarde retient `carte_tmx`. Revenir sur la même carte garde la position. Un autre fichier (ou un emplacement effacé) reprend le point. Sans objet `joueur`, le départ reste celui de la sauvegarde, puis du JSON.
-
-Le script est `scr_tiled` (`tiled_carte_aventure`, `tiled_dessiner`). L'import LDtk du projet n'est pas utilisé ici.
+Sans spawn, le départ reste celui de la sauvegarde, puis `joueur` dans le JSON. **F3** dessine les murs en rouge. L'import LDtk du projet n'est pas utilisé ici.
 
 ## Équipe sur la carte
 

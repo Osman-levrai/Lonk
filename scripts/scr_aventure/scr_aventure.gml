@@ -1,6 +1,7 @@
 // ============================================================
 // scr_aventure — Test aventure (vue de haut, Pokédex, équipe, caméra)
 // voir docs/18-aventure.md
+// carte.room : room GameMaker éditée à la main. Le sol est celui de la room.
 // Boîte des pieds : 28×18 (AVENTURE_BOX_HW 14, AVENTURE_BOX_H 18).
 // Les chiffres des tests sont les mêmes que tools/test_menu_combat.py.
 // ============================================================
@@ -193,7 +194,8 @@ function aventure_lancer_slot(_i) {
     global.aventure_slot = _i;
     global.game_paused = false;
     global.combat_libre_active = false;
-    if (room_exists(rm_aventure)) room_goto(rm_aventure);
+    var _rm = aventure_room_cible();
+    if (room_exists(_rm)) room_goto(_rm);
 }
 
 function aventure_hub_step(_menu) {
@@ -458,6 +460,214 @@ function aventure_murs_depuis_data() {
         array_push(_out, { l: _x, t: _y, r: _x + _w, b: _y + _h });
     }
     return _out;
+}
+
+/// @description Room nommée par aventure.json → carte.room, sinon rm_aventure.
+function aventure_room_cible() {
+    data_init();
+    var _nom = "";
+    if (variable_global_exists("data_aventure") && is_struct(global.data_aventure)
+    && variable_struct_exists(global.data_aventure, "carte") && is_struct(global.data_aventure.carte)
+    && variable_struct_exists(global.data_aventure.carte, "room")) {
+        _nom = string(global.data_aventure.carte.room);
+    }
+    if (_nom != "") {
+        var _id = asset_get_index(_nom);
+        if (_id != -1 && room_exists(_id)) return _id;
+    }
+    return rm_aventure;
+}
+
+/// @description Vrai quand carte.room est rempli : la room de l'éditeur est le terrain.
+function aventure_room_mode() {
+    data_init();
+    if (!variable_global_exists("data_aventure") || !is_struct(global.data_aventure)) return false;
+    if (!variable_struct_exists(global.data_aventure, "carte") || !is_struct(global.data_aventure.carte)) return false;
+    if (!variable_struct_exists(global.data_aventure.carte, "room")) return false;
+    return string(global.data_aventure.carte.room) != "";
+}
+
+/// @description Calque Instances, créé s'il manque. Le combat le cherche par ce nom.
+function aventure_couche() {
+    if (!layer_exists("Instances")) layer_create(0, "Instances");
+    return "Instances";
+}
+
+function aventure_boite_inst(_inst) {
+    if (!instance_exists(_inst)) return { l: 0, t: 0, r: 0, b: 0 };
+    if (sprite_exists(_inst.sprite_index)) {
+        return {
+            l: _inst.bbox_left,
+            t: _inst.bbox_top,
+            r: _inst.bbox_right + 1,
+            b: _inst.bbox_bottom + 1
+        };
+    }
+    var _w = 32 * abs(_inst.image_xscale);
+    var _h = 32 * abs(_inst.image_yscale);
+    if (_w < 1) _w = 32;
+    if (_h < 1) _h = 32;
+    return { l: _inst.x, t: _inst.y, r: _inst.x + _w, b: _inst.y + _h };
+}
+
+function aventure_boite_element(_el) {
+    var _spr = layer_sprite_get_sprite(_el);
+    var _x = layer_sprite_get_x(_el);
+    var _y = layer_sprite_get_y(_el);
+    var _sx = abs(layer_sprite_get_xscale(_el));
+    var _sy = abs(layer_sprite_get_yscale(_el));
+    if (_sx == 0) _sx = 1;
+    if (_sy == 0) _sy = 1;
+    var _w = 32 * _sx;
+    var _h = 32 * _sy;
+    var _ox = 0;
+    var _oy = 0;
+    if (sprite_exists(_spr)) {
+        _w = sprite_get_width(_spr) * _sx;
+        _h = sprite_get_height(_spr) * _sy;
+        _ox = sprite_get_xoffset(_spr) * _sx;
+        _oy = sprite_get_yoffset(_spr) * _sy;
+    }
+    return { l: _x - _ox, t: _y - _oy, r: _x - _ox + _w, b: _y - _oy + _h };
+}
+
+function aventure_murs_tilemap(_tm, _murs) {
+    var _tw = tilemap_get_tile_width(_tm);
+    var _th = tilemap_get_tile_height(_tm);
+    if (_tw < 1) _tw = 32;
+    if (_th < 1) _th = 32;
+    var _mw = tilemap_get_width(_tm);
+    var _mh = tilemap_get_height(_tm);
+    if (_mw < 1 || _mh < 1 || _mw * _mh > 100000) return;
+    var _ox = tilemap_get_x(_tm);
+    var _oy = tilemap_get_y(_tm);
+    for (var _ty = 0; _ty < _mh; _ty++) {
+        for (var _tx = 0; _tx < _mw; _tx++) {
+            if (tile_get_empty(tilemap_get(_tm, _tx, _ty))) continue;
+            var _l = _ox + _tx * _tw;
+            var _t = _oy + _ty * _th;
+            array_push(_murs, { l: _l, t: _t, r: _l + _tw, b: _t + _th });
+        }
+    }
+}
+
+/// @description Murs de la room : obj_colision, et calques solide / collision / murs.
+function aventure_murs_depuis_room() {
+    var _murs = [];
+    var _vu = {};
+    with (obj_colision) {
+        _vu[$ string(id)] = true;
+        array_push(_murs, aventure_boite_inst(id));
+    }
+    var _layers = layer_get_all();
+    for (var i = 0; i < array_length(_layers); i++) {
+        var _lid = _layers[i];
+        if (!tiled_est_collision(layer_get_name(_lid))) continue;
+        var _tm = layer_tilemap_get_id(_lid);
+        if (_tm != -1) aventure_murs_tilemap(_tm, _murs);
+        var _els = layer_get_all_elements(_lid);
+        for (var e = 0; e < array_length(_els); e++) {
+            if (layer_get_element_type(_els[e]) != layerelementtype_sprite) continue;
+            array_push(_murs, aventure_boite_element(_els[e]));
+        }
+    }
+    with (all) {
+        var _prend = layer != -1;
+        if (object_index == obj_aventure || object_index == obj_av_corps || object_index == obj_av_mur || object_index == obj_av_spawn) _prend = false;
+        if (_prend && !tiled_est_collision(layer_get_name(layer))) _prend = false;
+        if (_prend) {
+            var _k = string(id);
+            if (!variable_struct_exists(_vu, _k)) {
+                _vu[$ _k] = true;
+                array_push(_murs, aventure_boite_inst(id));
+            }
+        }
+    }
+    return _murs;
+}
+
+/// @description Pieds : dernier obj_av_spawn, sinon dernière instance d'un calque player / spawn.
+function aventure_spawn_room() {
+    var _x = 0;
+    var _y = 0;
+    var _ok = false;
+    var _n = instance_number(obj_av_spawn);
+    if (_n > 0) {
+        var _i = instance_find(obj_av_spawn, _n - 1);
+        _x = _i.x;
+        _y = _i.y;
+        _ok = true;
+    }
+    if (!_ok) {
+        var _best = noone;
+        with (all) {
+            var _prend = layer != -1;
+            if (object_index == obj_aventure || object_index == obj_av_corps || object_index == obj_av_mur) _prend = false;
+            if (_prend && tiled_est_joueur(layer_get_name(layer))) _best = id;
+        }
+        if (_best != noone) {
+            _x = _best.x;
+            _y = _best.y;
+            _ok = true;
+        }
+    }
+    return { ok: _ok, x: _x, y: _y };
+}
+
+function aventure_point_calque(_test) {
+    var _best = noone;
+    with (all) {
+        var _prend = layer != -1;
+        if (object_index == obj_aventure || object_index == obj_av_corps || object_index == obj_av_mur || object_index == obj_av_spawn) _prend = false;
+        if (_prend && _test(layer_get_name(layer))) _best = id;
+    }
+    if (_best == noone) return { ok: false, x: 0, y: 0 };
+    return { ok: true, x: _best.x, y: _best.y };
+}
+
+/// @description Après la création des instances : taille, murs, spawn, guide.
+function aventure_room_lier() {
+    if (!variable_instance_exists(id, "room_mode") || !room_mode) return;
+    if (!variable_instance_exists(id, "slot") || !is_struct(slot)) return;
+    carte_w = max(room_width, 1);
+    carte_h = max(room_height, 1);
+    murs = aventure_murs_depuis_room();
+    var _sp = aventure_spawn_room();
+    var _px = slot.x;
+    var _py = slot.y;
+    if (_sp.ok) {
+        var _cle = "room:" + room_get_name(room);
+        var _connu = variable_struct_exists(slot, "carte_tmx") ? string(slot.carte_tmx) : "";
+        var _sx = variable_struct_exists(slot, "spawn_x") ? slot.spawn_x : undefined;
+        var _sy = variable_struct_exists(slot, "spawn_y") ? slot.spawn_y : undefined;
+        if (_connu != _cle || _sx != _sp.x || _sy != _sp.y) {
+            _px = _sp.x;
+            _py = _sp.y;
+            slot.spawn_x = _sp.x;
+            slot.spawn_y = _sp.y;
+            slot.carte_tmx = _cle;
+        }
+    }
+    var _spot = aventure_chercher_libre(_px, _py, murs, []);
+    if (!is_struct(_spot)) _spot = { x: _px, y: _py };
+    slot.x = _spot.x;
+    slot.y = _spot.y;
+    if (variable_instance_exists(id, "joueur") && instance_exists(joueur)) {
+        joueur.av_x = _spot.x;
+        joueur.av_y = _spot.y;
+        aventure_sync_corps(joueur);
+    }
+    var _pn = aventure_point_calque(tiled_est_pnj);
+    if (_pn.ok) {
+        with (obj_av_corps) {
+            if (variable_instance_exists(id, "av_kind") && av_kind == "pnj") {
+                av_x = _pn.x;
+                av_y = _pn.y;
+                aventure_sync_corps(id);
+            }
+        }
+    }
+    with (obj_av_spawn) visible = false;
 }
 
 function aventure_hp(_slot, _id) {
@@ -742,7 +952,7 @@ function aventure_animer_corps(_inst, _mode, _dx, _dy) {
 }
 
 function aventure_spawn_corps(_x, _y, _kind, _creature, _id, _label) {
-    var _i = instance_create_layer(_x, _y, "Instances", obj_av_corps);
+    var _i = instance_create_layer(_x, _y, aventure_couche(), obj_av_corps);
     _i.av_x = _x;
     _i.av_y = _y;
     _i.av_kind = _kind;
@@ -758,7 +968,7 @@ function aventure_spawn_corps(_x, _y, _kind, _creature, _id, _label) {
 }
 
 function aventure_spawn_mur(_m) {
-    var _i = instance_create_layer(0, 0, "Instances", obj_av_mur);
+    var _i = instance_create_layer(0, 0, aventure_couche(), obj_av_mur);
     _i.av_l = _m.l;
     _i.av_t = _m.t;
     _i.av_r = _m.r;
@@ -1007,8 +1217,10 @@ function aventure_camera_step(_ctrl, _snap) {
 }
 
 function aventure_camera_init(_ctrl) {
-    room_width = _ctrl.carte_w;
-    room_height = _ctrl.carte_h;
+    if (!variable_instance_exists(_ctrl, "room_mode") || !_ctrl.room_mode) {
+        room_width = _ctrl.carte_w;
+        room_height = _ctrl.carte_h;
+    }
     _ctrl.cam_id = -1;
     view_enabled = true;
     view_visible[0] = true;
@@ -1396,14 +1608,26 @@ function aventure_creer() {
     aventure_appliquer_resultat(id);
 
     var _d = aventure_data();
+    room_mode = aventure_room_mode();
     carte_w = 1366;
     carte_h = 768;
-    if (variable_struct_exists(_d, "carte") && is_struct(_d.carte)) {
+    if (room_mode) {
+        carte_w = max(room_width, 1);
+        carte_h = max(room_height, 1);
+        tiled_map = undefined;
+        murs = [];
+        tiled_suivi = "";
+        tiled_sig = "";
+        tiled_horloge = 0;
+        tiled_spawn_x = 0;
+        tiled_spawn_y = 0;
+        tiled_spawn_pose = false;
+    } else if (variable_struct_exists(_d, "carte") && is_struct(_d.carte)) {
         if (variable_struct_exists(_d.carte, "largeur")) carte_w = _d.carte.largeur;
         if (variable_struct_exists(_d.carte, "hauteur")) carte_h = _d.carte.hauteur;
     }
-    tiled_map = tiled_carte_aventure();
-    if (is_struct(tiled_map) && tiled_map.ok) {
+    if (!room_mode) tiled_map = tiled_carte_aventure();
+    if (!room_mode && is_struct(tiled_map) && tiled_map.ok) {
         carte_w = tiled_map.largeur;
         carte_h = tiled_map.hauteur;
         if (tiled_map.collision) murs = tiled_map.murs;
@@ -1416,10 +1640,21 @@ function aventure_creer() {
                 slot.carte_tmx = tiled_map.fichier;
             }
         }
-    } else {
+    } else if (!room_mode) {
         if (is_struct(tiled_map)) tiled_liberer(tiled_map);
         tiled_map = undefined;
         murs = aventure_murs_depuis_data();
+    }
+    if (!room_mode) tiled_suivi = (is_struct(tiled_map) && tiled_map.ok) ? tiled_map.fichier : tiled_chemin_aventure();
+    tiled_sig = tiled_fichier_signature(tiled_suivi);
+    tiled_horloge = 0;
+    tiled_spawn_x = 0;
+    tiled_spawn_y = 0;
+    tiled_spawn_pose = false;
+    if (is_struct(tiled_map) && tiled_map.ok && is_struct(tiled_map.joueur)) {
+        tiled_spawn_x = tiled_map.joueur.x;
+        tiled_spawn_y = tiled_map.joueur.y;
+        tiled_spawn_pose = true;
     }
     for (var _mi = 0; _mi < array_length(murs); _mi++) aventure_spawn_mur(murs[_mi]);
 
@@ -1619,7 +1854,7 @@ function aventure_lancer_rencontre(_ctrl) {
     global.combat_libre_active = false;
     global.combat_pvp = false;
     global.combat_id = "aventure_rencontre";
-    global.combat_retour_room = rm_aventure;
+    global.combat_retour_room = aventure_room_cible();
     global.game_paused = false;
     global.data_combats[$ "aventure_rencontre"] = {
         type: "sauvage",
@@ -1640,7 +1875,7 @@ function aventure_lancer_rencontre(_ctrl) {
     with (obj_av_corps) {
         if (variable_instance_exists(id, "av_kind") && av_kind == "equipe") visible = false;
     }
-    instance_create_layer(0, 0, "Instances", obj_turnBasedController);
+    instance_create_layer(0, 0, aventure_couche(), obj_turnBasedController);
 }
 
 function aventure_aller_hub() {
@@ -1709,8 +1944,75 @@ function aventure_clic(_x1, _y1, _x2, _y2) {
     return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), _x1, _y1, _x2, _y2);
 }
 
+/// @description Recharge le TMX dès qu'il est enregistré : sol, solide et spawn.
+function aventure_tiled_suivre() {
+    if (variable_instance_exists(id, "room_mode") && room_mode) return;
+    if (!variable_instance_exists(id, "tiled_horloge")) tiled_horloge = 0;
+    tiled_horloge += 1;
+    if (tiled_horloge < 20) return;
+    tiled_horloge = 0;
+    var _chemin = variable_instance_exists(id, "tiled_suivi") ? string(tiled_suivi) : "";
+    if (_chemin == "") _chemin = tiled_chemin_aventure();
+    if (_chemin == "") return;
+    var _sig = tiled_fichier_signature(_chemin);
+    if (_sig == "") return;
+    var _ancien = variable_instance_exists(id, "tiled_sig") ? string(tiled_sig) : "";
+    if (_sig == _ancien) return;
+    var _carte = tiled_charger(_chemin);
+    if (!is_struct(_carte) || !_carte.ok) return;
+    if (variable_instance_exists(id, "tiled_map") && is_struct(tiled_map)) tiled_liberer(tiled_map);
+    tiled_map = _carte;
+    tiled_sig = _sig;
+    tiled_suivi = _chemin;
+    carte_w = _carte.largeur;
+    carte_h = _carte.hauteur;
+    room_width = carte_w;
+    room_height = carte_h;
+    with (obj_av_mur) instance_destroy();
+    murs = _carte.collision ? _carte.murs : aventure_murs_depuis_data();
+    for (var _mi = 0; _mi < array_length(murs); _mi++) aventure_spawn_mur(murs[_mi]);
+    if (is_struct(_carte.joueur)) {
+        var _nx = _carte.joueur.x;
+        var _ny = _carte.joueur.y;
+        var _deja = variable_instance_exists(id, "tiled_spawn_pose") && tiled_spawn_pose;
+        if (!_deja || tiled_spawn_x != _nx || tiled_spawn_y != _ny) {
+            tiled_spawn_x = _nx;
+            tiled_spawn_y = _ny;
+            tiled_spawn_pose = true;
+            var _spot = aventure_chercher_libre(_nx, _ny, murs, []);
+            if (!is_struct(_spot)) _spot = { x: _nx, y: _ny };
+            if (variable_instance_exists(id, "joueur") && instance_exists(joueur)) {
+                joueur.av_x = _spot.x;
+                joueur.av_y = _spot.y;
+                joueur.x = _spot.x;
+                joueur.y = _spot.y;
+            }
+            if (variable_instance_exists(id, "slot") && is_struct(slot)) {
+                slot.x = _spot.x;
+                slot.y = _spot.y;
+                slot.carte_tmx = _chemin;
+            }
+        }
+    }
+    if (variable_instance_exists(id, "joueur") && instance_exists(joueur)) {
+        var _libre = aventure_chercher_libre(joueur.av_x, joueur.av_y, murs, []);
+        if (is_struct(_libre)) {
+            joueur.av_x = _libre.x;
+            joueur.av_y = _libre.y;
+            joueur.x = _libre.x;
+            joueur.y = _libre.y;
+            if (variable_instance_exists(id, "slot") && is_struct(slot)) {
+                slot.x = _libre.x;
+                slot.y = _libre.y;
+            }
+        }
+    }
+    show_debug_message("[TILED] Carte rechargée.");
+}
+
 function aventure_step() {
     if (!variable_instance_exists(id, "pret") || !pret) return;
+    aventure_tiled_suivre();
 
     if (keyboard_check_pressed(vk_f9)) {
         aventure_aller_hub();
@@ -1873,7 +2175,25 @@ function aventure_fond_sprite() {
 }
 
 /// @description Le sol défile avec la caméra. Le combat de test garde son fond fixe.
+function aventure_draw_murs(_ctrl) {
+    if (!variable_instance_exists(_ctrl, "murs") || !is_array(_ctrl.murs)) return;
+    draw_set_alpha(0.35);
+    draw_set_color(c_red);
+    var _n = array_length(_ctrl.murs);
+    for (var i = 0; i < _n; i++) {
+        var _m = _ctrl.murs[i];
+        if (!is_struct(_m)) continue;
+        draw_rectangle(_m.l, _m.t, _m.r, _m.b, true);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
 function aventure_draw_fond(_ctrl) {
+    if (variable_instance_exists(_ctrl, "room_mode") && _ctrl.room_mode) {
+        if (variable_global_exists("aventure_debug_col") && global.aventure_debug_col) aventure_draw_murs(_ctrl);
+        return;
+    }
     var _spr = _ctrl.fond_spr;
     var _vx = 0;
     var _vy = 0;
@@ -2150,7 +2470,7 @@ function aventure_suite_tests() {
 
 /// @description Le tour par tour de l'aventure se dessine sur la carte, pas dans la room noire.
 function aventure_combat_sur_place() {
-    if (room != rm_aventure) return false;
+    if (room != aventure_room_cible()) return false;
     if (!variable_global_exists("aventure_sur_place") || !global.aventure_sur_place) return false;
     return variable_global_exists("aventure_grille") && is_struct(global.aventure_grille);
 }

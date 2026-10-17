@@ -271,7 +271,7 @@ function combat_savoir_pousser(_esp, _champ, _val) {
     if (!is_struct(_e)) return false;
     var _liste = _e[$ _champ];
     array_push(_liste, _s);
-    if (!variable_global_exists("combat_retour_room") || global.combat_retour_room != rm_aventure) return true;
+    if (!variable_global_exists("combat_retour_room") || global.combat_retour_room != aventure_room_cible()) return true;
     var _slot = aventure_savoir_slot();
     if (!is_struct(_slot)) return true;
     aventure_slot_assurer(_slot);

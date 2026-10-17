@@ -29,7 +29,7 @@ Un scénario lancé par `datafiles/_launch.json` (bouton Tester de l’engine) p
 | 7 | Config touches → `obj_remap_menu` |
 | 8 | **Scénarios de test** → écran liste (`screen = "scenarios"`), `scenario_lancer(id)` — [14-effets.md](14-effets.md) §7 |
 | 9 | **Écran de fin (aperçu)** → revient à `screen = "fin_apercu"` |
-| 10 | **Test aventure** → deux emplacements, puis la room `rm_aventure` — [18-aventure.md](18-aventure.md) |
+| 10 | **Test aventure** → deux emplacements, puis la room nommée par `aventure.json → carte.room` (`test`) — [18-aventure.md](18-aventure.md) |
 
 **F5** recharge les données au hub. Le hub lit aussi `datafiles/_launch.json` (bouton Tester de l'engine) à sa création puis toutes les ~0,5 s.
 

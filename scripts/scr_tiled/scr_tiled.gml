@@ -3,8 +3,8 @@
 // voir docs/18-aventure.md
 //
 // La carte nommée par aventure.json (carte.tmx) remplace le sol de la zone.
-// TMX : CSV, JSON, zlib. Room .yy : l'export GameMaker de Tiled.
-// Le dessin utilise les sprites du projet, une image par tuile (draw_sprite_ext).
+// C'est le TMX édité dans Tiled. Un calque solide bloque. Un objet player ou spawn place le départ.
+// TMX : CSV, JSON, zlib. Le dessin utilise les sprites du projet, une image par tuile.
 // ============================================================
 
 function tiled_trim(_s) {
@@ -140,8 +140,18 @@ function tiled_joindre(_dossier, _rel) {
     return tiled_normaliser(_dossier + _rel);
 }
 
+function tiled_projet_dir() {
+    if (GM_build_type != "run") return "";
+    var _d = string_replace_all(filename_dir(GM_project_filename), "\\", "/");
+    if (_d == "") return "";
+    if (string_char_at(_d, string_length(_d)) != "/") _d += "/";
+    return _d;
+}
+
 function tiled_chemin_data(_rel) {
     if (_rel == "") return "";
+    var _root = tiled_projet_dir();
+    if (_root != "" && file_exists(_root + _rel)) return _root + _rel;
     var _src = data_source_dir();
     if (_src != "" && file_exists(_src + _rel)) return _src + _rel;
     if (_src != "" && file_exists(_src + "maps/" + _rel)) return _src + "maps/" + _rel;
@@ -1428,193 +1438,10 @@ function tiled_json_couches(_layers, _carte, _nombre, _prof) {
     }
 }
 
-// L'export .yy de GameMaker garde des virgules avant } et ].
-function tiled_json_souple(_txt) {
-    var _out = "";
-    var _n = string_length(_txt);
-    var _i = 1;
-    while (_i <= _n) {
-        var _c = string_char_at(_txt, _i);
-        if (_c == ",") {
-            var _j = _i + 1;
-            while (_j <= _n) {
-                var _d = string_char_at(_txt, _j);
-                if (_d != " " && _d != "\n" && _d != "\r" && _d != "\t") break;
-                _j += 1;
-            }
-            if (_j <= _n) {
-                var _e = string_char_at(_txt, _j);
-                if (_e == "}" || _e == "]") {
-                    _i = _j;
-                    continue;
-                }
-            }
-        }
-        _out += _c;
-        _i += 1;
-    }
-    return _out;
-}
-
-// Feuille Tiled → images déjà dans le projet. Pas de sprite_add.
-function tiled_sprite_frames(_nom) {
-    var _n = string_lower(string(_nom));
-    var _cle = "";
-    if (string_pos("futaie", _n) > 0) _cle = "spr_tuile_futaie";
-    else if (string_pos("tree", _n) > 0 || string_pos("arbre", _n) > 0) _cle = "spr_tuile_arbre";
-    else if (string_pos("racine", _n) > 0) _cle = "spr_tuile_racine";
-    if (_cle == "") return -1;
-    var _spr = asset_get_index(_cle);
-    if (_spr == -1 || !sprite_exists(_spr)) {
-        show_debug_message("[TILED] Sprite du projet absent : " + _cle);
-        return -1;
-    }
-    return _spr;
-}
-
-function tiled_room_pousser(_carte, _spr, _img, _x, _y, _w, _h) {
-    if (_spr == -1 || !sprite_exists(_spr)) return;
-    if (_img < 0 || _img >= sprite_get_number(_spr)) return;
-    array_push(_carte.dessins, {
-        sprite: _spr,
-        img: _img,
-        x: _x,
-        y: _y,
-        w: _w,
-        h: _h
-    });
-}
-
-function tiled_room_tuiles(_carte, _layer) {
-    if (!variable_struct_exists(_layer, "tiles") || !is_struct(_layer.tiles)) return;
-    var _tiles = _layer.tiles;
-    if (!variable_struct_exists(_tiles, "TileSerialiseData") || !is_array(_tiles.TileSerialiseData)) return;
-    var _cols = variable_struct_exists(_tiles, "SerialiseWidth") ? floor(_tiles.SerialiseWidth) : 0;
-    if (_cols < 1) return;
-    var _rows = variable_struct_exists(_tiles, "SerialiseHeight") ? floor(_tiles.SerialiseHeight) : 0;
-    var _nom = "";
-    if (variable_struct_exists(_layer, "tilesetId") && is_struct(_layer.tilesetId) && variable_struct_exists(_layer.tilesetId, "name")) {
-        _nom = string(_layer.tilesetId.name);
-    }
-    var _spr = tiled_sprite_frames(_nom);
-    var _gx = variable_struct_exists(_layer, "gridX") ? floor(_layer.gridX) : 32;
-    var _gy = variable_struct_exists(_layer, "gridY") ? floor(_layer.gridY) : 32;
-    if (_gx < 1) _gx = 32;
-    if (_gy < 1) _gy = 32;
-    var _ox = variable_struct_exists(_layer, "x") ? _layer.x : 0;
-    var _oy = variable_struct_exists(_layer, "y") ? _layer.y : 0;
-    var _data = _tiles.TileSerialiseData;
-    var _vide = 2147483648;
-    for (var ty = 0; ty < _rows; ty++) {
-        for (var tx = 0; tx < _cols; tx++) {
-            var _i = ty * _cols + tx;
-            if (_i >= array_length(_data)) return;
-            var _v = _data[_i];
-            if (_v >= _vide || _v < 0) continue;
-            tiled_room_pousser(_carte, _spr, floor(_v), _ox + tx * _gx, _oy + (ty + 1) * _gy, _gx, _gy);
-        }
-    }
-}
-
-function tiled_room_assets(_carte, _layer, _visible, _col) {
-    if (!variable_struct_exists(_layer, "assets") || !is_array(_layer.assets)) return;
-    var _assets = _layer.assets;
-    for (var i = 0; i < array_length(_assets); i++) {
-        var _g = _assets[i];
-        if (!is_struct(_g)) continue;
-        if (variable_struct_exists(_g, "ignore") && _g.ignore) continue;
-        var _sn = "";
-        if (variable_struct_exists(_g, "spriteId") && is_struct(_g.spriteId) && variable_struct_exists(_g.spriteId, "name")) {
-            _sn = string(_g.spriteId.name);
-        }
-        var _spr = tiled_sprite_frames(_sn);
-        var _gx = variable_struct_exists(_g, "x") ? _g.x : 0;
-        var _gy = variable_struct_exists(_g, "y") ? _g.y : 0;
-        var _w = variable_struct_exists(_g, "w") ? _g.w : 32;
-        var _h = variable_struct_exists(_g, "h") ? _g.h : 32;
-        var _u0 = variable_struct_exists(_g, "u0") ? _g.u0 : 0;
-        var _u1 = variable_struct_exists(_g, "u1") ? _g.u1 : _w;
-        var _tw = _u1 - _u0;
-        if (_tw < 1) _tw = _w;
-        var _img = 0;
-        if (_tw > 0) _img = floor(_u0 / _tw);
-        if (_col) {
-            var _bw = min(_w, 36);
-            var _bx = _gx + (_w - _bw) * 0.5;
-            array_push(_carte.murs, { l: _bx, t: _gy + _h - 18, r: _bx + _bw, b: _gy + _h });
-        }
-        if (!_visible) continue;
-        var _sw = _w;
-        var _sh = _h;
-        if (_spr != -1 && sprite_exists(_spr)) {
-            _sw = sprite_get_width(_spr);
-            _sh = sprite_get_height(_spr);
-        }
-        tiled_room_pousser(_carte, _spr, _img, _gx, _gy + _h, _sw, _sh);
-    }
-}
-
-function tiled_depuis_room(_room, _chemin) {
-    if (!is_struct(_room) || !variable_struct_exists(_room, "layers") || !is_array(_room.layers)) return undefined;
-    var _carte = tiled_carte_vide();
-    _carte.fichier = _chemin;
-    _carte.dessins = [];
-    var _w = 960;
-    var _h = 640;
-    if (variable_struct_exists(_room, "roomSettings") && is_struct(_room.roomSettings)) {
-        if (variable_struct_exists(_room.roomSettings, "Width")) _w = floor(_room.roomSettings.Width);
-        if (variable_struct_exists(_room.roomSettings, "Height")) _h = floor(_room.roomSettings.Height);
-    }
-    _carte.largeur = _w;
-    _carte.hauteur = _h;
-    _carte.tuile_l = 32;
-    _carte.tuile_h = 32;
-    _carte.colonnes = max(1, _w div 32);
-    _carte.lignes = max(1, _h div 32);
-    var _layers = _room.layers;
-    for (var li = array_length(_layers) - 1; li >= 0; li--) {
-        var _layer = _layers[li];
-        if (!is_struct(_layer)) continue;
-        var _nom = variable_struct_exists(_layer, "name") ? string(_layer.name) : "";
-        var _visible = true;
-        if (variable_struct_exists(_layer, "visible")) _visible = _layer.visible;
-        var _col = tiled_est_collision(_nom);
-        if (!_visible && !_col) continue;
-        var _type = variable_struct_exists(_layer, "resourceType") ? string(_layer.resourceType) : "";
-        if (_type == "GMRTileLayer") {
-            if (_visible) tiled_room_tuiles(_carte, _layer);
-        } else if (_type == "GMRAssetLayer") {
-            tiled_room_assets(_carte, _layer, _visible, _col);
-        }
-    }
-    array_push(_carte.murs, { l: -40, t: -240, r: 0, b: _h + 40 });
-    array_push(_carte.murs, { l: _w, t: -240, r: _w + 40, b: _h + 40 });
-    array_push(_carte.murs, { l: -40, t: -240, r: _w + 40, b: 0 });
-    array_push(_carte.murs, { l: -40, t: _h, r: _w + 40, b: _h + 40 });
-    _carte.collision = true;
-    _carte.ok = array_length(_carte.dessins) > 0;
-    show_debug_message("[TILED] Room " + _chemin + "  " + string(_w) + "×" + string(_h)
-        + "  images " + string(array_length(_carte.dessins))
-        + "  murs " + string(array_length(_carte.murs)));
-    if (!_carte.ok) return undefined;
-    return _carte;
-}
-
 function tiled_charger(_chemin) {
     var _txt = tiled_lire_texte(_chemin);
     if (_txt == "") return undefined;
     var _trim = tiled_trim(_txt);
-    if (string_pos("$GMRoom", _txt) > 0) {
-        var _souple = tiled_json_souple(_txt);
-        var _room = undefined;
-        try {
-            _room = json_parse(_souple);
-        } catch (_e_room) {
-            show_debug_message("[TILED] Room illisible : " + _chemin);
-            return undefined;
-        }
-        return tiled_depuis_room(_room, _chemin);
-    }
     if (string_char_at(_trim, 1) == "{") {
         var _json = undefined;
         try {
@@ -1628,8 +1455,18 @@ function tiled_charger(_chemin) {
     return tiled_depuis_xml(_txt, _chemin);
 }
 
-/// @description Première carte Tiled de datafiles/maps/, ou carte.tmx si le JSON la nomme.
-function tiled_carte_aventure() {
+function tiled_fichier_signature(_chemin) {
+    if (_chemin == "" || !file_exists(_chemin)) return "";
+    var _buf = buffer_load(_chemin);
+    if (_buf == -1) return "";
+    var _txt = buffer_read(_buf, buffer_text);
+    buffer_delete(_buf);
+    if (_txt == "") return "";
+    return md5_string_utf8(_txt);
+}
+
+/// @description Le TMX nommé par aventure.json, sinon le premier de datafiles/maps/.
+function tiled_chemin_aventure() {
     data_init();
     var _rel = "";
     if (variable_global_exists("data_aventure") && is_struct(global.data_aventure)
@@ -1637,20 +1474,23 @@ function tiled_carte_aventure() {
     && variable_struct_exists(global.data_aventure.carte, "tmx")) {
         _rel = string(global.data_aventure.carte.tmx);
     }
-    if (_rel != "") {
-        var _nomme = tiled_chemin_data(_rel);
-        if (_nomme == "") {
-            show_debug_message("[TILED] carte.tmx introuvable : " + _rel);
-            return undefined;
-        }
-        return tiled_charger(_nomme);
+    if (_rel != "") return tiled_chemin_data(_rel);
+    return "";
+}
+
+/// @description Première carte Tiled de datafiles/maps/, ou carte.tmx si le JSON la nomme.
+function tiled_carte_aventure() {
+    var _chemin = tiled_chemin_aventure();
+    if (_chemin == "") {
+        var _dir = tiled_dossier_maps();
+        var _tmx = tiled_lister(_dir, "tmx");
+        if (array_length(_tmx) > 0) return tiled_charger(_tmx[0]);
+        var _tmj = tiled_lister(_dir, "tmj");
+        if (array_length(_tmj) > 0) return tiled_charger(_tmj[0]);
+        show_debug_message("[TILED] Aucune carte.");
+        return undefined;
     }
-    var _dir = tiled_dossier_maps();
-    var _tmx = tiled_lister(_dir, "tmx");
-    if (array_length(_tmx) > 0) return tiled_charger(_tmx[0]);
-    var _tmj = tiled_lister(_dir, "tmj");
-    if (array_length(_tmj) > 0) return tiled_charger(_tmj[0]);
-    return undefined;
+    return tiled_charger(_chemin);
 }
 
 function tiled_liberer(_carte) {
@@ -1781,22 +1621,6 @@ function tiled_decouper(_ts) {
 
 function tiled_dessiner(_carte, _vx, _vy, _vw, _vh) {
     if (!is_struct(_carte) || !_carte.ok) return;
-    if (variable_struct_exists(_carte, "dessins") && is_array(_carte.dessins)) {
-        draw_set_alpha(1);
-        draw_set_color(c_white);
-        gpu_set_blendenable(true);
-        var _liste = _carte.dessins;
-        for (var di = 0; di < array_length(_liste); di++) {
-            var _d = _liste[di];
-            if (_d.x + _d.w < _vx) continue;
-            if (_d.x > _vx + _vw) continue;
-            if (_d.y < _vy) continue;
-            if (_d.y - _d.h > _vy + _vh) continue;
-            if (_d.sprite == -1 || !sprite_exists(_d.sprite)) continue;
-            draw_sprite_ext(_d.sprite, _d.img, _d.x, _d.y, 1, 1, 0, c_white, 1);
-        }
-        return;
-    }
     var _tw = _carte.tuile_l;
     var _th = _carte.tuile_h;
     if (_tw < 1) _tw = 16;

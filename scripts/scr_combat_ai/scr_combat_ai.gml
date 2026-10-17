@@ -966,7 +966,7 @@ function combat_tenter_capture(_acteur) {
     if (random(1) < _chance) {
         // Succès : PC de l'overworld, ou emplacement aventure si on y retourne.
         if (variable_instance_exists(_cible, "data_id")) {
-            if (variable_global_exists("combat_retour_room") && global.combat_retour_room == rm_aventure) {
+            if (variable_global_exists("combat_retour_room") && global.combat_retour_room == aventure_room_cible()) {
                 global.aventure_capture_id = string(_cible.data_id);
             } else {
                 ow_capturer_creature(_cible.data_id);

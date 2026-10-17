@@ -1,13 +1,13 @@
 {
   "$GMTileSet":"v1",
-  "%Name":"futaie_arterielle",
+  "%Name":"tm_futaie_arterielle",
   "autoTileSets":[],
   "macroPageTiles":{
     "SerialiseHeight":0,
     "SerialiseWidth":0,
     "TileSerialiseData":[],
   },
-  "name":"futaie_arterielle",
+  "name":"tm_futaie_arterielle",
   "out_columns":5,
   "out_tilehborder":2,
   "out_tilevborder":2,
@@ -18,13 +18,13 @@
   "resourceType":"GMTileSet",
   "resourceVersion":"2.0",
   "spriteId":{
-    "name":"spr_futaie_arterielle",
-    "path":"sprites/spr_futaie_arterielle/spr_futaie_arterielle.yy",
+    "name":"tm_futaie arterielle",
+    "path":"sprites/tm_futaie arterielle/tm_futaie arterielle.yy",
   },
   "spriteNoExport":false,
   "textureGroupId":{
-    "name":"Default",
-    "path":"texturegroups/Default",
+    "name":"Tuiles",
+    "path":"texturegroups/Tuiles",
   },
   "tileAnimationFrames":[],
   "tileAnimationSpeed":15.0,
