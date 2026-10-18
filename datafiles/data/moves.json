@@ -755,5 +755,473 @@
       "h": 3,
       "tours": 3
     }
+  },
+  "BB Enfer": {
+    "nom": {
+      "fr": "BB Enfer",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "ENFER",
+    "categorie": "PHYSIQUE",
+    "attaque": 15,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB zodiaque": {
+    "nom": {
+      "fr": "BB zodiaque",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "ZODIAQUE",
+    "categorie": "SPECIAL",
+    "attaque": 10,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Céleste": {
+    "nom": {
+      "fr": "BB Céleste",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "CELESTE",
+    "categorie": "PHYSIQUE",
+    "attaque": 10,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Ténèbres": {
+    "nom": {
+      "fr": "BB Ténèbres",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "TENEBRES",
+    "categorie": "PHYSIQUE",
+    "attaque": 15,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Héroïque": {
+    "nom": {
+      "fr": "BB Héroïque",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 10,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Chaos": {
+    "nom": {
+      "fr": "BB Chaos",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "CHAOS",
+    "categorie": "PHYSIQUE",
+    "attaque": 10,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Océan": {
+    "nom": {
+      "fr": "BB Océan",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "SPECIAL",
+    "attaque": 10,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Maudit": {
+    "nom": {
+      "fr": "BB Maudit",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "MAUDIT",
+    "categorie": "SPECIAL",
+    "attaque": 5,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Arcane": {
+    "nom": {
+      "fr": "BB Arcane",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "ARCANE",
+    "categorie": "SPECIAL",
+    "attaque": 10,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Sylvestre": {
+    "nom": {
+      "fr": "BB Sylvestre",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "SYLVESTRE",
+    "categorie": "SPECIAL",
+    "attaque": 15,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Tellurique": {
+    "nom": {
+      "fr": "BB Tellurique",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "TELLURIQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 10,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Brasier": {
+    "nom": {
+      "fr": "BB Brasier",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "STAB de base pour les pré-évolutions de ce type",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "BRASIER",
+    "categorie": "SPECIAL",
+    "attaque": 15,
+    "pp_max": 25,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Brulure": {
+    "nom": {
+      "fr": "BB Brulure",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Capacité de statut pour pré-évolution",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "ENFER",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [
+      {
+        "statut": "brulure",
+        "tours": 2,
+        "chance": 1
+      }
+    ],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Taunt": {
+    "nom": {
+      "fr": "BB Taunt",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Capacité de statut pour pré-évolution",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "TENEBRES",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 8,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [
+      {
+        "statut": "taunt",
+        "tours": 1,
+        "chance": 1
+      }
+    ],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Jouvence": {
+    "nom": {
+      "fr": "BB Jouvence",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Capacité de statut pour pré-évolution",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [
+      {
+        "statut": "jouvence",
+        "tours": 2,
+        "chance": 1
+      }
+    ],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Ensorcelé": {
+    "nom": {
+      "fr": "BB Ensorcelé",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Capacité de statut pour pré-évolution",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "ARCANE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [
+      {
+        "statut": "ensorcele",
+        "tours": 1,
+        "chance": 1
+      }
+    ],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Empoisoné": {
+    "nom": {
+      "fr": "BB Empoisoné",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Capacité de statut pour pré-évolution",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "SYLVESTRE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [
+      {
+        "statut": "empoisonne",
+        "tours": 2,
+        "chance": 1
+      }
+    ],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "BB Reckless": {
+    "nom": {
+      "fr": "BB Reckless",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Capacité de statut pour pré-évolution",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "TELLURIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [
+      {
+        "statut": "reckless",
+        "tours": 1,
+        "chance": 1
+      }
+    ],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
   }
 }
