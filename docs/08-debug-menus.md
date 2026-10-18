@@ -3,6 +3,7 @@
 ## Où c’est dans le jeu
 
 - **Room de démarrage** : `Home` → instance `obj_menu_Home`
+- **Image** : composition 1366×768, agrandie sur toute la taille de l'écran. Fenêtre sans bord, non redimensionnable. Le HUD ne change pas de grille.
 - **Hub debug** : menu plein écran Draw GUI (plus de boutons `bouton_parent` instanciés)
 - **Combat sur mesure** : `obj_menu_tb_libre` (wizard 3 étapes)
 - **Console combat en cours** : `scr_combat_debug` (F8 pendant un combat TB)

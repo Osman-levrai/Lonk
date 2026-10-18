@@ -1,12 +1,13 @@
 # Test aventure
 
-Carte de test en **vue de haut**, séparée de l'overworld `test_tiled`. Le personnage est l'aventurier `spr_c_adv`. Les créatures rencontrées gardent leurs sprites overworld (`sprites_ow`).
+Carte de test en **vue de haut**, séparée de l'overworld `test_tiled`. Le personnage est Brys adolescent (`spr_brys_*`, dossier `personnage/brys/adoslencent`), à sa taille d'image. Les créatures rencontrées gardent leurs sprites overworld (`sprites_ow`).
 
 Hub : **Test aventure**. Doc menu : [08-debug-menus.md](08-debug-menus.md). Pokédex de départ : [07-engine.md](07-engine.md).
 
 ## Carte
 
 - La room est celle de `aventure.json → carte.room` (en ce moment `test`). Le contrôleur est `obj_aventure`. La vue fait 1366×768. La taille est celle de la room.
+- L'image interne reste 1366×768 (`jeu_rendu_verrouiller`). La fenêtre, sans bord, prend toute la taille de l'écran (QHD, 1080p ou autre) et cette image est agrandie pour la remplir. Elle ne se tire pas à la souris. Le HUD reste sur la grille 1366×768.
 - Le guide et le départ de secours restent dans `aventure.json` (`pnj`, `joueur`) tant que la room ne les pose pas (section suivante).
 - Tu déplaces l'aventurier, pas une créature. L'équipe sert au combat.
 - Le guide parle avec `dialogue_lancer` (dialogue `aventure.dialogue`, par défaut `aventure_guide`). **Espace**, **Entrée** ou **E** à moins de 72 px.
@@ -19,20 +20,24 @@ Hub : **Test aventure**. Doc menu : [08-debug-menus.md](08-debug-menus.md). Pok�
 | R | Registre (Pokédex) |
 | Tab | Barre admin |
 | F3 | Boîtes de collision |
+| F2 | Soleil : tour sur 360°, cycle jour / nuit |
 | F9 | Retour au hub (la position est écrite) |
 | F5 | Recharge les JSON. La carte déjà ouverte garde son sol et ses murs |
 
 ### Sprites de l'aventurier
 
-`aventure_hero_animer` pose les sprites `spr_c_adv` :
+`aventure_hero_animer` pose Brys adolescent, échelle `AVENTURE_HERO_SCALE` (1) : la taille du fichier, sans agrandissement. Les pieds dessinés (bas de la bbox) sont posés sur le point de collision.
 
-| Mouvement | Sprite |
-|-----------|--------|
-| Arrêt | `spr_c_adv_iddle_d`, `_u`, `_ds`, `_us` |
-| Marche | `spr_c_adv_walk_d`, `_u`, `_ds`, `_us` |
-| Contact d'une rencontre | `spr_c_adv_attack1_d` |
+| Regard | Arrêt | Marche |
+|--------|--------|--------|
+| Face | `spr_brys_iddle` | `spr_brys_walk` |
+| Dos | `spr_brys_iddle_up` | `spr_brys_run_up` |
+| Gauche | `spr_brys_iddle_left` | `spr_brys_run_left` |
+| Droite | le gauche retourné | le gauche retourné |
+| Diagonale bas | `spr_brys_left_down`, `spr_brys_right_down` | `spr_brys_run_left_down`, `spr_brys_run_right_down` |
+| Diagonale haut | `spr_brys_iddle_left_up`, `spr_brys_iddle_right_up` | `spr_brys_run_left_up`, `spr_brys_run_right_up` |
 
-La gauche est le sprite de côté retourné (`image_xscale` négatif). Échelle `AVENTURE_HERO_SCALE` (2). Les pieds dessinés (bas de la bbox) sont posés sur le point de collision, pas le bas du canvas.
+Le dossier n'a pas de marche de côté ni de dos : ces directions prennent les sprites `run`. La face prend `spr_brys_walk`.
 
 Les animations jouent à **15 images par seconde**. `image_speed` du Play vaut 1 : GameMaker joue alors le sprite à la cadence écrite dessus (joueur, mobs, instances de room). `aventure_vitesse_sprite` part de cette cadence. Si elle est déjà 15, `image_speed` reste 1. Sinon le multiplicateur est `15 / playbackSpeed`, pour retomber sur 15. On ne divise plus la cadence du sprite par les 60 images/s du jeu.
 
@@ -40,7 +45,7 @@ Les autres corps (guide, rencontres) passent par `creature_ow_appliquer` : idle,
 
 ## Caméra
 
-Vue 0, 1366×768. La room du hub a les vues coupées, et changer `room_width` au chargement remet la vue à zéro : la caméra est donc recréée **après** ce changement, puis rebranchée à chaque fin de step et encore juste avant de dessiner le sol (`aventure_camera_poser`). La taille de marche n'est fixée qu'une fois, à `camera_create_view`. Ensuite seule la position bouge : rappeler `camera_set_view_size` à chaque image fige le défilement. En combat, le plan zoom 1 est cette même vue, centrée sur le terrain (`aventure_cadre_1v1`), pas un cadrage serré du groupe. Les zooms la resserrent via `combat_cam_vue_monde`. La marche reprend ensuite sa taille.
+Vue 0, image 1366×768. La room du hub a les vues coupées, et changer `room_width` au chargement remet la vue à zéro : la caméra est donc recréée **après** ce changement, puis rebranchée à chaque fin de step et encore juste avant de dessiner le sol (`aventure_camera_poser`). La taille n'est reposée que lorsqu'elle change : rappeler `camera_set_view_size` à chaque image fige le défilement. La vue de marche (`aventure_vue_suivi`) reste dans la room. Elle laisse environ 200 px de course pour suivre le joueur, et montre le reste : c'est le dézoom. Même proportion, jamais au-delà de 1366×768. Le suivi se cale sur les pieds. L'image est agrandie pour remplir l'écran. On ne laisse pas de bande hors de la room : ce bandeau gardait l'image précédente. En combat, le plan zoom 1 est le plus grand rectangle de même proportion qui tient dans la room (`aventure_cadre_taille_pour`), centré sur le terrain (`aventure_cadre_1v1`), pas un cadrage serré du groupe. Les zooms le resserrent via `combat_cam_vue_monde`, puis la vue est ramenée dans la room (`aventure_cam_gui_bornes`). Le gros plan près du bord montre les tuiles qui y sont. La marche reprend ensuite sa taille.
 
 1. La cible est les pieds du joueur, plus un regard de **56 px** dans la direction du déplacement. Ce regard est lissé (lerp 0,22) pour ne pas sauter quand on tourne.
 2. La cible est bornée pour que la vue ne sorte pas de la carte. Si la carte était plus petite que la vue, la caméra resterait au centre.
@@ -66,12 +71,80 @@ Stop, puis Play, après un changement de room ou de script. F5 relit le JSON, pa
 |--------------|--------|
 | Tuiles et sprites | Dessinés par GameMaker |
 | `obj_colision` | Bloque. La boîte suit le sprite et son échelle |
-| Calque nommé `collision`, `collisions`, `murs`, `mur`, `solid` ou `solide` | Ses tuiles non vides et ses sprites bloquent. GameMaker les dessine |
+| Calque nommé `collision`, `collisions`, `murs`, `mur`, `solid` ou `solide`, ainsi que ses sous-calques (`solide_Assets`, `solide_tm_…`) | Chaque tuile est un objet. Sa profondeur est le pixel visible le plus bas. Le masque Tiled ne sert qu'à bloquer : l'export `.yy` ne l'emporte pas, il est lu dans le `.tsx` |
+| Calque `herbu` / `herbe` | Herbe sauvage, et seule source des rencontres. Le détail est plus bas |
 | `obj_av_spawn` | Départ, à l'origine de l'instance. S'il y en a plusieurs, le dernier gagne. Le déplacer puis relancer déplace l'aventurier |
 | Instance sur un calque `joueur`, `player`, `spawn` ou `depart` | Même rôle, s'il n'y a pas de `obj_av_spawn` |
 | Instance sur un calque `pnj`, `guide` ou `npc` | Place le guide |
 
-Sans spawn, le départ reste celui de la sauvegarde, puis `joueur` dans le JSON. **F3** dessine les murs en rouge. L'import LDtk du projet n'est pas utilisé ici.
+Sans spawn, le départ reste celui de la sauvegarde, puis `joueur` dans le JSON. **F3** dessine les masques en rouge.
+
+**F2** ou **Soleil** ouvre le cadran. Le soleil fait le tour : 90° en haut est le midi, 270° en bas est la nuit. L'ombre est la silhouette des pixels visibles, à la taille de ce dessin. Le personnage tient dans un coin de son image : l'ombre ne prend pas le cadre vide autour. Elle part du bas de ces pixels et le haut se penche à l'opposé du soleil. **← →** ou le clic sur le cercle règlent l'angle. **Lancer le cycle** le fait tourner tout seul. Le voile du ciel suit la même hauteur : orange à l'horizon, bleu la nuit.
+
+Les masques dessinés dans l'éditeur de collision de Tiled ne sont pas dans `test.yy`, ni dans le calque du `test.tmj`. Le `test.tmj` montre les calques (`solide`, `player`, le sol) et pointe vers le tileset. Les formes sont dans ce tileset, `tm_trees_zone_a.tsx`. Le jeu suit ce lien. Un rectangle est repris tel quel. Un polygone bloque par sa boîte. Une tuile listée dans le tileset sans forme ne bloque pas. Une tuile absente de ce fichier reprend le cadre du sprite. La profondeur, elle, ne suit pas ce masque : c'est le pixel opaque le plus bas du dessin, image par image. Le cadre vide en dessous ne compte pas. L'aventurier est trié de la même façon, sur le pixel le plus bas de l'image en cours. Tant que ce pixel est au-dessus de celui de l'objet, l'objet le couvre entièrement, jambe comprise. Dès qu'il passe en dessous, le personnage passe devant. Une feuille inclinée prend le pixel le plus bas après l'inclinaison. Un groupe `solide` de l'éditeur (sous-calques `solide_Assets`, `solide_tm_…`) compte comme le calque `solide` : ombre et collision.
+
+Une tuile volante reprend les feuilles du premier prototype. Elle l'est si son nom, son calque, son sprite ou sa classe contient `volant`, ou si la tuile Tiled a une propriété `volant` (un nombre). Ce nombre est le poids. Le vent est irrégulier : une houle lente, plus un frisson. Une tuile légère (`0.2`) suit avec du retard et dépasse un peu. Une tuile lourde (`1`) bouge peu et revient vite. Seul le personnage joué la plie : tant qu'il marche dedans, elle s'incline dans son sens et froisse. L'équipe qui suit ne la touche pas. Le calque d'où elle vient est masqué, pour ne pas laisser le dessin figé en dessous. Le pivot est le bas, au centre. Sa profondeur est le pixel visible le plus bas, après l'inclinaison, comme les autres objets. Sur un calque solide elle bloque encore. Ailleurs on la traverse.
+
+Une tuile qui a une animation dans le tileset (`<animation>`, durée de chaque image) joue cette suite. Le dessin change de case dans la feuille, à la cadence indiquée.
+
+## Herbe sauvage
+
+L'herbe est lue dans le tileset Tiled, pas dans `aventure.json`. La room ne garde que le dessin. Les propriétés et les animations sont dans le `.tsx`.
+
+La carte `rooms/test/test.tmj` cite `herbes-zone-a.tsx`. Le fichier sur le disque s'appelle `herbes_zone_a.tsx` (souligné, dans `C:\Users\Osman\map\futaie arterielle\`). Le jeu accepte les deux noms : un tiret dans le lien et un souligné dans le fichier, ou l'inverse. Sans ce fichier, la touffe reste figée et aucun combat ne part.
+
+La rencontre ne part que d'un calque `herbu`, `herbe` ou `herbu_…`. `agite` ne boucle que sur ce calque, et seulement si la touffe a une `creature`. La même tuile sur `volant` ou `solide` garde son idle et ne lance pas de combat. Marcher dedans ne démarre pas `agite`. `pousser`, s'il existe, se joue une fois à l'entrée, puis on revient à `agite` ou à l'idle. Le vent reprend le sprite pivoté en bas au centre, et l'ombre est cette même silhouette. Le calque source est masqué, pour ne pas dessiner la touffe deux fois. L'herbe ne bloque pas. Sa profondeur est le pixel visible le plus bas. Si le joueur a les pieds dans la touffe, l'herbe passe devant lui.
+
+Chaque type est **une** tuile peinte. Son `<animation>` est l'idle, en boucle. Les autres gestes sont d'autres tuiles du même tileset, citées par leur id (celui de Tiled, à partir de 0).
+
+| Propriété | Rôle |
+|-----------|------|
+| `creature` | Un id de `creatures.json`. Sans ça, pas de combat |
+| `creatures` | Plusieurs, au hasard. `zouglou:2, basilic:1` donne deux fois plus de zouglou |
+| `chance` | De 0 à 1, à chaque touffe où les pieds entrent. Défaut `0.2`. `1` lance un combat à chaque entrée |
+| `pousser` | Id de la tuile jouée **une fois** à l'entrée, puis retour à `agite` s'il y a une créature, sinon à l'idle |
+| `agite` | Id de l'herbe agitée. Elle boucle sur le calque `herbu` tant que `creature` y habite. Ailleurs, elle ne se joue pas |
+| `volant` | Poids du vent, comme les feuilles. `0.05` est très léger. La touffe se balance et garde son animation |
+
+Seul le personnage joué déclenche l'herbe. Les pieds (la boîte 28×18) doivent toucher le rectangle de la touffe. L'équipe qui suit ne compte pas.
+
+S'il y a un `pousser`, le personnage s'arrête le temps de ce geste, puis le combat part. Sans `pousser`, le combat part au contact : `agite` tournait déjà. Le combat est une rencontre sauvage sur la carte, capture comprise. Cette créature n'est pas écrite dans la sauvegarde. Fuite, défaite ou victoire, elle quitte la carte. La même touffe ne relance pas tant qu'on ne l'a pas quittée. Au retour du combat, la touffe sous les pieds ne relance pas non plus.
+
+### Ce qui est dans `herbes_zone_a.tsx` aujourd'hui
+
+Feuille 60×72, 9 colonnes. Les tuiles peintes sont la première rangée. Chacune a son idle plus loin dans la feuille.
+
+| Id peint | Idle | Combat |
+|----------|------|--------|
+| 0 | images 9 à 17, puis 19 | `creature` `basilic`, `chance` `1`, `agite` `67` (images 67 à 77) en boucle **seulement sur `herbu`**. `volant` `0.05` |
+| 1 | images 21 à 28 | aucun. `volant` `0.05` seulement |
+| 2 | images 29 à 37 | aucun |
+| 3 | images 38 à 47 | aucun |
+| 4 | images 48 à 57 | aucun |
+| 5 | images 58 à 66 | aucun |
+
+La room `test` a un calque `herbu` avec une seule touffe : tuile 0, à (672, 152), 60×72. C'est la seule qui agite et qui lance `basilic`. Les copies sur `volant` restent en idle. Les tuiles 1 à 5 n'ont pas de `creature`.
+
+Les cases 1 à 5 se balancent et jouent leur idle. Elles n'ont pas de `creature`, même posées sur `herbu`. Pour qu'un autre type se batte, on lui pose `creature` (et `chance`, `agite`). `agite` boucle seulement si cette touffe est sur `herbu`. Il n'y a pas encore de propriété `pousser` : entrer dans la case 0 sur `herbu` lance le combat, l'herbe agitée tournait déjà.
+
+Exemple, la tuile 0 :
+
+```xml
+<tile id="0">
+ <properties>
+  <property name="agite" type="int" value="67"/>
+  <property name="chance" type="float" value="1"/>
+  <property name="creature" value="zouglou"/>
+  <property name="volant" type="float" value="0.05"/>
+ </properties>
+ <animation>
+  <frame tileid="9" duration="120"/>
+  <!-- … jusqu'à 17, puis 19 -->
+ </animation>
+</tile>
+```
+
+Stop, puis Play, après un changement du `.tsx` ou du script. F5 ne relit pas le tileset.
 
 ## Équipe sur la carte
 
@@ -85,7 +158,7 @@ Une créature à 0 PV ne sort pas. Changer l'équipe met à jour la suite : si u
 
 ## Collisions
 
-Boîte des **pieds**, pas le bbox du sprite (il change avec la frame). L'aventurier à l'échelle 2 utilise la même boîte.
+Boîte des **pieds**, pas le bbox du sprite (il change avec la frame). Elle ne suit pas la taille du dessin.
 
 - Demi-largeur `14`, hauteur `18` vers le haut (`AVENTURE_BOX_HW`, `AVENTURE_BOX_H`).
 - X puis Y. Chaque axe avance par pas de 1 px et s'arrête au contact (les bords qui se touchent ne comptent pas comme un chevauchement).

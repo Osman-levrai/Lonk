@@ -1,0 +1,47 @@
+var _ang = tuile_volant ? tuile_angle : 0;
+var _uv = aventure_tuile_uv();
+if (tuile_mode == "tile") {
+    if (tuile_set != -1) {
+        if (tuile_volant) {
+            var _vs = aventure_volant_tuile_sprite(tuile_set, tuile_data, tuile_dw, tuile_dh);
+            if (sprite_exists(_vs)) {
+                aventure_ombre_tuile(tuile_set, tuile_data, x, y, tuile_dw, tuile_dh, _ang);
+                draw_sprite_ext(_vs, 0, x + tuile_dw * 0.5, y + tuile_dh, 1, 1, _ang, tuile_blend, 1);
+            } else draw_tile(tuile_set, tuile_data, 0, x, y);
+        } else {
+            var _data = tuile_data;
+            if (is_array(tuile_frames) && array_length(tuile_frames) > 0 && tuile_sw > 0 && tuile_sh > 0) {
+                var _cols = tuile_colonnes;
+                if (_cols < 1) _cols = 1;
+                var _fid = floor(_uv.v / tuile_sh + 0.001) * _cols + floor(_uv.u / tuile_sw + 0.001);
+                _data = tile_set_index(tuile_data, _fid + 1);
+            }
+            aventure_ombre_tuile(tuile_set, _data, x, y, tuile_dw, tuile_dh);
+            draw_tile(tuile_set, _data, 0, x, y);
+        }
+    }
+} else if (sprite_exists(tuile_spr) && tuile_sw > 0 && tuile_sh > 0) {
+    if (tuile_volant) {
+        var _vp = aventure_volant_sprite(tuile_spr, _uv.u, _uv.v, tuile_sw, tuile_sh);
+        if (sprite_exists(_vp)) {
+            aventure_ombre_sprite(tuile_spr, 0, _uv.u, _uv.v, tuile_sw, tuile_sh, x, y, tuile_dw, tuile_dh, false, _ang);
+            draw_sprite_ext(_vp, 0, x + tuile_dw * 0.5, y + tuile_dh, tuile_dw / tuile_sw, tuile_dh / tuile_sh, _ang, tuile_blend, 1);
+        } else {
+            aventure_ombre_sprite(tuile_spr, 0, _uv.u, _uv.v, tuile_sw, tuile_sh, x, y, tuile_dw, tuile_dh, false);
+            draw_sprite_part_ext(tuile_spr, 0, _uv.u, _uv.v, tuile_sw, tuile_sh, x, y, tuile_dw / tuile_sw, tuile_dh / tuile_sh, tuile_blend, 1);
+        }
+    } else {
+        aventure_ombre_sprite(tuile_spr, 0, _uv.u, _uv.v, tuile_sw, tuile_sh, x, y, tuile_dw, tuile_dh, false);
+        draw_sprite_part_ext(tuile_spr, 0, _uv.u, _uv.v, tuile_sw, tuile_sh, x, y, tuile_dw / tuile_sw, tuile_dh / tuile_sh, tuile_blend, 1);
+    }
+}
+if (variable_global_exists("aventure_debug_col") && global.aventure_debug_col && is_array(cols)) {
+    draw_set_alpha(0.35);
+    draw_set_color(c_red);
+    for (var _c = 0; _c < array_length(cols); _c++) {
+        var _b = cols[_c];
+        draw_rectangle(_b.l, _b.t, _b.r, _b.b, true);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}

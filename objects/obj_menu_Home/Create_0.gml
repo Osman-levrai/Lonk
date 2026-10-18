@@ -1,4 +1,5 @@
 event_inherited();
+jeu_rendu_verrouiller();
 
 audio_group_load(audiogroup_default);
 if (!instance_exists(obj_zone)) instance_create_depth(0, 0, -10000, obj_zone);

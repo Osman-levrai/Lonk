@@ -179,7 +179,7 @@ Hub : **Affronter l'IA optimale** (preset `test_dresseur`). Combat sur mesure : 
 
 ## Animations & caméra
 
-Script : `scr_combat_camera` (`combat_cam_update`, appelé chaque step par `obj_turnBasedController`). Le test rapide, le test libre et le test aventure lisent la même caméra. En rapide et en libre, le plateau est en HUD : `combat_cam_transform_pos`. En aventure, le sol est dans la room : `combat_cam_vue_monde` applique ce zoom à la vue, et les positions de grille restent celles du plan large pour ne pas zoomer deux fois. Les menus de choix suivent la **créature du tour** à l'écran — [15-points-action-read.md](15-points-action-read.md).
+Script : `scr_combat_camera` (`combat_cam_update`, appelé chaque step par `obj_turnBasedController`). Le test rapide, le test libre et le test aventure lisent la même caméra. En rapide et en libre, le plateau est en HUD : `combat_cam_transform_pos`. En aventure, le sol est dans la room : `combat_cam_vue_monde` applique ce zoom à la vue, et les positions de grille restent celles du plan large pour ne pas zoomer deux fois. Si ce plan dépasse la room, il est ramené sur les tuiles (`aventure_cam_gui_bornes`) : le bord du travelling montre la carte, pas un hors-champ inventé. Les menus de choix suivent la **créature du tour** à l'écran — [15-points-action-read.md](15-points-action-read.md).
 
 - Config par créature/dresseur : `sprites_combat` dans JSON (`camera.zoom`, `camera.zoom_impact`)
 - Dash phased : `dash_sub_phase`, `impact_hold_frames` sur controller

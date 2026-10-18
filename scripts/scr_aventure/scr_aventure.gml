@@ -3,6 +3,16 @@
 // voir docs/18-aventure.md
 // carte.room : room GameMaker éditée à la main. Le sol est celui de la room.
 // Boîte des pieds : 28×18 (AVENTURE_BOX_HW 14, AVENTURE_BOX_H 18).
+// Une tuile dont le nom ou la propriété Tiled « volant » est posée suit un vent irrégulier.
+// Seul le personnage joué la plie. La valeur de la propriété est le poids.
+// La profondeur est le pixel visible le plus bas, personnage compris. Le masque ne sert qu'à bloquer.
+// Une animation Tiled (frames) est jouée sur la tuile.
+// Herbe sauvage : voir docs/18-aventure.md. L'animation de la tuile posée est l'idle.
+// pousser et agite sont des ids de tuile. creature / creatures relient l'espèce.
+// agite boucle seulement sur le calque herbu, et seulement si une créature y habite.
+// Un corps dans la touffe : l'herbe se dessine devant lui, pour que l'animation reste visible.
+// La vue de marche est plus petite que la room, pour suivre le joueur sans sortir des tuiles.
+// Un .tsx cité avec un tiret est aussi lu si le fichier porte un souligné, et l'inverse.
 // Les chiffres des tests sont les mêmes que tools/test_menu_combat.py.
 // ============================================================
 
@@ -12,12 +22,48 @@
 #macro AVENTURE_VUE_W 1366
 #macro AVENTURE_VUE_H 768
 #macro AVENTURE_CAM_AHEAD 56
-#macro AVENTURE_HERO_SCALE 2
+#macro AVENTURE_HERO_SCALE 1
 #macro AVENTURE_SUITE_ECART 56
 #macro AVENTURE_SUITE_MARGE 12
 #macro AVENTURE_SUITE_PAS 16
 #macro AVENTURE_SUITE_VIT 4.5
 #macro AVENTURE_MISE_VIT 4
+
+/// @description Taille de l'écran, pas de la vue. QHD, 1080p ou autre : on prend ce que GameMaker voit.
+function jeu_rendu_ecran() {
+    var _dw = display_get_width();
+    var _dh = display_get_height();
+    if (_dw < 1) _dw = AVENTURE_VUE_W;
+    if (_dh < 1) _dh = AVENTURE_VUE_H;
+    return { w: _dw, h: _dh };
+}
+
+/// @description La vue et le HUD restent 1366×768. GameMaker agrandit cette image à la fenêtre.
+function jeu_rendu_surface() {
+    if (display_get_gui_width() != AVENTURE_VUE_W || display_get_gui_height() != AVENTURE_VUE_H) {
+        display_set_gui_size(AVENTURE_VUE_W, AVENTURE_VUE_H);
+    }
+    if (surface_exists(application_surface)) {
+        if (surface_get_width(application_surface) != AVENTURE_VUE_W || surface_get_height(application_surface) != AVENTURE_VUE_H) {
+            surface_resize(application_surface, AVENTURE_VUE_W, AVENTURE_VUE_H);
+        }
+    }
+}
+
+/// @description Fenêtre sans bord, de la taille de l'écran. L'image 1366×768 est agrandie pour la remplir.
+function jeu_rendu_verrouiller() {
+    var _e = jeu_rendu_ecran();
+    var _plein = window_get_fullscreen();
+    if (_plein) window_set_fullscreen(false);
+    var _cadre = variable_global_exists("jeu_rendu_cadre") && global.jeu_rendu_cadre;
+    if (_plein || !_cadre || window_get_width() != _e.w || window_get_height() != _e.h) {
+        global.jeu_rendu_cadre = true;
+        window_enable_borderless_fullscreen(false);
+        window_set_showborder(false);
+        window_set_rectangle(0, 0, _e.w, _e.h);
+    }
+    jeu_rendu_surface();
+}
 
 function aventure_chemin() {
     return working_directory + "aventure_saves.json";
@@ -88,6 +134,12 @@ function aventure_charger_saves() {
             }
             if (is_struct(_j) && variable_struct_exists(_j, "slots") && is_array(_j.slots)) {
                 global.aventure_saves = _j;
+                for (var i = 0; i < array_length(_j.slots); i++) {
+                    var _s = _j.slots[i];
+                    if (is_struct(_s) && variable_struct_exists(_s, "rencontres")) {
+                        _s.rencontres = aventure_rencontres_sans_herbe(_s.rencontres);
+                    }
+                }
             }
         }
     }
@@ -98,7 +150,24 @@ function aventure_charger_saves() {
 
 function aventure_ecrire_saves() {
     if (!variable_global_exists("aventure_saves") || !is_struct(global.aventure_saves)) return;
+    var _gardes = [];
+    var _slots = variable_struct_exists(global.aventure_saves, "slots") ? global.aventure_saves.slots : undefined;
+    if (is_array(_slots)) {
+        for (var i = 0; i < array_length(_slots); i++) {
+            var _s = _slots[i];
+            if (is_struct(_s) && variable_struct_exists(_s, "rencontres") && is_array(_s.rencontres)) {
+                array_push(_gardes, _s.rencontres);
+                _s.rencontres = aventure_rencontres_sans_herbe(_s.rencontres);
+            } else array_push(_gardes, undefined);
+        }
+    }
     var _json = json_stringify(global.aventure_saves);
+    if (is_array(_slots)) {
+        for (var j = 0; j < array_length(_slots); j++) {
+            if (_gardes[j] == undefined) continue;
+            if (is_struct(_slots[j])) _slots[j].rencontres = _gardes[j];
+        }
+    }
     var _b = buffer_create(1, buffer_grow, 1);
     buffer_write(_b, buffer_text, _json);
     buffer_save(_b, aventure_chemin());
@@ -551,29 +620,1029 @@ function aventure_murs_tilemap(_tm, _murs) {
     }
 }
 
-/// @description Murs de la room : obj_colision, et calques solide / collision / murs.
-function aventure_murs_depuis_room() {
-    var _murs = [];
-    var _vu = {};
-    with (obj_colision) {
-        _vu[$ string(id)] = true;
-        array_push(_murs, aventure_boite_inst(id));
+/// @description Masque du sprite, limité au cadre de cette tuile, puis posé dans la room.
+function aventure_tuile_collision(_spr, _u, _v, _sw, _sh, _x, _y, _dw, _dh) {
+    var _u1 = _u + _sw;
+    var _v1 = _v + _sh;
+    var _bl = _u;
+    var _bt = _v;
+    var _br = _u1;
+    var _bb = _v1;
+    if (sprite_exists(_spr)) {
+        _bl = sprite_get_bbox_left(_spr);
+        _bt = sprite_get_bbox_top(_spr);
+        _br = sprite_get_bbox_right(_spr) + 1;
+        _bb = sprite_get_bbox_bottom(_spr) + 1;
     }
+    var _l = max(_bl, _u);
+    var _t = max(_bt, _v);
+    var _r = min(_br, _u1);
+    var _b = min(_bb, _v1);
+    if (_r <= _l || _b <= _t) {
+        _l = _u;
+        _t = _v;
+        _r = _u1;
+        _b = _v1;
+    }
+    var _sx = (_sw > 0) ? _dw / _sw : 1;
+    var _sy = (_sh > 0) ? _dh / _sh : 1;
+    return {
+        l: _x + (_l - _u) * _sx,
+        t: _y + (_t - _v) * _sy,
+        r: _x + (_r - _u) * _sx,
+        b: _y + (_b - _v) * _sy
+    };
+}
+
+function aventure_chemin_ajouter(_segs, _path) {
+    var _cur = "";
+    var _n = string_length(_path);
+    for (var i = 1; i <= _n; i++) {
+        var _c = string_char_at(_path, i);
+        if (_c == "/" || _c == "\\") {
+            aventure_chemin_pousser(_segs, _cur);
+            _cur = "";
+        } else _cur += _c;
+    }
+    aventure_chemin_pousser(_segs, _cur);
+}
+
+function aventure_chemin_pousser(_segs, _cur) {
+    if (_cur == "" || _cur == ".") return;
+    if (_cur == "..") {
+        if (array_length(_segs) > 0) array_delete(_segs, array_length(_segs) - 1, 1);
+        return;
+    }
+    array_push(_segs, _cur);
+}
+
+function aventure_chemin_resoudre(_base_fichier, _rel) {
+    var _segs = [];
+    aventure_chemin_ajouter(_segs, filename_dir(_base_fichier));
+    aventure_chemin_ajouter(_segs, _rel);
+    if (array_length(_segs) == 0) return "";
+    var _out = _segs[0];
+    var _i0 = 1;
+    if (string_length(_out) == 2 && string_char_at(_out, 2) == ":") _out += "/";
+    for (var i = _i0; i < array_length(_segs); i++) {
+        if (string_char_at(_out, string_length(_out)) != "/") _out += "/";
+        _out += _segs[i];
+    }
+    return _out;
+}
+
+function aventure_tsx_points(_pts) {
+    var _minx = 1000000;
+    var _miny = 1000000;
+    var _maxx = -1000000;
+    var _maxy = -1000000;
+    var _n = 0;
+    var _cur = "";
+    var _xn = "";
+    var _len = string_length(_pts);
+    for (var i = 1; i <= _len + 1; i++) {
+        var _c = (i <= _len) ? string_char_at(_pts, i) : " ";
+        if (_c == ",") {
+            _xn = _cur;
+            _cur = "";
+        } else if (_c == " " || _c == "\n" || _c == "\r" || _c == "\t") {
+            if (_xn != "" && _cur != "") {
+                var _px = real(_xn);
+                var _py = real(_cur);
+                if (_px < _minx) _minx = _px;
+                if (_py < _miny) _miny = _py;
+                if (_px > _maxx) _maxx = _px;
+                if (_py > _maxy) _maxy = _py;
+                _n += 1;
+            }
+            _xn = "";
+            _cur = "";
+        } else _cur += _c;
+    }
+    if (_n == 0) return undefined;
+    return { l: _minx, t: _miny, r: _maxx, b: _maxy };
+}
+
+function aventure_tsx_objet_boite(_ob) {
+    var _x = tiled_attr_reel(_ob.tag, "x", 0);
+    var _y = tiled_attr_reel(_ob.tag, "y", 0);
+    var _poly = tiled_balise(_ob.inner, "polygon", 1);
+    if (!is_struct(_poly)) _poly = tiled_balise(_ob.inner, "polyline", 1);
+    if (is_struct(_poly)) {
+        var _bb = aventure_tsx_points(tiled_attr(_poly.tag, "points"));
+        if (!is_struct(_bb)) return undefined;
+        return { l: _x + _bb.l, t: _y + _bb.t, r: _x + _bb.r, b: _y + _bb.b };
+    }
+    var _w = tiled_attr_reel(_ob.tag, "width", 0);
+    var _h = tiled_attr_reel(_ob.tag, "height", 0);
+    if (_w <= 0 || _h <= 0) return undefined;
+    return { l: _x, t: _y, r: _x + _w, b: _y + _h };
+}
+
+function aventure_tsx_lire(_chemin) {
+    var _xml = tiled_lire_texte(_chemin);
+    if (_xml == "") return undefined;
+    var _racine = tiled_balise(_xml, "tileset", 1);
+    if (!is_struct(_racine)) return undefined;
+    var _tw = tiled_attr_reel(_racine.tag, "tilewidth", 0);
+    var _th = tiled_attr_reel(_racine.tag, "tileheight", 0);
+    if (_tw < 1 || _th < 1) return undefined;
+    var _cols = tiled_attr_reel(_racine.tag, "columns", 0);
+    var _sprite = "";
+    var _coupe = string_pos("<tile ", _xml);
+    var _tete = (_coupe > 0) ? string_copy(_xml, 1, _coupe - 1) : _xml;
+    var _pp = 1;
+    while (true) {
+        var _prop = tiled_balise(_tete, "property", _pp);
+        if (!is_struct(_prop)) break;
+        _pp = _prop.suite;
+        if (tiled_attr(_prop.tag, "name") == "sprite") _sprite = tiled_attr(_prop.tag, "value");
+    }
+    var _tuiles = {};
+    var _volants = {};
+    var _poids = {};
+    var _anims = {};
+    var _herbes = {};
+    var _a = false;
+    var _pos = 1;
+    while (true) {
+        var _tile = tiled_balise(_xml, "tile", _pos);
+        if (!is_struct(_tile)) break;
+        _pos = _tile.suite;
+        var _id = tiled_attr(_tile.tag, "id");
+        if (_id == "") continue;
+        var _liste = [];
+        var _op = 1;
+        while (true) {
+            var _ob = tiled_balise(_tile.inner, "object", _op);
+            if (!is_struct(_ob)) break;
+            _op = _ob.suite;
+            var _box = aventure_tsx_objet_boite(_ob);
+            if (is_struct(_box)) array_push(_liste, _box);
+        }
+        if (array_length(_liste) > 0) _a = true;
+        _tuiles[$ _id] = _liste;
+        var _classe = tiled_attr(_tile.tag, "type");
+        if (_classe == "") _classe = tiled_attr(_tile.tag, "class");
+        if (aventure_nom_volant(_classe)) _volants[$ _id] = true;
+        var _props = {};
+        var _bloc = tiled_balise(_tile.inner, "properties", 1);
+        if (is_struct(_bloc)) {
+            var _pp2 = 1;
+            while (true) {
+                var _pr = tiled_balise(_bloc.inner, "property", _pp2);
+                if (!is_struct(_pr)) break;
+                _pp2 = _pr.suite;
+                var _pn = tiled_nom_bas(tiled_attr(_pr.tag, "name"));
+                if (_pn == "") continue;
+                _props[$ _pn] = tiled_attr(_pr.tag, "value");
+                if (_pn != "volant" && _pn != "poids") continue;
+                _volants[$ _id] = true;
+                _poids[$ _id] = tiled_attr_reel(_pr.tag, "value", 1);
+            }
+        }
+        var _hnote = aventure_herbe_lire_props(_props);
+        if (is_struct(_hnote)) _herbes[$ _id] = _hnote;
+        else if (aventure_nom_herbe(_classe)) _herbes[$ _id] = aventure_herbe_vide();
+        var _anim_tag = tiled_balise(_tile.inner, "animation", 1);
+        if (is_struct(_anim_tag)) {
+            var _frames = [];
+            var _fp = 1;
+            while (true) {
+                var _fr = tiled_balise(_anim_tag.inner, "frame", _fp);
+                if (!is_struct(_fr)) break;
+                _fp = _fr.suite;
+                var _ms = tiled_attr_reel(_fr.tag, "duration", 100);
+                if (_ms < 1) _ms = 1;
+                array_push(_frames, { id: tiled_attr_reel(_fr.tag, "tileid", 0), ms: _ms });
+            }
+            if (array_length(_frames) > 1) _anims[$ _id] = _frames;
+        }
+    }
+    return {
+        tw: _tw,
+        th: _th,
+        colonnes: _cols,
+        sprite: _sprite,
+        nom: tiled_attr(_racine.tag, "name"),
+        collision: _a,
+        tuiles: _tuiles,
+        volants: _volants,
+        poids: _poids,
+        anims: _anims,
+        herbes: _herbes,
+        chemin: _chemin
+    };
+}
+
+/// @description Le .tsx cité par la carte, ou le même nom avec - et _ échangés.
+function aventure_tsx_chemin(_chemin) {
+    if (_chemin == "") return "";
+    var _norm = string_replace_all(_chemin, "\\", "/");
+    if (file_exists(_chemin)) return _chemin;
+    if (file_exists(_norm)) return _norm;
+    var _nom = filename_name(_norm);
+    if (_nom == "") return "";
+    var _alt = _nom;
+    if (string_pos("-", _nom) > 0) _alt = string_replace_all(_nom, "-", "_");
+    else if (string_pos("_", _nom) > 0) _alt = string_replace_all(_nom, "_", "-");
+    if (_alt == _nom) return "";
+    var _essai = tiled_dossier(_norm) + _alt;
+    if (file_exists(_essai)) return _essai;
+    return "";
+}
+
+function aventure_tsx_pousser(_liste, _vu, _chemin) {
+    _chemin = aventure_tsx_chemin(_chemin);
+    if (_chemin == "") return;
+    var _cle = string_lower(string_replace_all(_chemin, "\\", "/"));
+    if (variable_struct_exists(_vu, _cle)) return;
+    _vu[$ _cle] = true;
+    var _set = aventure_tsx_lire(_chemin);
+    if (is_struct(_set)) array_push(_liste, _set);
+}
+
+function aventure_tsx_dossier(_liste, _vu, _dossier) {
+    if (_dossier == "") return;
+    var _d = string_replace_all(_dossier, "\\", "/");
+    if (string_char_at(_d, string_length(_d)) != "/") _d += "/";
+    var _f = file_find_first(_d + "*.tsx", 0);
+    while (_f != "") {
+        aventure_tsx_pousser(_liste, _vu, _d + _f);
+        _f = file_find_next();
+    }
+    file_find_close();
+}
+
+function aventure_json_objet_boite(_ob) {
+    if (!is_struct(_ob)) return undefined;
+    var _x = variable_struct_exists(_ob, "x") ? _ob.x : 0;
+    var _y = variable_struct_exists(_ob, "y") ? _ob.y : 0;
+    var _pts = undefined;
+    if (variable_struct_exists(_ob, "polygon") && is_array(_ob.polygon)) _pts = _ob.polygon;
+    else if (variable_struct_exists(_ob, "polyline") && is_array(_ob.polyline)) _pts = _ob.polyline;
+    if (is_array(_pts) && array_length(_pts) > 0) {
+        var _minx = 1000000;
+        var _miny = 1000000;
+        var _maxx = -1000000;
+        var _maxy = -1000000;
+        for (var i = 0; i < array_length(_pts); i++) {
+            var _p = _pts[i];
+            if (!is_struct(_p)) continue;
+            var _px = variable_struct_exists(_p, "x") ? _p.x : 0;
+            var _py = variable_struct_exists(_p, "y") ? _p.y : 0;
+            if (_px < _minx) _minx = _px;
+            if (_py < _miny) _miny = _py;
+            if (_px > _maxx) _maxx = _px;
+            if (_py > _maxy) _maxy = _py;
+        }
+        if (_maxx < _minx) return undefined;
+        return { l: _x + _minx, t: _y + _miny, r: _x + _maxx, b: _y + _maxy };
+    }
+    var _w = variable_struct_exists(_ob, "width") ? _ob.width : 0;
+    var _h = variable_struct_exists(_ob, "height") ? _ob.height : 0;
+    if (_w <= 0 || _h <= 0) return undefined;
+    return { l: _x, t: _y, r: _x + _w, b: _y + _h };
+}
+
+function aventure_json_tileset(_t) {
+    if (!is_struct(_t) || !variable_struct_exists(_t, "tilewidth") || !variable_struct_exists(_t, "tileheight")) return undefined;
+    var _tw = _t.tilewidth;
+    var _th = _t.tileheight;
+    if (_tw < 1 || _th < 1) return undefined;
+    var _sprite = "";
+    if (variable_struct_exists(_t, "properties") && is_array(_t.properties)) {
+        for (var p = 0; p < array_length(_t.properties); p++) {
+            var _pr = _t.properties[p];
+            if (is_struct(_pr) && variable_struct_exists(_pr, "name") && string(_pr.name) == "sprite" && variable_struct_exists(_pr, "value")) _sprite = string(_pr.value);
+        }
+    }
+    var _tuiles = {};
+    var _volants = {};
+    var _poids = {};
+    var _anims = {};
+    var _herbes = {};
+    var _a = false;
+    if (variable_struct_exists(_t, "tiles") && is_array(_t.tiles)) {
+        for (var i = 0; i < array_length(_t.tiles); i++) {
+            var _tile = _t.tiles[i];
+            if (!is_struct(_tile) || !variable_struct_exists(_tile, "id")) continue;
+            var _liste = [];
+            if (variable_struct_exists(_tile, "objectgroup") && is_struct(_tile.objectgroup) && variable_struct_exists(_tile.objectgroup, "objects") && is_array(_tile.objectgroup.objects)) {
+                var _objs = _tile.objectgroup.objects;
+                for (var o = 0; o < array_length(_objs); o++) {
+                    var _box = aventure_json_objet_boite(_objs[o]);
+                    if (is_struct(_box)) array_push(_liste, _box);
+                }
+            }
+            if (array_length(_liste) > 0) _a = true;
+            var _cle = string(_tile.id);
+            _tuiles[$ _cle] = _liste;
+            var _classe = "";
+            if (variable_struct_exists(_tile, "type")) _classe = string(_tile.type);
+            if (_classe == "" && variable_struct_exists(_tile, "class")) _classe = string(_tile.class);
+            if (aventure_nom_volant(_classe)) _volants[$ _cle] = true;
+            var _props = {};
+            if (variable_struct_exists(_tile, "properties") && is_array(_tile.properties)) {
+                for (var _q = 0; _q < array_length(_tile.properties); _q++) {
+                    var _qp = _tile.properties[_q];
+                    if (!is_struct(_qp) || !variable_struct_exists(_qp, "name")) continue;
+                    var _qn = tiled_nom_bas(string(_qp.name));
+                    if (_qn == "") continue;
+                    _props[$ _qn] = variable_struct_exists(_qp, "value") ? string(_qp.value) : "";
+                    if (_qn != "volant" && _qn != "poids") continue;
+                    _volants[$ _cle] = true;
+                    _poids[$ _cle] = variable_struct_exists(_qp, "value") ? real(_qp.value) : 1;
+                }
+            }
+            var _hnote = aventure_herbe_lire_props(_props);
+            if (is_struct(_hnote)) _herbes[$ _cle] = _hnote;
+            else if (aventure_nom_herbe(_classe)) _herbes[$ _cle] = aventure_herbe_vide();
+            if (variable_struct_exists(_tile, "animation") && is_array(_tile.animation) && array_length(_tile.animation) > 1) {
+                var _frames = [];
+                for (var _f = 0; _f < array_length(_tile.animation); _f++) {
+                    var _fr = _tile.animation[_f];
+                    if (!is_struct(_fr)) continue;
+                    var _ms = variable_struct_exists(_fr, "duration") ? _fr.duration : 100;
+                    if (_ms < 1) _ms = 1;
+                    var _fid = 0;
+                    if (variable_struct_exists(_fr, "tileid")) _fid = _fr.tileid;
+                    array_push(_frames, { id: _fid, ms: _ms });
+                }
+                if (array_length(_frames) > 1) _anims[$ _cle] = _frames;
+            }
+        }
+    }
+    return {
+        tw: _tw,
+        th: _th,
+        colonnes: variable_struct_exists(_t, "columns") ? _t.columns : 0,
+        sprite: _sprite,
+        nom: variable_struct_exists(_t, "name") ? string(_t.name) : "",
+        collision: _a,
+        tuiles: _tuiles,
+        volants: _volants,
+        poids: _poids,
+        anims: _anims,
+        herbes: _herbes,
+        chemin: ""
+    };
+}
+
+function aventure_json_carte_ajouter(_liste, _vu, _chemin) {
+    if (_chemin == "" || !file_exists(_chemin)) return;
+    var _txt = tiled_lire_texte(_chemin);
+    if (_txt == "") return;
+    var _root = undefined;
+    try {
+        _root = json_parse(_txt);
+    } catch (_e) {
+        return;
+    }
+    if (!is_struct(_root) || !variable_struct_exists(_root, "tilesets") || !is_array(_root.tilesets)) return;
+    var _sets = _root.tilesets;
+    for (var i = 0; i < array_length(_sets); i++) {
+        var _t = _sets[i];
+        if (!is_struct(_t)) continue;
+        if (variable_struct_exists(_t, "source") && string(_t.source) != "") {
+            var _c = aventure_chemin_resoudre(_chemin, string(_t.source));
+            aventure_tsx_pousser(_liste, _vu, _c);
+            if (_c != "") aventure_tsx_dossier(_liste, _vu, tiled_dossier(_c));
+        } else {
+            var _set = aventure_json_tileset(_t);
+            if (is_struct(_set)) array_push(_liste, _set);
+        }
+    }
+}
+
+function aventure_tsx_liste() {
+    if (variable_global_exists("aventure_tsx_cache") && is_array(global.aventure_tsx_cache)) return global.aventure_tsx_cache;
+    var _liste = [];
+    var _vu = {};
+    var _tmx = "";
+    data_init();
+    if (variable_global_exists("data_aventure") && is_struct(global.data_aventure)
+    && variable_struct_exists(global.data_aventure, "carte") && is_struct(global.data_aventure.carte)
+    && variable_struct_exists(global.data_aventure.carte, "tmx")) {
+        var _rel = string(global.data_aventure.carte.tmx);
+        if (_rel != "") _tmx = tiled_chemin_data(_rel);
+    }
+    if (_tmx == "") _tmx = tiled_chemin_data("maps/test.tmx");
+    if (_tmx != "") {
+        var _xml = tiled_lire_texte(_tmx);
+        var _pos = 1;
+        while (true) {
+            var _ts = tiled_balise(_xml, "tileset", _pos);
+            if (!is_struct(_ts)) break;
+            _pos = _ts.suite;
+            var _src = tiled_attr(_ts.tag, "source");
+            if (_src == "") continue;
+            var _chemin = aventure_chemin_resoudre(_tmx, _src);
+            aventure_tsx_pousser(_liste, _vu, _chemin);
+            if (_chemin != "") aventure_tsx_dossier(_liste, _vu, tiled_dossier(_chemin));
+        }
+        aventure_tsx_dossier(_liste, _vu, tiled_dossier(_tmx));
+    }
+    var _room_nom = room_get_name(room);
+    aventure_json_carte_ajouter(_liste, _vu, tiled_chemin_data("rooms/" + _room_nom + "/" + _room_nom + ".tmj"));
+    aventure_json_carte_ajouter(_liste, _vu, tiled_chemin_data("rooms/" + _room_nom + "/" + _room_nom + ".json"));
+    var _avec = 0;
+    for (var _k = 0; _k < array_length(_liste); _k++) {
+        if (_liste[_k].collision) _avec += 1;
+    }
+    var _nh = 0;
+    for (var _h = 0; _h < array_length(_liste); _h++) {
+        if (!variable_struct_exists(_liste[_h], "herbes") || !is_struct(_liste[_h].herbes)) continue;
+        var _noms = variable_struct_get_names(_liste[_h].herbes);
+        _nh += array_length(_noms);
+        if (array_length(_noms) > 0) {
+            show_debug_message("[AVENTURE] Herbe « " + _liste[_h].nom + " » : " + string(array_length(_noms)) + " tuiles");
+        }
+    }
+    show_debug_message("[AVENTURE] Tilesets avec masque Tiled : " + string(_avec) + " / " + string(array_length(_liste)) + ", herbes " + string(_nh));
+    global.aventure_tsx_cache = _liste;
+    return _liste;
+}
+
+/// @description Formes du tileset Tiled pour cette tuile. undefined : aucun tileset n'a de masque.
+function aventure_masques_pour(_spr_nom, _u, _v, _sw, _sh) {
+    var _sets = aventure_tsx_liste();
+    var _best = undefined;
+    var _score = -1;
+    for (var i = 0; i < array_length(_sets); i++) {
+        var _set = _sets[i];
+        if (!_set.collision) continue;
+        if (abs(_sw - _set.tw) > 1.5 || abs(_sh - _set.th) > 1.5) continue;
+        var _s = 1;
+        if (_set.sprite != "" && _set.sprite == _spr_nom) _s = 3;
+        else if (_set.nom != "" && _set.nom == _spr_nom) _s = 2;
+        if (_s > _score) {
+            _score = _s;
+            _best = _set;
+        }
+    }
+    if (!is_struct(_best)) return undefined;
+    var _cols = _best.colonnes;
+    if (_cols < 1) _cols = 1;
+    var _id = floor(_v / _best.th + 0.001) * _cols + floor(_u / _best.tw + 0.001);
+    var _cle = string(_id);
+    if (!variable_struct_exists(_best.tuiles, _cle)) return undefined;
+    return _best.tuiles[$ _cle];
+}
+
+function aventure_nom_volant(_nom) {
+    return string_pos("volant", tiled_nom_bas(_nom)) > 0;
+}
+
+function aventure_tileset_pour(_spr_nom, _sw, _sh) {
+    if (_sw < 1 || _sh < 1) return undefined;
+    var _sets = aventure_tsx_liste();
+    var _best = undefined;
+    var _score = -1;
+    for (var i = 0; i < array_length(_sets); i++) {
+        var _set = _sets[i];
+        if (abs(_sw - _set.tw) > 1.5 || abs(_sh - _set.th) > 1.5) continue;
+        var _s = 1;
+        var _na = string_replace_all(string_replace_all(tiled_nom_bas(_spr_nom), "-", ""), "_", "");
+        var _ns = string_replace_all(string_replace_all(tiled_nom_bas(_set.sprite), "-", ""), "_", "");
+        var _nn = string_replace_all(string_replace_all(tiled_nom_bas(_set.nom), "-", ""), "_", "");
+        if (_set.sprite != "" && (_set.sprite == _spr_nom || (_na != "" && _ns == _na))) _s = 3;
+        else if (_set.nom != "" && (_set.nom == _spr_nom || (_na != "" && _nn == _na))) _s = 2;
+        if (_s > _score) {
+            _score = _s;
+            _best = _set;
+        }
+    }
+    return _best;
+}
+
+function aventure_nom_herbe(_nom) {
+    var _n = tiled_nom_bas(_nom);
+    return _n == "herbu" || _n == "herbe" || string_pos("herbu_", _n) == 1 || string_pos("herbe_", _n) == 1;
+}
+
+function aventure_herbe_vide() {
+    return { creature: "", creatures: "", chance: 0.2, pousser: -1, agite: -1 };
+}
+
+function aventure_reel(_s, _def) {
+    var _t = tiled_trim(string(_s));
+    if (_t == "") return _def;
+    var _c = string_char_at(_t, 1);
+    if (_c != "-" && _c != "." && (_c < "0" || _c > "9")) return _def;
+    return real(_t);
+}
+
+/// @description Propriétés Tiled d'une herbe. undefined si la tuile n'en est pas une.
+function aventure_herbe_lire_props(_props) {
+    if (!is_struct(_props)) return undefined;
+    var _a = variable_struct_exists(_props, "creature") || variable_struct_exists(_props, "creatures")
+        || variable_struct_exists(_props, "pousser") || variable_struct_exists(_props, "agite")
+        || variable_struct_exists(_props, "rencontre") || variable_struct_exists(_props, "chance")
+        || variable_struct_exists(_props, "herbe") || variable_struct_exists(_props, "herbu");
+    if (!_a) return undefined;
+    var _h = aventure_herbe_vide();
+    if (variable_struct_exists(_props, "creature")) _h.creature = tiled_trim(string(_props.creature));
+    if (variable_struct_exists(_props, "creatures")) _h.creatures = string(_props.creatures);
+    if (variable_struct_exists(_props, "chance")) _h.chance = clamp(aventure_reel(_props.chance, 0.2), 0, 1);
+    if (variable_struct_exists(_props, "pousser")) _h.pousser = floor(aventure_reel(_props.pousser, -1));
+    if (variable_struct_exists(_props, "agite")) _h.agite = floor(aventure_reel(_props.agite, -1));
+    else if (variable_struct_exists(_props, "rencontre")) {
+        var _rn = tiled_trim(string(_props.rencontre));
+        if (aventure_reel(_rn, -999) != -999) _h.agite = floor(aventure_reel(_rn, -1));
+        else if (_h.creature == "") _h.creature = _rn;
+    }
+    return _h;
+}
+
+function aventure_herbe_pousser_id(_out, _id, _p) {
+    if (_id == "" || _p <= 0) return;
+    array_push(_out, { id: _id, p: _p });
+}
+
+function aventure_herbe_token(_out, _morceau) {
+    var _s = tiled_trim(_morceau);
+    if (_s == "") return;
+    var _id = _s;
+    var _p = 1;
+    var _dp = string_pos(":", _s);
+    if (_dp > 1) {
+        _id = tiled_trim(string_copy(_s, 1, _dp - 1));
+        _p = aventure_reel(string_copy(_s, _dp + 1, string_length(_s) - _dp), 1);
+    }
+    aventure_herbe_pousser_id(_out, _id, _p);
+}
+
+/// @description Liste pondérée. « zouglou » ou « zouglou:2, basilic:1 ».
+function aventure_herbe_liste(_creature, _creatures) {
+    var _out = [];
+    var _un = tiled_trim(string(_creature));
+    if (_un != "") aventure_herbe_pousser_id(_out, _un, 1);
+    var _liste = string(_creatures);
+    var _morceau = "";
+    var _n = string_length(_liste);
+    for (var i = 1; i <= _n + 1; i++) {
+        var _c = (i <= _n) ? string_char_at(_liste, i) : ",";
+        if (_c == "," || _c == ";") {
+            aventure_herbe_token(_out, _morceau);
+            _morceau = "";
+        } else _morceau += _c;
+    }
+    return _out;
+}
+
+function aventure_herbe_tirer(_liste) {
+    if (!is_array(_liste)) return "";
+    data_init();
+    var _ok = [];
+    var _sum = 0;
+    for (var i = 0; i < array_length(_liste); i++) {
+        var _e = _liste[i];
+        if (!is_struct(_e)) continue;
+        var _id = string(_e.id);
+        if (!variable_struct_exists(global.data_creatures, _id)) continue;
+        var _p = _e.p;
+        if (_p <= 0) continue;
+        array_push(_ok, { id: _id, p: _p });
+        _sum += _p;
+    }
+    if (_sum <= 0) return "";
+    var _r = random(_sum);
+    for (var k = 0; k < array_length(_ok); k++) {
+        _r -= _ok[k].p;
+        if (_r < 0) return _ok[k].id;
+    }
+    return _ok[array_length(_ok) - 1].id;
+}
+
+function aventure_herbe_tests() {
+    var _ok = 0;
+    var _total = 3;
+    var _a = aventure_herbe_liste("zouglou", "");
+    if (array_length(_a) == 1 && _a[0].id == "zouglou" && _a[0].p == 1) _ok++;
+    var _b = aventure_herbe_liste("", "zouglou:2, basilic:1");
+    if (array_length(_b) == 2 && _b[0].p == 2 && _b[1].id == "basilic" && _b[1].p == 1) _ok++;
+    var _c = aventure_herbe_liste("", " , ; ");
+    if (array_length(_c) == 0) _ok++;
+    return { ok: _ok, total: _total };
+}
+
+/// @description Images d'une tuile du tileset. Sans animation : une image, 280 ms.
+function aventure_frames_uv(_set, _id_num) {
+    var _vide = { frames: [], total: 0 };
+    if (!is_struct(_set) || _id_num < 0) return _vide;
+    var _cols = _set.colonnes;
+    if (_cols < 1) _cols = 1;
+    var _cle = string(floor(_id_num));
+    var _src = undefined;
+    if (variable_struct_exists(_set, "anims") && is_struct(_set.anims) && variable_struct_exists(_set.anims, _cle)) {
+        _src = _set.anims[$ _cle];
+    }
+    var _frames = [];
+    var _total = 0;
+    if (is_array(_src)) {
+        for (var k = 0; k < array_length(_src); k++) {
+            var _fr = _src[k];
+            var _ms = _fr.ms;
+            if (_ms < 1) _ms = 1;
+            array_push(_frames, {
+                u: (_fr.id mod _cols) * _set.tw,
+                v: (_fr.id div _cols) * _set.th,
+                ms: _ms
+            });
+            _total += _ms;
+        }
+    }
+    if (array_length(_frames) == 0) {
+        array_push(_frames, {
+            u: (floor(_id_num) mod _cols) * _set.tw,
+            v: (floor(_id_num) div _cols) * _set.th,
+            ms: 280
+        });
+        _total = 280;
+    }
+    return { frames: _frames, total: _total };
+}
+
+/// @description Poids « volant », herbe et images de l'animation Tiled pour ce morceau.
+function aventure_tuile_jeu(_spr_nom, _u, _v, _sw, _sh) {
+    var _out = {
+        volant: false, poids: undefined, frames: undefined, total: 0,
+        herbe: false, chance: 0.2, bestiaire: [], colonnes: 1,
+        pousser: [], pousser_total: 0, agite: [], agite_total: 0
+    };
+    var _set = aventure_tileset_pour(_spr_nom, _sw, _sh);
+    if (!is_struct(_set)) return _out;
+    var _cols = _set.colonnes;
+    if (_cols < 1) _cols = 1;
+    _out.colonnes = _cols;
+    var _id = string(floor(_v / _set.th + 0.001) * _cols + floor(_u / _set.tw + 0.001));
+    if (aventure_nom_volant(_set.nom) || aventure_nom_volant(_set.sprite)) _out.volant = true;
+    if (variable_struct_exists(_set, "volants") && is_struct(_set.volants) && variable_struct_exists(_set.volants, _id)) _out.volant = true;
+    if (variable_struct_exists(_set, "poids") && is_struct(_set.poids) && variable_struct_exists(_set.poids, _id)) {
+        _out.volant = true;
+        _out.poids = _set.poids[$ _id];
+    }
+    if (variable_struct_exists(_set, "anims") && is_struct(_set.anims) && variable_struct_exists(_set.anims, _id)) {
+        var _src = _set.anims[$ _id];
+        var _frames = [];
+        var _total = 0;
+        if (is_array(_src)) {
+            for (var k = 0; k < array_length(_src); k++) {
+                var _fr = _src[k];
+                var _ms = _fr.ms;
+                if (_ms < 1) _ms = 1;
+                array_push(_frames, {
+                    u: (_fr.id mod _cols) * _set.tw,
+                    v: (_fr.id div _cols) * _set.th,
+                    ms: _ms
+                });
+                _total += _ms;
+            }
+        }
+        if (array_length(_frames) > 1) {
+            _out.frames = _frames;
+            _out.total = _total;
+        }
+    }
+    if (variable_struct_exists(_set, "herbes") && is_struct(_set.herbes) && variable_struct_exists(_set.herbes, _id)) {
+        var _h = _set.herbes[$ _id];
+        _out.herbe = true;
+        _out.chance = _h.chance;
+        _out.bestiaire = aventure_herbe_liste(_h.creature, _h.creatures);
+        if (_h.pousser >= 0) {
+            var _po = aventure_frames_uv(_set, _h.pousser);
+            _out.pousser = _po.frames;
+            _out.pousser_total = _po.total;
+        }
+        if (_h.agite >= 0) {
+            var _ag = aventure_frames_uv(_set, _h.agite);
+            _out.agite = _ag.frames;
+            _out.agite_total = _ag.total;
+        }
+    }
+    return _out;
+}
+
+/// @description Vrai si le nom, le calque, le sprite, la classe ou la propriété Tiled « volant » est posé.
+function aventure_tuile_est_volant(_spr_nom, _u, _v, _sw, _sh, _place, _calque) {
+    if (aventure_nom_volant(_place) || aventure_nom_volant(_calque) || aventure_nom_volant(_spr_nom)) return true;
+    return aventure_tuile_jeu(_spr_nom, _u, _v, _sw, _sh).volant;
+}
+
+function aventure_tuile_a_anim(_spr_nom, _u, _v, _sw, _sh) {
+    return is_array(aventure_tuile_jeu(_spr_nom, _u, _v, _sw, _sh).frames);
+}
+
+function aventure_tuile_poser(_mode, _spr, _u, _v, _sw, _sh, _x, _y, _dw, _dh, _blend, _set, _data, _place = "", _calque = "") {
+    var _nom = sprite_exists(_spr) ? sprite_get_name(_spr) : "";
+    var _jeu = aventure_tuile_jeu(_nom, _u, _v, _sw, _sh);
+    var _volant = aventure_nom_volant(_place) || aventure_nom_volant(_calque) || aventure_nom_volant(_nom) || _jeu.volant;
+    // agite et le combat ne viennent que du calque herbu, et seulement s'il y a une créature.
+    var _herbe = aventure_nom_herbe(_place) || aventure_nom_herbe(_calque);
+    if (!_herbe) _jeu.bestiaire = [];
+    var _masques = aventure_masques_pour(_nom, _u, _v, _sw, _sh);
+    var _cols = [];
+    var _recul = _y;
+    var _pied = _y + _dh;
+    var _a_point = false;
+    var _sx = (_sw > 0) ? _dw / _sw : 1;
+    var _sy = (_sh > 0) ? _dh / _sh : 1;
+    if (is_array(_masques)) {
+        for (var _m = 0; _m < array_length(_masques); _m++) {
+            var _forme = _masques[_m];
+            var _box = {
+                l: _x + _forme.l * _sx,
+                t: _y + _forme.t * _sy,
+                r: _x + _forme.r * _sx,
+                b: _y + _forme.b * _sy
+            };
+            array_push(_cols, _box);
+            if (!_a_point || _box.t < _recul) _recul = _box.t;
+            if (!_a_point || _box.b > _pied) _pied = _box.b;
+            _a_point = true;
+        }
+    } else {
+        var _col = aventure_tuile_collision(_spr, _u, _v, _sw, _sh, _x, _y, _dw, _dh);
+        array_push(_cols, _col);
+        _recul = _col.t;
+        _pied = _col.b;
+        _a_point = true;
+    }
+    if (!_a_point) {
+        _recul = _y;
+        _pied = _y + _dh;
+    }
+    // Le step remplace cette profondeur par le bas des pixels visibles.
+    var _tri = (_volant || _herbe) ? _pied : _recul;
+    var _i = instance_create_depth(_x, _y, -_tri, obj_av_tuile);
+    _i.tuile_mode = _mode;
+    _i.tuile_spr = _spr;
+    _i.tuile_u = _u;
+    _i.tuile_v = _v;
+    _i.tuile_sw = _sw;
+    _i.tuile_sh = _sh;
+    _i.tuile_dw = _dw;
+    _i.tuile_dh = _dh;
+    _i.tuile_blend = _blend;
+    _i.tuile_set = _set;
+    _i.tuile_data = _data;
+    _i.tuile_volant = _volant;
+    _i.tuile_angle = 0;
+    _i.tuile_poids = (is_real(_jeu.poids) && _jeu.poids > 0) ? _jeu.poids : 1;
+    _i.tuile_frames = is_array(_jeu.frames) ? _jeu.frames : [];
+    _i.tuile_frames_total = _jeu.total;
+    _i.tuile_herbe = _herbe;
+    _i.tuile_idle = _i.tuile_frames;
+    _i.tuile_idle_total = _i.tuile_frames_total;
+    _i.tuile_pousser = is_array(_jeu.pousser) ? _jeu.pousser : [];
+    _i.tuile_pousser_total = _jeu.pousser_total;
+    _i.tuile_agite = is_array(_jeu.agite) ? _jeu.agite : [];
+    _i.tuile_agite_total = _jeu.agite_total;
+    _i.tuile_chance = _jeu.chance;
+    _i.tuile_colonnes = _jeu.colonnes;
+    _i.tuile_bestiaire = is_array(_jeu.bestiaire) ? _jeu.bestiaire : [];
+    _i.tuile_anim = "idle";
+    _i.tuile_anim_boucle = true;
+    _i.tuile_anim_debut = current_time;
+    _i.tuile_anim_temps = 0;
+    _i.tuile_anim_decal = _herbe ? irandom(4000) : 0;
+    _i.tuile_issue = "";
+    if (_herbe && array_length(_i.tuile_bestiaire) > 0) aventure_herbe_idle(_i);
+    _i.angle_physique = 0;
+    _i.angle_velocite = 0;
+    _i.wave_offset = random(360);
+    _i.joueur_est_dessus = false;
+    if ((_volant || _herbe || array_length(_i.tuile_frames) > 0) && !tiled_est_collision(_calque)) _cols = [];
+    _i.cols = _cols;
+    if (array_length(_cols) > 0) {
+        _i.col_l = _cols[0].l;
+        _i.col_t = _cols[0].t;
+        _i.col_r = _cols[0].r;
+        _i.col_b = _cols[0].b;
+    }
+    with (_i) aventure_tuile_profondeur();
+    if (_volant || _herbe || array_length(_i.tuile_frames) > 0) aventure_sprite_jumeau_retirer(_spr, _x, _y);
+    return _i;
+}
+
+function aventure_json_souple(_txt) {
+    var _out = "";
+    var _i = 1;
+    var _n = string_length(_txt);
+    var _str = false;
+    var _esc = false;
+    while (_i <= _n) {
+        var _c = string_char_at(_txt, _i);
+        if (_str) {
+            _out += _c;
+            if (_esc) _esc = false;
+            else if (_c == "\\") _esc = true;
+            else if (_c == "\"") _str = false;
+        } else if (_c == "\"") {
+            _str = true;
+            _out += _c;
+        } else if (_c == ",") {
+            var _j = _i + 1;
+            var _nxt = "";
+            while (_j <= _n) {
+                var _d = string_char_at(_txt, _j);
+                if (_d != " " && _d != "\n" && _d != "\r" && _d != "\t") {
+                    _nxt = _d;
+                    break;
+                }
+                _j += 1;
+            }
+            if (_nxt != "}" && _nxt != "]") _out += _c;
+        } else _out += _c;
+        _i += 1;
+    }
+    return _out;
+}
+
+function aventure_room_lire() {
+    var _nom = room_get_name(room);
+    var _rel = "rooms/" + _nom + "/" + _nom + ".yy";
+    var _chemin = tiled_chemin_data(_rel);
+    if (_chemin == "") return undefined;
+    var _txt = aventure_json_souple(tiled_lire_texte(_chemin));
+    if (_txt == "") return undefined;
+    var _root = undefined;
+    try {
+        _root = json_parse(_txt);
+    } catch (_e) {
+        _root = undefined;
+    }
+    if (!is_struct(_root)) return undefined;
+    return _root;
+}
+
+function aventure_tuiles_assets(_lay) {
+    var _n = 0;
+    if (!is_struct(_lay)) return 0;
+    var _nom = variable_struct_exists(_lay, "name") ? string(_lay.name) : "";
+    var _calque_col = tiled_est_collision(_nom);
+    if (variable_struct_exists(_lay, "assets") && is_array(_lay.assets)) {
+        var _as = _lay.assets;
+        for (var i = 0; i < array_length(_as); i++) {
+            var _a = _as[i];
+            if (!is_struct(_a) || !variable_struct_exists(_a, "spriteId")) continue;
+            var _sid = _a.spriteId;
+            var _sn = "";
+            if (is_struct(_sid) && variable_struct_exists(_sid, "name")) _sn = string(_sid.name);
+            var _place = variable_struct_exists(_a, "name") ? string(_a.name) : "";
+            var _spr = asset_get_index(_sn);
+            if (!sprite_exists(_spr)) continue;
+            var _u0 = variable_struct_exists(_a, "u0") ? _a.u0 : 0;
+            var _v0 = variable_struct_exists(_a, "v0") ? _a.v0 : 0;
+            var _u1 = variable_struct_exists(_a, "u1") ? _a.u1 : sprite_get_width(_spr);
+            var _v1 = variable_struct_exists(_a, "v1") ? _a.v1 : sprite_get_height(_spr);
+            var _sw = _u1 - _u0;
+            var _sh = _v1 - _v0;
+            if (_sw < 1 || _sh < 1) continue;
+            if (!_calque_col && !aventure_nom_herbe(_nom) && !aventure_tuile_est_volant(_sn, _u0, _v0, _sw, _sh, _place, _nom) && !aventure_tuile_a_anim(_sn, _u0, _v0, _sw, _sh)) continue;
+            var _w = variable_struct_exists(_a, "w") ? _a.w : _sw;
+            var _h = variable_struct_exists(_a, "h") ? _a.h : _sh;
+            var _x = variable_struct_exists(_a, "x") ? _a.x : 0;
+            var _y = variable_struct_exists(_a, "y") ? _a.y : 0;
+            var _blend = c_white;
+            if (variable_struct_exists(_a, "colour")) _blend = _a.colour;
+            aventure_tuile_poser("part", _spr, _u0, _v0, _sw, _sh, _x, _y, _w, _h, _blend, -1, 0, _place, _nom);
+            _n += 1;
+        }
+    }
+    if (variable_struct_exists(_lay, "layers") && is_array(_lay.layers)) {
+        for (var k = 0; k < array_length(_lay.layers); k++) _n += aventure_tuiles_assets(_lay.layers[k]);
+    }
+    return _n;
+}
+
+function aventure_tuiles_tilemap(_lid) {
+    var _tm = layer_tilemap_get_id(_lid);
+    if (_tm == -1) return 0;
+    var _ts = tilemap_get_tileset(_tm);
+    var _tw = tilemap_get_tile_width(_tm);
+    var _th = tilemap_get_tile_height(_tm);
+    if (_tw < 1) _tw = 32;
+    if (_th < 1) _th = 32;
+    var _mw = tilemap_get_width(_tm);
+    var _mh = tilemap_get_height(_tm);
+    if (_mw < 1 || _mh < 1 || _mw * _mh > 100000) return 0;
+    var _ox = tilemap_get_x(_tm);
+    var _oy = tilemap_get_y(_tm);
+    var _n = 0;
+    for (var _ty = 0; _ty < _mh; _ty++) {
+        for (var _tx = 0; _tx < _mw; _tx++) {
+            var _cell = tilemap_get(_tm, _tx, _ty);
+            if (tile_get_empty(_cell)) continue;
+            var _x = _ox + _tx * _tw;
+            var _y = _oy + _ty * _th;
+            var _idx = tile_get_index(_cell) - 1;
+            if (_idx < 0) _idx = 0;
+            aventure_tuile_poser("tile", -1, _idx * _tw, 0, _tw, _th, _x, _y, _tw, _th, c_white, _ts, _cell, "", layer_get_name(_lid));
+            _n += 1;
+        }
+    }
+    if (_n > 0) layer_set_visible(_lid, false);
+    return _n;
+}
+
+function aventure_tuiles_depuis_calque() {
+    var _n = 0;
     var _layers = layer_get_all();
     for (var i = 0; i < array_length(_layers); i++) {
         var _lid = _layers[i];
         if (!tiled_est_collision(layer_get_name(_lid))) continue;
-        var _tm = layer_tilemap_get_id(_lid);
-        if (_tm != -1) aventure_murs_tilemap(_tm, _murs);
+        _n += aventure_tuiles_tilemap(_lid);
         var _els = layer_get_all_elements(_lid);
         for (var e = 0; e < array_length(_els); e++) {
             if (layer_get_element_type(_els[e]) != layerelementtype_sprite) continue;
-            array_push(_murs, aventure_boite_element(_els[e]));
+            var _el = _els[e];
+            var _spr = layer_sprite_get_sprite(_el);
+            if (!sprite_exists(_spr)) continue;
+            var _x = layer_sprite_get_x(_el);
+            var _y = layer_sprite_get_y(_el);
+            var _sx = abs(layer_sprite_get_xscale(_el));
+            var _sy = abs(layer_sprite_get_yscale(_el));
+            if (_sx == 0) _sx = 1;
+            if (_sy == 0) _sy = 1;
+            var _sw = sprite_get_width(_spr);
+            var _sh = sprite_get_height(_spr);
+            aventure_tuile_poser("part", _spr, 0, 0, _sw, _sh, _x, _y, _sw * _sx, _sh * _sy, layer_sprite_get_blend(_el), -1, 0);
+            _n += 1;
         }
+    }
+    return _n;
+}
+
+function aventure_sprite_jumeau_retirer(_spr, _x, _y) {
+    if (!sprite_exists(_spr)) return;
+    var _layers = layer_get_all();
+    for (var i = 0; i < array_length(_layers); i++) {
+        var _els = layer_get_all_elements(_layers[i]);
+        for (var e = array_length(_els) - 1; e >= 0; e--) {
+            if (layer_get_element_type(_els[e]) != layerelementtype_sprite) continue;
+            if (layer_sprite_get_sprite(_els[e]) != _spr) continue;
+            if (abs(layer_sprite_get_x(_els[e]) - _x) > 2) continue;
+            if (abs(layer_sprite_get_y(_els[e]) - _y) > 2) continue;
+            layer_sprite_destroy(_els[e]);
+        }
+    }
+}
+
+function aventure_calques_sprites_retirer() {
+    var _layers = layer_get_all();
+    for (var i = 0; i < array_length(_layers); i++) {
+        var _lid = _layers[i];
+        var _ln = layer_get_name(_lid);
+        if (!tiled_est_collision(_ln) && !aventure_nom_volant(_ln) && !aventure_nom_herbe(_ln)) continue;
+        layer_set_visible(_lid, false);
+        var _els = layer_get_all_elements(_lid);
+        for (var e = array_length(_els) - 1; e >= 0; e--) {
+            if (layer_get_element_type(_els[e]) == layerelementtype_sprite) layer_sprite_destroy(_els[e]);
+        }
+    }
+}
+
+/// @description Une instance par tuile du calque solide : son masque, sa profondeur.
+function aventure_tuiles_poser() {
+    if (instance_number(obj_av_tuile) > 0) return;
+    global.aventure_tsx_cache = undefined;
+    var _n = 0;
+    var _root = aventure_room_lire();
+    if (is_struct(_root) && variable_struct_exists(_root, "layers") && is_array(_root.layers)) {
+        for (var i = 0; i < array_length(_root.layers); i++) _n += aventure_tuiles_assets(_root.layers[i]);
+    }
+    var _layers = layer_get_all();
+    for (var j = 0; j < array_length(_layers); j++) {
+        var _lnom = layer_get_name(_layers[j]);
+        if (!tiled_est_collision(_lnom) && !aventure_nom_volant(_lnom) && !aventure_nom_herbe(_lnom)) continue;
+        _n += aventure_tuiles_tilemap(_layers[j]);
+    }
+    if (_n == 0) aventure_tuiles_depuis_calque();
+    aventure_calques_sprites_retirer();
+}
+
+/// @description Murs de la room : obj_colision, et chaque tuile solide avec son masque.
+function aventure_murs_depuis_room() {
+    aventure_tuiles_poser();
+    var _murs = [];
+    var _vu = {};
+    with (obj_av_tuile) {
+        if (is_array(cols)) {
+            for (var _c = 0; _c < array_length(cols); _c++) {
+                var _b = cols[_c];
+                if (is_struct(_b) && _b.r > _b.l && _b.b > _b.t) array_push(_murs, _b);
+            }
+        }
+    }
+    with (obj_colision) {
+        _vu[$ string(id)] = true;
+        array_push(_murs, aventure_boite_inst(id));
     }
     with (all) {
         var _prend = layer != -1;
-        if (object_index == obj_aventure || object_index == obj_av_corps || object_index == obj_av_mur || object_index == obj_av_spawn) _prend = false;
+        if (object_index == obj_aventure || object_index == obj_av_corps || object_index == obj_av_mur || object_index == obj_av_spawn || object_index == obj_av_tuile) _prend = false;
         if (_prend && !tiled_est_collision(layer_get_name(layer))) _prend = false;
         if (_prend) {
             var _k = string(id);
@@ -647,6 +1716,9 @@ function aventure_room_lier() {
             slot.spawn_y = _sp.y;
             slot.carte_tmx = _cle;
         }
+    } else if (_px < 0 || _py < 0 || _px > room_width || _py > room_height) {
+        _px = room_width * 0.5;
+        _py = room_height * 0.5;
     }
     var _spot = aventure_chercher_libre(_px, _py, murs, []);
     if (!is_struct(_spot)) _spot = { x: _px, y: _py };
@@ -932,7 +2004,7 @@ function aventure_sync_corps(_inst) {
     var _xo = sprite_get_xoffset(_spr);
     _inst.x = _inst.av_x + (_xo - _w * 0.5) * _sc;
     _inst.y = _inst.av_y - (_h - _yo) * _sc;
-    _inst.depth = -_inst.av_y;
+    _inst.depth = -aventure_corps_bas(_inst);
 }
 
 function aventure_animer_corps(_inst, _mode, _dx, _dy) {
@@ -1018,7 +2090,14 @@ function aventure_appliquer_resultat(_ctrl) {
         else if (_ou == "boite") data_toast(aventure_nom(_cid) + " rejoint la boîte");
         else if (_ou == "deja") data_toast(aventure_nom(_cid) + " est déjà dans la collection");
     }
-    if (_res == "victoire" || _res == "capture") {
+    var _herbe = false;
+    if (variable_instance_exists(_ctrl, "slot") && is_array(_ctrl.slot.rencontres)) {
+        for (var h = 0; h < array_length(_ctrl.slot.rencontres); h++) {
+            var _he = _ctrl.slot.rencontres[h];
+            if (is_struct(_he) && string(_he.id) == _id && variable_struct_exists(_he, "herbe") && _he.herbe) _herbe = true;
+        }
+    }
+    if (_res == "victoire" || _res == "capture" || _herbe) {
         var _garde = [];
         var _src = _ctrl.slot.rencontres;
         for (var i = 0; i < array_length(_src); i++) {
@@ -1050,31 +2129,31 @@ function aventure_sync_hero(_inst) {
     var _mid = (sprite_get_bbox_left(_spr) + sprite_get_bbox_right(_spr)) * 0.5;
     _inst.y = _inst.av_y - (_bb - _yo) * _sc;
     _inst.x = _inst.av_x - (_mid - _xo) * _xs;
-    _inst.depth = -_inst.av_y;
+    _inst.depth = -aventure_corps_bas(_inst);
 }
 
 function aventure_hero_animer(_inst, _mode, _dx, _dy) {
     if (!instance_exists(_inst)) return;
-    var _suf = "d";
-    var _flip = false;
     var _ax = abs(_dx);
     var _ay = abs(_dy);
-    if (_mode == "attack") {
-        _suf = "d";
-        _flip = (_dx < 0);
-    } else if (_ax > _ay * 0.85) {
-        _suf = (_dy < -0.2) ? "us" : "ds";
-        _flip = (_dx < 0);
+    var _cote = _ax > _ay * 0.55;
+    var _hautbas = _ay > _ax * 0.55;
+    var _marche = (_mode == "run");
+    var _spr = spr_brys_iddle;
+    var _flip = false;
+    if (_cote && _hautbas) {
+        if (_dy < 0) _spr = (_dx < 0) ? (_marche ? spr_brys_run_left_up : spr_brys_iddle_left_up) : (_marche ? spr_brys_run_right_up : spr_brys_iddle_right_up);
+        else _spr = (_dx < 0) ? (_marche ? spr_brys_run_left_down : spr_brys_left_down) : (_marche ? spr_brys_run_right_down : spr_brys_right_down);
+    } else if (_cote) {
+        _spr = _marche ? spr_brys_run_left : spr_brys_iddle_left;
+        _flip = (_dx > 0);
     } else if (_dy < 0) {
-        _suf = "u";
+        _spr = _marche ? spr_brys_run_up : spr_brys_iddle_up;
+    } else if (_marche) {
+        _spr = spr_brys_rund_down;
     }
-    var _nom = "spr_c_adv_iddle_" + _suf;
-    if (_mode == "run") _nom = "spr_c_adv_walk_" + _suf;
-    else if (_mode == "attack") _nom = "spr_c_adv_attack1_d";
-    var _spr = asset_get_index(_nom);
-    if (_spr == -1) _spr = asset_get_index("spr_c_adv_iddle_d");
     var _prev = _inst.sprite_index;
-    if (_spr != -1) _inst.sprite_index = _spr;
+    if (sprite_exists(_spr)) _inst.sprite_index = _spr;
     if (_inst.sprite_index != _prev) _inst.image_index = 0;
     var _sc = AVENTURE_HERO_SCALE;
     _inst.image_xscale = _flip ? -_sc : _sc;
@@ -1106,11 +2185,18 @@ function aventure_camera_cible(_ctrl, _snap) {
     if (!instance_exists(_ctrl)) return;
     var _cadre = (variable_instance_exists(_ctrl, "mise") && _ctrl.mise)
         || (variable_instance_exists(_ctrl, "en_combat") && _ctrl.en_combat);
+    var _marche = aventure_vue_suivi(_ctrl.carte_w, _ctrl.carte_h);
+    _ctrl.vue_marche_w = _marche.w;
+    _ctrl.vue_marche_h = _marche.h;
     if (_cadre && variable_instance_exists(_ctrl, "grille") && is_struct(_ctrl.grille)) {
         aventure_cadre_mesurer(_ctrl);
-        // Le plan large reste les deux colonnes du milieu. Le zoom de combat (le même que rapide et libre)
-        // resserre cette vue : le sol et les sprites suivent cam_zoom.
-        var _vue = combat_cam_vue_monde(aventure_cadre_coin(_ctrl));
+        // Le zoom de combat regarde la room. S'il dépasserait la carte, on le ramène sur les tuiles.
+        if (instance_exists(obj_turnBasedController)) {
+            var _bornes = aventure_cam_gui_bornes(aventure_cadre_coin(_ctrl), obj_turnBasedController.cam_zoom);
+            obj_turnBasedController.cam_x = clamp(obj_turnBasedController.cam_x, _bornes.minx, _bornes.maxx);
+            obj_turnBasedController.cam_y = clamp(obj_turnBasedController.cam_y, _bornes.miny, _bornes.maxy);
+        }
+        var _vue = aventure_vue_dans_room(combat_cam_vue_monde(aventure_cadre_coin(_ctrl)));
         _ctrl.vue_live_w = _vue.w;
         _ctrl.vue_live_h = _vue.h;
         var _tcx = _vue.x + _vue.w * 0.5;
@@ -1146,9 +2232,9 @@ function aventure_camera_cible(_ctrl, _snap) {
     var _tour = _snap ? 1 : 0.22;
     _ctrl.cam_lx = lerp(_ctrl.cam_lx, _lx / _len, _tour);
     _ctrl.cam_ly = lerp(_ctrl.cam_ly, _ly / _len, _tour);
-    var _tx = _ctrl.joueur.av_x + _ctrl.cam_lx * AVENTURE_CAM_AHEAD;
-    var _ty = _ctrl.joueur.av_y + _ctrl.cam_ly * AVENTURE_CAM_AHEAD;
-    var _b = aventure_camera_borner(_tx, _ty, AVENTURE_VUE_W, AVENTURE_VUE_H, _ctrl.carte_w, _ctrl.carte_h);
+    var _tx = _ctrl.joueur.av_x + _ctrl.cam_lx * 20;
+    var _ty = _ctrl.joueur.av_y + _ctrl.cam_ly * 20;
+    var _b = aventure_camera_borner(_tx, _ty, _ctrl.vue_marche_w, _ctrl.vue_marche_h, _ctrl.carte_w, _ctrl.carte_h);
     if (_snap || !variable_instance_exists(_ctrl, "cam_pret") || !_ctrl.cam_pret) {
         _ctrl.cam_x = _b.x;
         _ctrl.cam_y = _b.y;
@@ -1157,7 +2243,7 @@ function aventure_camera_cible(_ctrl, _snap) {
         var _dt = delta_time / 1000000;
         if (_dt < 0) _dt = 0;
         if (_dt > 0.05) _dt = 0.05;
-        var _t = 1 - exp(-10 * _dt);
+        var _t = 1 - exp(-18 * _dt);
         _ctrl.cam_x = lerp(_ctrl.cam_x, _b.x, _t);
         _ctrl.cam_y = lerp(_ctrl.cam_y, _b.y, _t);
     }
@@ -1167,11 +2253,12 @@ function aventure_camera_cible(_ctrl, _snap) {
 /// La taille de marche n'est posée qu'une fois : la rappeler à chaque image fige le défilement.
 /// En mise en place, la vue cadre le milieu du groupe. En combat, combat_cam_vue_monde la zoome.
 function aventure_camera_poser(_ctrl) {
+    jeu_rendu_verrouiller();
     if (!instance_exists(_ctrl) || !variable_instance_exists(_ctrl, "cam_x")) return;
     view_enabled = true;
     view_visible[0] = true;
-    var _vw = AVENTURE_VUE_W;
-    var _vh = AVENTURE_VUE_H;
+    var _vw = (variable_instance_exists(_ctrl, "vue_marche_w") && _ctrl.vue_marche_w > 0) ? _ctrl.vue_marche_w : AVENTURE_VUE_W;
+    var _vh = (variable_instance_exists(_ctrl, "vue_marche_h") && _ctrl.vue_marche_h > 0) ? _ctrl.vue_marche_h : AVENTURE_VUE_H;
     var _cadre = (variable_instance_exists(_ctrl, "mise") && _ctrl.mise)
         || (variable_instance_exists(_ctrl, "en_combat") && _ctrl.en_combat);
     if (_cadre && variable_instance_exists(_ctrl, "vue_live_w") && _ctrl.vue_live_w > 0) {
@@ -1188,13 +2275,13 @@ function aventure_camera_poser(_ctrl) {
         _ctrl.cam_id = _cam;
         _ctrl.cam_vw = AVENTURE_VUE_W;
         _ctrl.cam_vh = AVENTURE_VUE_H;
-        view_xport[0] = 0;
-        view_yport[0] = 0;
-        view_wport[0] = AVENTURE_VUE_W;
-        view_hport[0] = AVENTURE_VUE_H;
         view_wview[0] = AVENTURE_VUE_W;
         view_hview[0] = AVENTURE_VUE_H;
     }
+    view_xport[0] = 0;
+    view_yport[0] = 0;
+    view_wport[0] = AVENTURE_VUE_W;
+    view_hport[0] = AVENTURE_VUE_H;
     view_camera[0] = _cam;
     view_set_camera(0, _cam);
     if (!variable_instance_exists(_ctrl, "cam_vw") || abs(_ctrl.cam_vw - _vw) > 0.5 || abs(_ctrl.cam_vh - _vh) > 0.5) {
@@ -1217,6 +2304,7 @@ function aventure_camera_step(_ctrl, _snap) {
 }
 
 function aventure_camera_init(_ctrl) {
+    jeu_rendu_verrouiller();
     if (!variable_instance_exists(_ctrl, "room_mode") || !_ctrl.room_mode) {
         room_width = _ctrl.carte_w;
         room_height = _ctrl.carte_h;
@@ -1712,6 +2800,9 @@ function aventure_creer() {
     }
 
     admin = false;
+    soleil = false;
+    global.aventure_soleil = 40;
+    global.aventure_soleil_cycle = false;
     menu = "";
     menu_i = 0;
     dr_i = 0;
@@ -1730,6 +2821,8 @@ function aventure_creer() {
     intro = 0;
     intro_id = "";
     contact_id = "";
+    herbe_gel = false;
+    herbe_inst = noone;
     mise = false;
     mise_temps = 0;
     mise_cibles = [];
@@ -1756,10 +2849,15 @@ function aventure_creer() {
     col_ok = _tests.ok;
     col_total = _tests.total;
     if (col_ok != col_total) show_debug_message("[AVENTURE] tests " + string(col_ok) + "/" + string(col_total));
+    var _herbe_tests = aventure_herbe_tests();
+    if (_herbe_tests.ok != _herbe_tests.total) {
+        show_debug_message("[AVENTURE] herbe " + string(_herbe_tests.ok) + "/" + string(_herbe_tests.total));
+    }
     depth = 10000;
     pret = true;
     global.game_paused = false;
     global.jeu_souris_reste = 0;
+    if (room_mode) aventure_room_lier();
     aventure_camera_init(id);
 }
 
@@ -1880,6 +2978,7 @@ function aventure_lancer_rencontre(_ctrl) {
 
 function aventure_aller_hub() {
     aventure_combat_effacer_scene();
+    if (instance_exists(obj_aventure)) aventure_herbe_purger(obj_aventure);
     if (instance_exists(obj_aventure) && variable_instance_exists(obj_aventure, "slot")) {
         obj_aventure.slot.x = obj_aventure.joueur.av_x;
         obj_aventure.slot.y = obj_aventure.joueur.av_y;
@@ -1905,6 +3004,8 @@ function aventure_hud_zones() {
         dex_btn: { x1: _x1 + 164, y1: 52, x2: _x2 - 12, y2: 84 },
         admin_btn: { x1: _x1 + 12, y1: 92, x2: _x1 + 156, y2: 124 },
         col_btn: { x1: _x1 + 164, y1: 92, x2: _x2 - 12, y2: 124 },
+        soleil_btn: { x1: 16, y1: 40, x2: 148, y2: 72 },
+        soleil_pan: { x1: 16, y1: 80, x2: 248, y2: 392 },
         catalog: { x1: 16, y1: _gh - 292, x2: _x1 - 12, y2: _gh - 16 }
     };
 }
@@ -1937,6 +3038,642 @@ function aventure_admin_lignes(_ctrl) {
         _y += _row;
     }
     return _out;
+}
+
+/// @description Soleil sur 360°. 90° est le midi (en haut), 270° la nuit (en bas). L'ombre part à l'opposé.
+function aventure_soleil_etat() {
+    var _ang = 40;
+    if (variable_global_exists("aventure_soleil")) _ang = global.aventure_soleil;
+    _ang = _ang mod 360;
+    if (_ang < 0) _ang += 360;
+    var _elev = dsin(_ang);
+    return {
+        ang: _ang,
+        elev: _elev,
+        jour: clamp((_elev + 0.08) / 1.08, 0, 1),
+        sx: lengthdir_x(1, _ang),
+        sy: lengthdir_y(1, _ang)
+    };
+}
+
+function aventure_soleil_poser(_ang) {
+    _ang = _ang mod 360;
+    if (_ang < 0) _ang += 360;
+    global.aventure_soleil = _ang;
+}
+
+function aventure_soleil_nom(_elev) {
+    if (_elev > 0.75) return "Midi";
+    if (_elev > 0.28) return "Jour";
+    if (_elev > 0.04) return "Horizon";
+    if (_elev > -0.2) return "Crépuscule";
+    return "Nuit";
+}
+
+/// @description Bas monde du rectangle visible, après l'inclinaison autour du bas au centre.
+function aventure_bas_monde(_left, _top, _w, _h, _sw, _sh, _x, _y, _dw, _dh, _angle) {
+    if (_sw < 1) _sw = 1;
+    if (_sh < 1) _sh = 1;
+    if (_w < 1) _w = _sw;
+    if (_h < 1) _h = _sh;
+    var _sx = _dw / _sw;
+    var _sy = _dh / _sh;
+    var _pivx = _x + _dw * 0.5;
+    var _pivy = _y + _dh;
+    var _xs = [_left * _sx, (_left + _w) * _sx];
+    var _ys = [_top * _sy, (_top + _h) * _sy];
+    var _bas = _y;
+    var _cs = dcos(_angle);
+    var _sn = dsin(_angle);
+    for (var _i = 0; _i < 2; _i++) {
+        for (var _j = 0; _j < 2; _j++) {
+            var _lx = _xs[_i] - _dw * 0.5;
+            var _ly = _ys[_j] - _dh;
+            var _py = _pivy + _ly * _cs - _lx * _sn;
+            if (_py > _bas) _bas = _py;
+        }
+    }
+    return _bas;
+}
+
+/// @description Pixel visible le plus bas du corps, dans la room.
+function aventure_corps_bas(_inst) {
+    if (!instance_exists(_inst)) return 0;
+    if (!sprite_exists(_inst.sprite_index)) return _inst.av_y;
+    var _spr = _inst.sprite_index;
+    var _yo = sprite_get_yoffset(_spr);
+    var _bot = sprite_get_bbox_bottom(_spr);
+    var _sy = _inst.image_yscale;
+    if (_sy == 0) _sy = 1;
+    return _inst.y + (_bot + 1 - _yo) * _sy;
+}
+
+function aventure_tuile_forme(_set, _data, _sw, _sh) {
+    if (_set == -1 || _sw < 1 || _sh < 1) return undefined;
+    if (!variable_global_exists("aventure_ombre_formes")) global.aventure_ombre_formes = {};
+    var _cle = "tile|" + string(_set) + "|" + string(_data) + "|" + string(_sw) + "|" + string(_sh);
+    if (variable_struct_exists(global.aventure_ombre_formes, _cle)) return global.aventure_ombre_formes[$ _cle];
+    var _surf = surface_create(_sw, _sh);
+    if (!surface_exists(_surf)) return undefined;
+    surface_set_target(_surf);
+    draw_clear_alpha(c_black, 0);
+    draw_set_color(c_white);
+    draw_set_alpha(1);
+    gpu_set_blendenable(false);
+    draw_tile(_set, _data, 0, 0, 0);
+    gpu_set_blendenable(true);
+    surface_reset_target();
+    var _src = aventure_ombre_rogner(_surf, _sw, _sh);
+    if (!is_struct(_src)) return undefined;
+    global.aventure_ombre_formes[$ _cle] = _src;
+    return _src;
+}
+
+/// @description Profondeur = bas des pixels dessinés, pas le cadre vide ni le masque.
+function aventure_tuile_profondeur() {
+    var _uv = aventure_tuile_uv();
+    var _forme = undefined;
+    var _sw = tuile_sw;
+    var _sh = tuile_sh;
+    if (tuile_mode == "tile") {
+        _sw = max(1, floor(tuile_dw));
+        _sh = max(1, floor(tuile_dh));
+        var _data = tuile_data;
+        if (is_array(tuile_frames) && array_length(tuile_frames) > 0 && tuile_sw > 0 && tuile_sh > 0) {
+            var _cols = tuile_colonnes;
+            if (_cols < 1) _cols = 1;
+            var _fid = floor(_uv.v / tuile_sh + 0.001) * _cols + floor(_uv.u / tuile_sw + 0.001);
+            _data = tile_set_index(tuile_data, _fid + 1);
+        }
+        _forme = aventure_tuile_forme(tuile_set, _data, _sw, _sh);
+    } else if (sprite_exists(tuile_spr)) {
+        if (variable_instance_exists(id, "tuile_forme") && is_struct(tuile_forme)) _forme = tuile_forme;
+        else {
+            _forme = aventure_ombre_source(tuile_spr, 0, _uv.u, _uv.v, tuile_sw, tuile_sh);
+            if (is_struct(_forme)) tuile_forme = _forme;
+        }
+    }
+    var _left = 0;
+    var _top = 0;
+    var _w = _sw;
+    var _h = _sh;
+    if (is_struct(_forme)) {
+        _left = _forme.left;
+        _top = _forme.top;
+        _w = _forme.w;
+        _h = _forme.h;
+    }
+    var _ang = (variable_instance_exists(id, "tuile_volant") && tuile_volant) ? tuile_angle : 0;
+    var _bas = aventure_bas_monde(_left, _top, _w, _h, _sw, _sh, x, y, tuile_dw, tuile_dh, _ang);
+    var _devant = (variable_instance_exists(id, "tuile_herbe") && tuile_herbe)
+        || (variable_instance_exists(id, "tuile_anim") && (tuile_anim == "agite" || tuile_anim == "pousser"));
+    if (_devant) _bas = aventure_herbe_devant(_bas);
+    tuile_tri = _bas;
+    depth = -_bas;
+}
+
+/// @description Le joueur dans la touffe : l'herbe passe devant, sinon son animation disparaît sous lui.
+function aventure_herbe_devant(_bas) {
+    var _j = aventure_volant_joueur();
+    if (_j == noone) return _bas;
+    var _pieds = aventure_boite(_j.av_x, _j.av_y);
+    if (_pieds.r <= x || _pieds.l >= x + tuile_dw || _pieds.b <= y || _pieds.t >= y + tuile_dh) return _bas;
+    return max(_bas, _j.av_y + 1);
+}
+
+/// @description Silhouette du sprite, ancrée sur le bas des pixels visibles.
+function aventure_ombre_source(_spr, _img, _u, _v, _sw, _sh) {
+    if (!sprite_exists(_spr) || _sw < 1 || _sh < 1) return undefined;
+    var _frame = floor(_img);
+    var _nb = sprite_get_number(_spr);
+    if (_nb < 1) _nb = 1;
+    _frame = ((_frame mod _nb) + _nb) mod _nb;
+    if (!variable_global_exists("aventure_ombre_formes")) global.aventure_ombre_formes = {};
+    var _cle = sprite_get_name(_spr) + "|" + string(_frame) + "|" + string(_u) + "|" + string(_v) + "|" + string(_sw) + "|" + string(_sh);
+    if (variable_struct_exists(global.aventure_ombre_formes, _cle)) return global.aventure_ombre_formes[$ _cle];
+    var _surf = surface_create(_sw, _sh);
+    if (!surface_exists(_surf)) return undefined;
+    surface_set_target(_surf);
+    draw_clear_alpha(c_black, 0);
+    draw_set_color(c_white);
+    draw_set_alpha(1);
+    gpu_set_blendenable(false);
+    draw_sprite_part(_spr, _frame, _u, _v, _sw, _sh, 0, 0);
+    gpu_set_blendenable(true);
+    surface_reset_target();
+    var _forme = aventure_ombre_rogner(_surf, _sw, _sh);
+    if (!is_struct(_forme)) return undefined;
+    global.aventure_ombre_formes[$ _cle] = _forme;
+    return _forme;
+}
+
+function aventure_ombre_rogner(_surf, _sw, _sh) {
+    var _buf = buffer_create(_sw * _sh * 4, buffer_fixed, 1);
+    buffer_get_surface(_buf, _surf, 0);
+    var _top = _sh;
+    var _bot = -1;
+    var _left = _sw;
+    var _right = -1;
+    var _n = _sw * _sh;
+    for (var _i = 0; _i < _n; _i++) {
+        if (buffer_peek(_buf, _i * 4 + 3, buffer_u8) <= 20) continue;
+        var _px = _i mod _sw;
+        var _py = _i div _sw;
+        if (_py < _top) _top = _py;
+        if (_py > _bot) _bot = _py;
+        if (_px < _left) _left = _px;
+        if (_px > _right) _right = _px;
+    }
+    buffer_delete(_buf);
+    if (_bot < _top || _right < _left) {
+        _top = 0;
+        _bot = _sh - 1;
+        _left = 0;
+        _right = _sw - 1;
+    }
+    var _cw = _right - _left + 1;
+    var _ch = _bot - _top + 1;
+    var _dessin = sprite_create_from_surface(_surf, _left, _top, _cw, _ch, false, false, 0, 0);
+    surface_free(_surf);
+    if (!sprite_exists(_dessin)) return undefined;
+    return { spr: _dessin, img: 0, left: _left, top: _top, w: _cw, h: _ch };
+}
+
+/// @description Ombre = la forme dessinée, partie du bas visible, penchée à l'opposé du soleil.
+function aventure_ombre_sprite(_spr, _img, _u, _v, _sw, _sh, _x, _y, _dw, _dh, _miroir, _angle = 0) {
+    if (_sw < 1 || _sh < 1 || _dw < 1 || _dh < 1) return;
+    var _sol = aventure_soleil_etat();
+    if (_sol.elev <= 0.03) return;
+    var _src = aventure_ombre_source(_spr, _img, _u, _v, _sw, _sh);
+    aventure_ombre_poser(_src, _sw, _sh, _x, _y, _dw, _dh, _miroir, _angle);
+}
+
+/// @description Même silhouette pour une case de tilemap (calque solide_tm_…).
+function aventure_ombre_tuile(_set, _data, _x, _y, _dw, _dh, _angle = 0) {
+    if (_set == -1 || _dw < 1 || _dh < 1) return;
+    var _sw = max(1, floor(_dw));
+    var _sh = max(1, floor(_dh));
+    var _src = aventure_tuile_forme(_set, _data, _sw, _sh);
+    aventure_ombre_poser(_src, _sw, _sh, _x, _y, _dw, _dh, false, _angle);
+}
+
+function aventure_ombre_poser(_src, _sw, _sh, _x, _y, _dw, _dh, _miroir, _angle = 0) {
+    if (!is_struct(_src) || !sprite_exists(_src.spr)) return;
+    var _sol = aventure_soleil_etat();
+    if (_sol.elev <= 0.03) return;
+    var _sy = _dh / _sh;
+    var _sx = _dw / _sw;
+    var _qw = _src.w * _sx;
+    var _qh = _src.h * _sy;
+    if (_qw < 1 || _qh < 1) return;
+    var _qx = _x + _src.left * _sx;
+    if (_miroir) _qx = _x + (_sw - _src.left - _src.w) * _sx;
+    var _qy = _y + _src.top * _sy;
+    var _portee = _qh * lerp(1.2, 0.05, _sol.elev);
+    var _ox = -_sol.sx * _portee;
+    var _oy = -_sol.sy * _portee;
+    var _px = array_create(4);
+    var _py = array_create(4);
+    _px[0] = _qx + _ox;
+    _py[0] = _qy + _oy;
+    _px[1] = _qx + _qw + _ox;
+    _py[1] = _qy + _oy;
+    _px[2] = _qx + _qw;
+    _py[2] = _qy + _qh;
+    _px[3] = _qx;
+    _py[3] = _qy + _qh;
+    var _a = 0;
+    var _b = 1;
+    var _c = 2;
+    var _d = 3;
+    if (_miroir) {
+        _a = 1;
+        _b = 0;
+        _c = 3;
+        _d = 2;
+    }
+    if (abs(_angle) > 0.05) {
+        var _pivx = _x + _dw * 0.5;
+        var _pivy = _y + _dh;
+        var _cs = dcos(_angle);
+        var _sn = dsin(_angle);
+        for (var _k = 0; _k < 4; _k++) {
+            var _lx = _px[_k] - _pivx;
+            var _ly = _py[_k] - _pivy;
+            _px[_k] = _pivx + _lx * _cs + _ly * _sn;
+            _py[_k] = _pivy + _ly * _cs - _lx * _sn;
+        }
+    }
+    gpu_set_fog(true, make_color_rgb(8, 12, 22), 0, 0);
+    draw_sprite_pos(_src.spr, _src.img, _px[_a], _py[_a], _px[_b], _py[_b], _px[_c], _py[_c], _px[_d], _py[_d], 0.32 + 0.2 * (1 - _sol.elev));
+    gpu_set_fog(false, c_white, 0, 0);
+}
+
+/// @description Sprite du morceau, origine en bas au centre, comme les feuilles du premier prototype.
+function aventure_volant_sprite(_spr, _u, _v, _sw, _sh) {
+    if (!sprite_exists(_spr) || _sw < 1 || _sh < 1) return -1;
+    if (!variable_global_exists("aventure_volant_sprites")) global.aventure_volant_sprites = {};
+    var _cle = sprite_get_name(_spr) + "|" + string(_u) + "|" + string(_v) + "|" + string(_sw) + "|" + string(_sh);
+    if (variable_struct_exists(global.aventure_volant_sprites, _cle)) return global.aventure_volant_sprites[$ _cle];
+    var _surf = surface_create(_sw, _sh);
+    if (!surface_exists(_surf)) return -1;
+    surface_set_target(_surf);
+    draw_clear_alpha(c_black, 0);
+    draw_set_alpha(1);
+    gpu_set_blendenable(false);
+    draw_sprite_part(_spr, 0, _u, _v, _sw, _sh, 0, 0);
+    gpu_set_blendenable(true);
+    surface_reset_target();
+    var _dessin = sprite_create_from_surface(_surf, 0, 0, _sw, _sh, false, false, _sw * 0.5, _sh);
+    surface_free(_surf);
+    if (!sprite_exists(_dessin)) return -1;
+    global.aventure_volant_sprites[$ _cle] = _dessin;
+    return _dessin;
+}
+
+function aventure_volant_tuile_sprite(_set, _data, _dw, _dh) {
+    if (_set == -1 || _dw < 1 || _dh < 1) return -1;
+    var _sw = max(1, floor(_dw));
+    var _sh = max(1, floor(_dh));
+    if (!variable_global_exists("aventure_volant_sprites")) global.aventure_volant_sprites = {};
+    var _cle = "tile|" + string(_set) + "|" + string(_data);
+    if (variable_struct_exists(global.aventure_volant_sprites, _cle)) return global.aventure_volant_sprites[$ _cle];
+    var _surf = surface_create(_sw, _sh);
+    if (!surface_exists(_surf)) return -1;
+    surface_set_target(_surf);
+    draw_clear_alpha(c_black, 0);
+    draw_set_alpha(1);
+    gpu_set_blendenable(false);
+    draw_tile(_set, _data, 0, 0, 0);
+    gpu_set_blendenable(true);
+    surface_reset_target();
+    var _dessin = sprite_create_from_surface(_surf, 0, 0, _sw, _sh, false, false, _sw * 0.5, _sh);
+    surface_free(_surf);
+    if (!sprite_exists(_dessin)) return -1;
+    global.aventure_volant_sprites[$ _cle] = _dessin;
+    return _dessin;
+}
+
+function aventure_volant_joueur() {
+    if (!instance_exists(obj_aventure)) return noone;
+    var _j = noone;
+    with (obj_aventure) {
+        if (variable_instance_exists(id, "joueur") && instance_exists(joueur)) _j = joueur;
+    }
+    return _j;
+}
+
+/// @description Vitesse du personnage joué, lue une fois par image.
+function aventure_volant_vitesse(_j) {
+    if (_j == noone || !variable_instance_exists(_j, "av_x")) return { vx: 0, vy: 0 };
+    if (!variable_global_exists("aventure_volant_stamp") || global.aventure_volant_stamp != current_time) {
+        global.aventure_volant_stamp = current_time;
+        if (!variable_global_exists("aventure_volant_px")) {
+            global.aventure_volant_px = _j.av_x;
+            global.aventure_volant_py = _j.av_y;
+            global.aventure_volant_vx = 0;
+            global.aventure_volant_vy = 0;
+        } else {
+            global.aventure_volant_vx = _j.av_x - global.aventure_volant_px;
+            global.aventure_volant_vy = _j.av_y - global.aventure_volant_py;
+            global.aventure_volant_px = _j.av_x;
+            global.aventure_volant_py = _j.av_y;
+        }
+    }
+    return { vx: global.aventure_volant_vx, vy: global.aventure_volant_vy };
+}
+
+/// @description 0 loin du pied du personnage, 1 au cœur de la touffe.
+function aventure_volant_contact(_j) {
+    if (_j == noone || !variable_instance_exists(_j, "av_x")) return 0;
+    var _dx = _j.av_x - (x + tuile_dw * 0.5);
+    var _dy = _j.av_y - (y + tuile_dh);
+    var _rx = tuile_dw * 0.46 + 8;
+    var _ry = max(16, tuile_dh * 0.28);
+    var _nx = abs(_dx) / _rx;
+    var _ny = abs(_dy) / _ry;
+    if (_nx >= 1 || _ny >= 1) return 0;
+    return clamp(1 - max(_nx, _ny), 0, 1);
+}
+
+/// @description Vent irrégulier, et flexion seulement sous le pas du personnage joué.
+function aventure_volant_pas() {
+    var _p = 1;
+    if (variable_instance_exists(id, "tuile_poids")) _p = tuile_poids;
+    _p = clamp(_p, 0.05, 3);
+    var _souple = sqrt(1 / _p);
+    var _t = current_time;
+    var _o = wave_offset;
+    var _amp = min(11, 2.6 * _souple);
+    var _vent = sin(_t * 0.00042 + _o) * _amp;
+    _vent += sin(_t * 0.00105 + _o * 1.7) * _amp * 0.42;
+    _vent += sin(_t * 0.0034 + _o * 0.53) * _amp * 0.16;
+    var _j = aventure_volant_joueur();
+    var _vit = aventure_volant_vitesse(_j);
+    var _contact = aventure_volant_contact(_j);
+    var _pas = point_distance(0, 0, _vit.vx, _vit.vy);
+    var _poussee = 0;
+    if (_contact > 0 && _pas > 0.15) {
+        var _suit = clamp(-_vit.vx * 2.4 * _souple, -14, 14) * _contact;
+        var _froisse = sin(_t * 0.018 + _o) * _amp * 0.55 * _contact * min(1, _pas / 2.2);
+        _poussee = _suit + _froisse;
+    }
+    var _cible = _vent + _poussee;
+    var _tension = lerp(0.035, 0.14, clamp(_p, 0.05, 1.4));
+    var _amorti = lerp(0.955, 0.84, clamp(_p, 0.05, 1.4));
+    angle_velocite += (_cible - angle_physique) * _tension;
+    angle_velocite *= _amorti;
+    angle_physique += angle_velocite;
+    if (abs(angle_velocite) < 0.02 && abs(angle_physique - _cible) < 0.08) {
+        angle_velocite = 0;
+        angle_physique = _cible;
+    }
+    tuile_angle = angle_physique;
+}
+
+function aventure_tuile_uv() {
+    var _u = tuile_u;
+    var _v = tuile_v;
+    if (!variable_instance_exists(id, "tuile_frames") || !is_array(tuile_frames)) return { u: _u, v: _v };
+    if (array_length(tuile_frames) < 1 || tuile_frames_total <= 0) return { u: _u, v: _v };
+    if (array_length(tuile_frames) < 2 && (!variable_instance_exists(id, "tuile_anim_boucle") || tuile_anim_boucle)) return { u: _u, v: _v };
+    var _t = current_time;
+    if (variable_instance_exists(id, "tuile_anim_boucle") && !tuile_anim_boucle) {
+        _t = variable_instance_exists(id, "tuile_anim_temps") ? tuile_anim_temps : 0;
+        if (_t < 0) _t = 0;
+        if (_t >= tuile_frames_total) _t = tuile_frames_total - 1;
+    } else {
+        var _dec = variable_instance_exists(id, "tuile_anim_decal") ? tuile_anim_decal : 0;
+        _t = (current_time + _dec) mod tuile_frames_total;
+    }
+    var _acc = 0;
+    for (var i = 0; i < array_length(tuile_frames); i++) {
+        _acc += tuile_frames[i].ms;
+        _u = tuile_frames[i].u;
+        _v = tuile_frames[i].v;
+        if (_t < _acc) break;
+    }
+    return { u: _u, v: _v };
+}
+
+function aventure_herbe_jouer(_tuile, _nom) {
+    if (!instance_exists(_tuile)) return false;
+    var _fr = _tuile.tuile_idle;
+    var _tot = _tuile.tuile_idle_total;
+    if (_nom == "pousser") {
+        _fr = _tuile.tuile_pousser;
+        _tot = _tuile.tuile_pousser_total;
+    } else if (_nom == "agite") {
+        _fr = _tuile.tuile_agite;
+        _tot = _tuile.tuile_agite_total;
+    }
+    if (!is_array(_fr) || array_length(_fr) < 1 || _tot < 1) return false;
+    _tuile.tuile_frames = _fr;
+    _tuile.tuile_frames_total = _tot;
+    _tuile.tuile_anim = _nom;
+    _tuile.tuile_anim_boucle = (_nom != "pousser");
+    _tuile.tuile_anim_debut = current_time;
+    _tuile.tuile_anim_temps = 0;
+    return true;
+}
+
+function aventure_herbe_idle(_tuile) {
+    if (!instance_exists(_tuile)) return;
+    _tuile.tuile_issue = "";
+    var _abrite = variable_instance_exists(_tuile, "tuile_herbe") && _tuile.tuile_herbe
+        && aventure_herbe_a_creature(_tuile.tuile_bestiaire);
+    if (_abrite && aventure_herbe_jouer(_tuile, "agite")) return;
+    if (!aventure_herbe_jouer(_tuile, "idle")) {
+        _tuile.tuile_frames = [];
+        _tuile.tuile_frames_total = 0;
+        _tuile.tuile_anim = "idle";
+        _tuile.tuile_anim_boucle = true;
+    }
+}
+
+function aventure_herbe_sous(_x, _y) {
+    var _pieds = aventure_boite(_x, _y);
+    var _best = noone;
+    var _best_d = 1000000;
+    with (obj_av_tuile) {
+        if (!variable_instance_exists(id, "tuile_herbe") || !tuile_herbe) continue;
+        var _r = x + tuile_dw;
+        var _b = y + tuile_dh;
+        if (_pieds.r <= x || _pieds.l >= _r || _pieds.b <= y || _pieds.t >= _b) continue;
+        var _cx = x + tuile_dw * 0.5;
+        var _cy = y + tuile_dh * 0.5;
+        var _d = point_distance(_x, _y, _cx, _cy);
+        var _bonus = (is_array(tuile_bestiaire) && array_length(tuile_bestiaire) > 0) ? 0 : 10000;
+        if (_d + _bonus < _best_d) {
+            _best_d = _d + _bonus;
+            _best = id;
+        }
+    }
+    return _best;
+}
+
+function aventure_herbe_retirer(_ctrl, _id) {
+    if (!instance_exists(_ctrl) || !variable_instance_exists(_ctrl, "slot") || !is_array(_ctrl.slot.rencontres)) return;
+    var _garde = [];
+    var _src = _ctrl.slot.rencontres;
+    for (var i = 0; i < array_length(_src); i++) {
+        var _e = _src[i];
+        if (!is_struct(_e)) continue;
+        if (string(_e.id) == string(_id)) {
+            var _c = aventure_corps_par_id(_id);
+            if (_c != noone) instance_destroy(_c);
+        } else array_push(_garde, _e);
+    }
+    _ctrl.slot.rencontres = _garde;
+}
+
+function aventure_herbe_purger(_ctrl) {
+    if (!instance_exists(_ctrl) || !variable_instance_exists(_ctrl, "slot") || !is_array(_ctrl.slot.rencontres)) return;
+    var _garde = [];
+    var _src = _ctrl.slot.rencontres;
+    for (var i = 0; i < array_length(_src); i++) {
+        var _e = _src[i];
+        if (is_struct(_e) && variable_struct_exists(_e, "herbe") && _e.herbe) {
+            var _c = aventure_corps_par_id(_e.id);
+            if (_c != noone) instance_destroy(_c);
+        } else array_push(_garde, _e);
+    }
+    _ctrl.slot.rencontres = _garde;
+    _ctrl.herbe_gel = false;
+}
+
+function aventure_rencontres_sans_herbe(_src) {
+    var _g = [];
+    if (!is_array(_src)) return _g;
+    for (var i = 0; i < array_length(_src); i++) {
+        var _e = _src[i];
+        if (is_struct(_e) && variable_struct_exists(_e, "herbe") && _e.herbe) continue;
+        array_push(_g, _e);
+    }
+    return _g;
+}
+
+function aventure_herbe_lancer(_ctrl, _tuile) {
+    _ctrl.herbe_gel = false;
+    if (!instance_exists(_tuile) || !instance_exists(_ctrl.joueur)) return;
+    var _cid = aventure_herbe_tirer(_tuile.tuile_bestiaire);
+    if (_cid == "") {
+        aventure_herbe_idle(_tuile);
+        return;
+    }
+    var _face = aventure_devant(_ctrl.joueur.av_x, _ctrl.joueur.av_y, _ctrl.dir_x, _ctrl.dir_y, 36);
+    var _enc = {
+        id: "enc_herbe_" + string(current_time) + "_" + string(irandom(999)),
+        creature: _cid,
+        x: _face.x,
+        y: _face.y,
+        herbe: true
+    };
+    array_push(_ctrl.slot.rencontres, _enc);
+    aventure_spawn_corps(_face.x, _face.y, "rencontre", _cid, _enc.id, aventure_nom(_cid));
+    aventure_debut_combat(_ctrl, _enc.id);
+    if (!_ctrl.mise) aventure_herbe_retirer(_ctrl, _enc.id);
+}
+
+function aventure_herbe_a_creature(_liste) {
+    if (!is_array(_liste)) return false;
+    data_init();
+    for (var i = 0; i < array_length(_liste); i++) {
+        var _e = _liste[i];
+        if (is_struct(_e) && variable_struct_exists(global.data_creatures, string(_e.id))) return true;
+    }
+    return false;
+}
+
+function aventure_herbe_signaler(_tuile) {
+    if (!instance_exists(_tuile)) return;
+    if (variable_instance_exists(_tuile, "tuile_signal") && _tuile.tuile_signal) return;
+    _tuile.tuile_signal = true;
+    var _liste = _tuile.tuile_bestiaire;
+    if (!is_array(_liste) || array_length(_liste) == 0) {
+        show_debug_message("[AVENTURE] Herbe sans creature : la tuile n'a pas de propriete creature, ou le tileset n'a pas ete lu");
+        return;
+    }
+    if (aventure_herbe_a_creature(_liste)) return;
+    var _ids = "";
+    for (var i = 0; i < array_length(_liste); i++) {
+        if (!is_struct(_liste[i])) continue;
+        if (_ids != "") _ids += ", ";
+        _ids += string(_liste[i].id);
+    }
+    show_debug_message("[AVENTURE] Herbe : creature inconnue « " + _ids + " » (absente de creatures.json)");
+}
+
+function aventure_herbe_entrer(_ctrl, _tuile) {
+    var _rencontre = variable_instance_exists(_tuile, "tuile_herbe") && _tuile.tuile_herbe;
+    if (_rencontre) aventure_herbe_signaler(_tuile);
+    var _liste = _tuile.tuile_bestiaire;
+    var _combat = _rencontre && aventure_herbe_a_creature(_liste) && random(1) < _tuile.tuile_chance;
+    if (!_combat) {
+        if (aventure_herbe_jouer(_tuile, "pousser")) _tuile.tuile_issue = "rien";
+        return;
+    }
+    _tuile.tuile_issue = "combat";
+    _ctrl.herbe_gel = true;
+    if (aventure_herbe_jouer(_tuile, "pousser")) return;
+    _ctrl.herbe_gel = false;
+    aventure_herbe_lancer(_ctrl, _tuile);
+}
+
+/// @description Pieds dans une touffe du calque herbu. agite tourne déjà si une créature y habite.
+function aventure_herbe_pas(_ctrl) {
+    if (!instance_exists(_ctrl) || !instance_exists(_ctrl.joueur)) return;
+    if (!variable_instance_exists(_ctrl, "herbe_gel")) _ctrl.herbe_gel = false;
+    if (!variable_instance_exists(_ctrl, "herbe_inst")) _ctrl.herbe_inst = noone;
+    if ((variable_instance_exists(_ctrl, "en_combat") && _ctrl.en_combat) || (variable_instance_exists(_ctrl, "mise") && _ctrl.mise)) return;
+    var _sous = aventure_herbe_sous(_ctrl.joueur.av_x, _ctrl.joueur.av_y);
+    var _cur = (instance_exists(_ctrl.herbe_inst)) ? _ctrl.herbe_inst : noone;
+    if (_sous != _cur) {
+        if (_cur != noone && instance_exists(_cur) && _cur.tuile_anim == "pousser") aventure_herbe_idle(_cur);
+        _ctrl.herbe_inst = _sous;
+        _ctrl.herbe_gel = false;
+        if (_sous != noone) aventure_herbe_entrer(_ctrl, _sous);
+        return;
+    }
+    if (_cur == noone || !instance_exists(_cur)) return;
+    if (_cur.tuile_anim_boucle) return;
+    var _temps = variable_instance_exists(_cur, "tuile_anim_temps") ? _cur.tuile_anim_temps : 0;
+    if (_temps < _cur.tuile_frames_total) return;
+    if (_cur.tuile_anim == "pousser") {
+        _ctrl.herbe_gel = false;
+        if (_cur.tuile_issue == "combat") aventure_herbe_lancer(_ctrl, _cur);
+        else aventure_herbe_idle(_cur);
+    }
+}
+
+function aventure_draw_ciel() {
+    if (!variable_instance_exists(id, "pret") || !pret) return;
+    if (variable_instance_exists(id, "en_combat") && en_combat) return;
+    var _sol = aventure_soleil_etat();
+    var _nuit = 1 - _sol.jour;
+    var _x1 = -32;
+    var _y1 = -32;
+    var _x2 = room_width + 32;
+    var _y2 = room_height + 32;
+    if (view_enabled && view_camera[0] != -1) {
+        var _cam = view_camera[0];
+        _x1 = camera_get_view_x(_cam) - 48;
+        _y1 = camera_get_view_y(_cam) - 48;
+        _x2 = _x1 + camera_get_view_width(_cam) + 96;
+        _y2 = _y1 + camera_get_view_height(_cam) + 96;
+    }
+    if (_sol.elev > 0 && _sol.elev < 0.42) {
+        draw_set_alpha((0.42 - _sol.elev) * 0.5);
+        draw_set_color(make_color_rgb(186, 92, 40));
+        draw_rectangle(_x1, _y1, _x2, _y2, false);
+    }
+    if (_nuit > 0.02) {
+        draw_set_alpha(_nuit * 0.7);
+        draw_set_color(make_color_rgb(6, 10, 28));
+        draw_rectangle(_x1, _y1, _x2, _y2, false);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
 }
 
 function aventure_clic(_x1, _y1, _x2, _y2) {
@@ -2052,41 +3789,61 @@ function aventure_step() {
     if (keyboard_check_pressed(vk_escape)) {
         if (menu == "equipe" || menu == "registre" || menu == "dresseur") menu = "racine";
         else if (menu == "racine") menu = "";
+        else if (soleil) soleil = false;
         else if (admin) admin = false;
         else {
             menu = "racine";
             menu_i = 0;
             admin = false;
+            soleil = false;
         }
     }
     if (keyboard_check_pressed(ord("C"))) {
         menu = (menu == "equipe") ? "" : "equipe";
         admin = false;
+        soleil = false;
     }
     if (keyboard_check_pressed(ord("R"))) {
         menu = (menu == "registre") ? "" : "registre";
         admin = false;
+        soleil = false;
     }
 
     var _z = aventure_hud_zones();
     if (aventure_clic(_z.eq_btn.x1, _z.eq_btn.y1, _z.eq_btn.x2, _z.eq_btn.y2)) {
         menu = (menu == "equipe") ? "" : "equipe";
         admin = false;
+        soleil = false;
     }
     if (aventure_clic(_z.dex_btn.x1, _z.dex_btn.y1, _z.dex_btn.x2, _z.dex_btn.y2)) {
         menu = (menu == "registre") ? "" : "registre";
         admin = false;
+        soleil = false;
     }
     if (menu != "") {
         aventure_menu_step(id);
         return;
     }
 
-    if (keyboard_check_pressed(vk_tab)) admin = !admin;
+    if (keyboard_check_pressed(vk_tab)) {
+        admin = !admin;
+        if (admin) soleil = false;
+    }
 
-    if (aventure_clic(_z.admin_btn.x1, _z.admin_btn.y1, _z.admin_btn.x2, _z.admin_btn.y2)) admin = !admin;
+    if (aventure_clic(_z.admin_btn.x1, _z.admin_btn.y1, _z.admin_btn.x2, _z.admin_btn.y2)) {
+        admin = !admin;
+        if (admin) soleil = false;
+    }
     if (aventure_clic(_z.col_btn.x1, _z.col_btn.y1, _z.col_btn.x2, _z.col_btn.y2)) {
         global.aventure_debug_col = !global.aventure_debug_col;
+    }
+    if (keyboard_check_pressed(vk_f2) || aventure_clic(_z.soleil_btn.x1, _z.soleil_btn.y1, _z.soleil_btn.x2, _z.soleil_btn.y2)) {
+        soleil = !soleil;
+        if (soleil) admin = false;
+    }
+
+    if (variable_global_exists("aventure_soleil_cycle") && global.aventure_soleil_cycle) {
+        aventure_soleil_poser(global.aventure_soleil + 0.2);
     }
 
     admin_ids = aventure_catalog();
@@ -2105,6 +3862,23 @@ function aventure_step() {
     }
     if (hud_scroll > _max_hud) hud_scroll = _max_hud;
     if (hud_scroll < 0) hud_scroll = 0;
+
+    if (soleil) {
+        var _pan = _z.soleil_pan;
+        var _cx = (_pan.x1 + _pan.x2) * 0.5;
+        var _cy = _pan.y1 + 148;
+        var _ray = 78;
+        if (mouse_check_button(mb_left) && point_distance(_mx, _my, _cx, _cy) <= _ray + 14) {
+            aventure_soleil_poser(point_direction(_cx, _cy, _mx, _my));
+        }
+        if (InputCheck(INPUT_VERB.LEFT)) aventure_soleil_poser(global.aventure_soleil - 1.6);
+        if (InputCheck(INPUT_VERB.RIGHT)) aventure_soleil_poser(global.aventure_soleil + 1.6);
+        if (aventure_clic(_pan.x1 + 16, _pan.y2 - 52, _pan.x2 - 16, _pan.y2 - 16)) {
+            global.aventure_soleil_cycle = !global.aventure_soleil_cycle;
+        }
+        aventure_hero_animer(joueur, "idle", dir_x, dir_y);
+        return;
+    }
 
     if (admin) {
         var _na = array_length(admin_ids);
@@ -2129,6 +3903,12 @@ function aventure_step() {
             aventure_poser(id, admin_ids[admin_focus]);
         }
         aventure_hero_animer(joueur, "idle", dir_x, dir_y);
+        return;
+    }
+
+    if (variable_instance_exists(id, "herbe_gel") && herbe_gel) {
+        aventure_hero_animer(joueur, "idle", dir_x, dir_y);
+        aventure_herbe_pas(id);
         return;
     }
 
@@ -2161,6 +3941,7 @@ function aventure_step() {
     } else {
         contact_id = "";
     }
+    if (!mise) aventure_herbe_pas(id);
 }
 
 function aventure_fond_sprite() {
@@ -2484,6 +4265,112 @@ function aventure_grille_gui(_col, _slot, _gw, _gh) {
     return { x: combat_colonne_x(_col, _gw), y: combat_ligne_y(_slot, _gh) };
 }
 
+/// @description Vue de marche. Assez large pour voir la room, assez petite pour suivre le joueur.
+function aventure_vue_suivi(_mw, _mh) {
+    var _aspect = AVENTURE_VUE_W / AVENTURE_VUE_H;
+    var _w = AVENTURE_VUE_W;
+    var _h = AVENTURE_VUE_H;
+    if (_mw < 1) _mw = _w;
+    if (_mh < 1) _mh = _h;
+    var _course = 200;
+    var _maxw = _mw - _course;
+    var _maxh = _mh - _course;
+    if (_maxw < 64) _maxw = _mw * 0.7;
+    if (_maxh < 64) _maxh = _mh * 0.7;
+    if (_w > _maxw) {
+        _w = _maxw;
+        _h = _w / _aspect;
+    }
+    if (_h > _maxh) {
+        _h = _maxh;
+        _w = _h * _aspect;
+    }
+    if (_w > _mw) {
+        _w = _mw * 0.7;
+        _h = _w / _aspect;
+    }
+    if (_h > _mh) {
+        _h = _mh * 0.7;
+        _w = _h * _aspect;
+    }
+    return { w: max(32, floor(_w)), h: max(32, floor(_h)) };
+}
+
+/// @description Plus grand cadre 1366:768 qui tient dans la carte. Au-delà, la vue reste 1366×768.
+function aventure_cadre_taille_pour(_mw, _mh) {
+    var _aspect = AVENTURE_VUE_W / AVENTURE_VUE_H;
+    var _w = AVENTURE_VUE_W;
+    var _h = AVENTURE_VUE_H;
+    if (_mw >= 1 && _w > _mw) {
+        _w = _mw;
+        _h = _w / _aspect;
+    }
+    if (_mh >= 1 && _h > _mh) {
+        _h = _mh;
+        _w = _h * _aspect;
+    }
+    return { w: _w, h: _h };
+}
+
+/// @description Ramène un rectangle de vue dans la room. La taille reste le zoom demandé.
+function aventure_vue_dans_room(_vue) {
+    var _w = _vue.w;
+    var _h = _vue.h;
+    var _mw = room_width;
+    var _mh = room_height;
+    if (_mw < 1) _mw = _w;
+    if (_mh < 1) _mh = _h;
+    if (_w > _mw) _w = _mw;
+    if (_h > _mh) _h = _mh;
+    var _x = _vue.x;
+    var _y = _vue.y;
+    if (_mw > _w) _x = clamp(_x, 0, _mw - _w);
+    else _x = (_mw - _w) * 0.5;
+    if (_mh > _h) _y = clamp(_y, 0, _mh - _h);
+    else _y = (_mh - _h) * 0.5;
+    return { x: _x, y: _y, w: _w, h: _h };
+}
+
+/// @description cam_x / cam_y du HUD qui gardent la vue zoomée sur les tuiles de la room.
+function aventure_cam_gui_bornes(_base, _zoom) {
+    var _z = _zoom;
+    if (_z < 0.05) _z = 0.05;
+    var _gw = max(1, display_get_gui_width());
+    var _gh = max(1, display_get_gui_height());
+    var _vw = _base.w / _z;
+    var _vh = _base.h / _z;
+    var _mw = room_width;
+    var _mh = room_height;
+    if (_mw < 1) _mw = _base.w;
+    if (_mh < 1) _mh = _base.h;
+    var _min_left = 0;
+    var _max_left = _mw - _vw;
+    var _min_top = 0;
+    var _max_top = _mh - _vh;
+    if (_max_left < _min_left) {
+        _min_left = (_mw - _vw) * 0.5;
+        _max_left = _min_left;
+    }
+    if (_max_top < _min_top) {
+        _min_top = (_mh - _vh) * 0.5;
+        _max_top = _min_top;
+    }
+    var _sx = _gw / max(_base.w, 1);
+    var _sy = _gh / max(_base.h, 1);
+    var _ax = _gw / (2 * _z);
+    var _ay = _gh / (2 * _z);
+    var _minx = (_min_left - _base.x) * _sx + _ax;
+    var _maxx = (_max_left - _base.x) * _sx + _ax;
+    var _miny = (_min_top - _base.y) * _sy + _ay;
+    var _maxy = (_max_top - _base.y) * _sy + _ay;
+    return {
+        minx: min(_minx, _maxx),
+        maxx: max(_minx, _maxx),
+        miny: min(_miny, _maxy),
+        maxy: max(_miny, _maxy)
+    };
+}
+
 /// @description Coin du plan large (zoom 1). La vue zoomée ne remplace pas ce cadre.
 function aventure_cadre_coin(_ctrl) {
     if (!instance_exists(_ctrl) || !variable_instance_exists(_ctrl, "vue_w") || _ctrl.vue_w < 1) {
@@ -2503,13 +4390,13 @@ function aventure_cases_camp(_haut, _bas, _dresseur, _cote) {
     return [4, 4, 4];
 }
 
-/// @description Plan large identique au 1vs1 : vue 1366×768 centrée sur le terrain.
-function aventure_cadre_1v1(_cx, _cy) {
+/// @description Plan large identique au 1vs1, centré sur le terrain. _w/_h par défaut : 1366×768.
+function aventure_cadre_1v1(_cx, _cy, _w = AVENTURE_VUE_W, _h = AVENTURE_VUE_H) {
     return {
-        x: _cx - AVENTURE_VUE_W * 0.5,
-        y: _cy - AVENTURE_VUE_H * 0.5,
-        w: AVENTURE_VUE_W,
-        h: AVENTURE_VUE_H,
+        x: _cx - _w * 0.5,
+        y: _cy - _h * 0.5,
+        w: _w,
+        h: _h,
         cx: _cx,
         cy: _cy
     };
@@ -2519,11 +4406,17 @@ function aventure_cadre_1v1(_cx, _cy) {
 function aventure_cadre_mesurer(_ctrl) {
     var _cx = 0;
     var _cy = 0;
+    var _w = AVENTURE_VUE_W;
+    var _h = AVENTURE_VUE_H;
     if (is_struct(_ctrl.grille)) {
         _cx = _ctrl.grille.cx;
         _cy = _ctrl.grille.cy;
+        if (variable_struct_exists(_ctrl.grille, "vue_w") && _ctrl.grille.vue_w > 0) {
+            _w = _ctrl.grille.vue_w;
+            _h = _ctrl.grille.vue_h;
+        }
     }
-    var _v = aventure_cadre_1v1(_cx, _cy);
+    var _v = aventure_cadre_1v1(_cx, _cy, _w, _h);
     _ctrl.vue_w = _v.w;
     _ctrl.vue_h = _v.h;
     _ctrl.vue_cx = _v.cx;
@@ -2531,20 +4424,38 @@ function aventure_cadre_mesurer(_ctrl) {
 }
 
 /// @description Case du 1vs1, en pixels de la room. Joueur à gauche, ennemi à droite, quelle que soit l'approche.
-function aventure_grille_cellule(_cx, _cy, _dx, _dy, _col, _slot) {
-    var _along = combat_colonne_x(_col, AVENTURE_VUE_W) - AVENTURE_VUE_W * 0.5;
-    var _lat = combat_ligne_y(_slot, AVENTURE_VUE_H) - AVENTURE_VUE_H * 0.5;
+function aventure_grille_cellule(_cx, _cy, _dx, _dy, _col, _slot, _w = AVENTURE_VUE_W, _h = AVENTURE_VUE_H) {
+    var _along = combat_colonne_x(_col, _w) - _w * 0.5;
+    var _lat = combat_ligne_y(_slot, _h) - _h * 0.5;
     return { x: _cx + _along, y: _cy + _lat };
 }
 
-function aventure_grille_cellules(_cx, _cy, _dx, _dy) {
+function aventure_grille_cellules(_cx, _cy, _dx, _dy, _w = AVENTURE_VUE_W, _h = AVENTURE_VUE_H) {
     var _cell = [];
     for (var _col = 0; _col < 6; _col++) {
         for (var _slot = 0; _slot < 3; _slot++) {
-            array_push(_cell, aventure_grille_cellule(_cx, _cy, _dx, _dy, _col, _slot));
+            array_push(_cell, aventure_grille_cellule(_cx, _cy, _dx, _dy, _col, _slot, _w, _h));
         }
     }
     return _cell;
+}
+
+/// @description Le terrain de combat tient dans la room. Les cases gardent les mêmes fractions d'écran.
+function aventure_grille_tenir_room(_g) {
+    if (!is_struct(_g)) return _g;
+    var _t = aventure_cadre_taille_pour(room_width, room_height);
+    var _cx = _g.cx;
+    var _cy = _g.cy;
+    if (room_width > _t.w) _cx = clamp(_cx, _t.w * 0.5, room_width - _t.w * 0.5);
+    else _cx = room_width * 0.5;
+    if (room_height > _t.h) _cy = clamp(_cy, _t.h * 0.5, room_height - _t.h * 0.5);
+    else _cy = room_height * 0.5;
+    _g.cx = _cx;
+    _g.cy = _cy;
+    _g.vue_w = _t.w;
+    _g.vue_h = _t.h;
+    _g.cell = aventure_grille_cellules(_cx, _cy, _g.dx, _g.dy, _t.w, _t.h);
+    return _g;
 }
 
 function aventure_grille_score(_cell, _occ, _murs) {
@@ -2613,6 +4524,7 @@ function aventure_mise_preparer(_ctrl) {
     array_push(_occ, { col: _ce[0], slot: 0 });
     var _g = aventure_grille_chercher(_ctrl.joueur.av_x, _ctrl.joueur.av_y, _enc.av_x, _enc.av_y, _occ, _ctrl.murs);
     if (!is_struct(_g)) return false;
+    if (variable_instance_exists(_ctrl, "room_mode") && _ctrl.room_mode) _g = aventure_grille_tenir_room(_g);
     _g.joueur = _cj;
     _g.ennemi = _ce;
     _ctrl.grille = _g;
@@ -2807,6 +4719,11 @@ function aventure_reprendre_apres_combat() {
         _ctrl.en_combat = false;
         _ctrl.mise = false;
         _ctrl.contact_id = "";
+        _ctrl.herbe_gel = false;
+        if (instance_exists(_ctrl.joueur)) {
+            _ctrl.herbe_inst = aventure_herbe_sous(_ctrl.joueur.av_x, _ctrl.joueur.av_y);
+            if (instance_exists(_ctrl.herbe_inst)) aventure_herbe_idle(_ctrl.herbe_inst);
+        }
         _ctrl.suite_px = -100000;
         _ctrl.suite_py = -100000;
         aventure_ecrire_saves();
@@ -2921,6 +4838,8 @@ function aventure_draw_gui() {
     debug_menu_draw_button(_z.admin_btn.x1, _z.admin_btn.y1, _z.admin_btn.x2, _z.admin_btn.y2, _admin_on ? "Fermer" : "Admin", _admin_on, true);
     var _col_on = variable_global_exists("aventure_debug_col") && global.aventure_debug_col;
     debug_menu_draw_button(_z.col_btn.x1, _z.col_btn.y1, _z.col_btn.x2, _z.col_btn.y2, "Collisions", _col_on, true);
+    var _sol = aventure_soleil_etat();
+    debug_menu_draw_button(_z.soleil_btn.x1, _z.soleil_btn.y1, _z.soleil_btn.x2, _z.soleil_btn.y2, "Soleil", soleil, true);
 
     draw_set_color(make_color_rgb(236, 208, 120));
     draw_text(_p.x1 + 12, _p.y1 + 132, "Dresseur  " + aventure_dresseur_nom(aventure_dresseur_id(slot)));
@@ -2999,7 +4918,37 @@ function aventure_draw_gui() {
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     draw_set_color(make_color_rgb(190, 200, 220));
-    draw_text(16, 12, "ZQSD · Espace guide · Échap menu · C équipe · R registre · Tab admin · F9 hub");
+    draw_text(16, 12, "ZQSD · Espace guide · Échap menu · C équipe · R registre · Tab admin · F2 soleil · F9 hub");
+    if (soleil) {
+        var _pan = _z.soleil_pan;
+        var _cx = (_pan.x1 + _pan.x2) * 0.5;
+        var _cy = _pan.y1 + 148;
+        var _ray = 78;
+        draw_set_alpha(0.94);
+        draw_set_color(make_color_rgb(14, 20, 28));
+        draw_rectangle(_pan.x1, _pan.y1, _pan.x2, _pan.y2, false);
+        draw_set_alpha(1);
+        draw_set_color(make_color_rgb(212, 168, 72));
+        draw_rectangle(_pan.x1, _pan.y1, _pan.x2, _pan.y2, true);
+        draw_set_color(c_white);
+        draw_text(_pan.x1 + 12, _pan.y1 + 10, "Soleil — tour sur 360°");
+        draw_set_color(make_color_rgb(28, 36, 52));
+        draw_circle(_cx, _cy, _ray, false);
+        draw_set_color(make_color_rgb(212, 168, 72));
+        draw_circle(_cx, _cy, _ray, true);
+        draw_circle(_cx, _cy, 3, false);
+        var _mx = _cx + lengthdir_x(_ray - 10, _sol.ang);
+        var _my = _cy + lengthdir_y(_ray - 10, _sol.ang);
+        draw_line(_cx, _cy, _mx, _my);
+        draw_set_color(make_color_rgb(255, 214, 120));
+        draw_circle(_mx, _my, 7, false);
+        draw_set_halign(fa_center);
+        draw_set_color(c_white);
+        draw_text(_cx, _pan.y1 + 28, aventure_soleil_nom(_sol.elev) + "  " + string(floor(_sol.ang)) + "°");
+        draw_set_halign(fa_left);
+        var _cyc_on = variable_global_exists("aventure_soleil_cycle") && global.aventure_soleil_cycle;
+        debug_menu_draw_button(_pan.x1 + 16, _pan.y2 - 52, _pan.x2 - 16, _pan.y2 - 16, _cyc_on ? "Cycle en cours" : "Lancer le cycle", _cyc_on, true);
+    }
     draw_set_color(c_white);
     aventure_menu_draw(id);
     data_toast_draw();

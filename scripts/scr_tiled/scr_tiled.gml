@@ -217,7 +217,11 @@ function tiled_nom_bas(_s) {
 
 function tiled_est_collision(_nom) {
     var _n = tiled_nom_bas(_nom);
-    return _n == "collision" || _n == "collisions" || _n == "murs" || _n == "mur" || _n == "solid" || _n == "solide";
+    if (_n == "collision" || _n == "collisions" || _n == "murs" || _n == "mur" || _n == "solid" || _n == "solide") return true;
+    // Un groupe « solide » exporte ses sous-calques en solide_Assets, solide_tm_...
+    return string_pos("collision_", _n) == 1 || string_pos("collisions_", _n) == 1
+        || string_pos("murs_", _n) == 1 || string_pos("mur_", _n) == 1
+        || string_pos("solid_", _n) == 1 || string_pos("solide_", _n) == 1;
 }
 
 function tiled_est_joueur(_nom) {

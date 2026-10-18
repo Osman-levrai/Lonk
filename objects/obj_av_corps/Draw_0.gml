@@ -1,9 +1,23 @@
-draw_set_alpha(0.28);
-draw_set_color(c_black);
-draw_ellipse(av_x - 12, av_y - 5, av_x + 12, av_y + 3, false);
-draw_set_alpha(1);
-if (sprite_exists(sprite_index)) draw_self();
-else {
+if (sprite_exists(sprite_index)) {
+    var _scx = image_xscale;
+    var _scy = image_yscale;
+    var _ow = sprite_get_width(sprite_index);
+    var _oh = sprite_get_height(sprite_index);
+    var _gauche = x - sprite_get_xoffset(sprite_index) * _scx;
+    var _haut = y - sprite_get_yoffset(sprite_index) * _scy;
+    var _lw = _ow * _scx;
+    var _lh = _oh * _scy;
+    if (_lw < 0) {
+        _gauche += _lw;
+        _lw = -_lw;
+    }
+    if (_lh < 0) {
+        _haut += _lh;
+        _lh = -_lh;
+    }
+    aventure_ombre_sprite(sprite_index, image_index, 0, 0, _ow, _oh, _gauche, _haut, _lw, _lh, image_xscale < 0);
+    draw_self();
+} else {
     draw_set_color(c_white);
     draw_circle(av_x, av_y - 14, 8, false);
 }
