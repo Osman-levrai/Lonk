@@ -47,9 +47,9 @@ Les autres corps (guide, rencontres) passent par `creature_ow_appliquer` : idle,
 
 Vue 0, image 1366×768. La room du hub a les vues coupées, et changer `room_width` au chargement remet la vue à zéro : la caméra est donc recréée **après** ce changement, puis rebranchée à chaque fin de step et encore juste avant de dessiner le sol (`aventure_camera_poser`). La taille n'est reposée que lorsqu'elle change : rappeler `camera_set_view_size` à chaque image fige le défilement. La vue de marche (`aventure_vue_suivi`) reste dans la room. Elle laisse environ 200 px de course pour suivre le joueur, et montre le reste : c'est le dézoom. Même proportion, jamais au-delà de 1366×768. Le suivi se cale sur les pieds. L'image est agrandie pour remplir l'écran. On ne laisse pas de bande hors de la room : ce bandeau gardait l'image précédente. En combat, le plan zoom 1 est le plus grand rectangle de même proportion qui tient dans la room (`aventure_cadre_taille_pour`), centré sur le terrain (`aventure_cadre_1v1`), pas un cadrage serré du groupe. Les zooms le resserrent via `combat_cam_vue_monde`, puis la vue est ramenée dans la room (`aventure_cam_gui_bornes`). Le gros plan près du bord montre les tuiles qui y sont. La marche reprend ensuite sa taille.
 
-1. La cible est les pieds du joueur, plus un regard de **56 px** dans la direction du déplacement. Ce regard est lissé (lerp 0,22) pour ne pas sauter quand on tourne.
+1. La cible est les pieds du joueur, plus un regard de **20 px** dans la direction du déplacement. Ce regard est lissé (lerp 0,22) pour ne pas sauter quand on tourne.
 2. La cible est bornée pour que la vue ne sorte pas de la carte. Si la carte était plus petite que la vue, la caméra resterait au centre.
-3. Le suivi est `1 - exp(-10 × dt)` (dt en secondes, plafonné à 50 ms). À 60 images/s, la caméra rattrape la cible en une fraction de seconde, sans dépendre du framerate.
+3. Le suivi est `1 - exp(-18 × dt)` (dt en secondes, plafonné à 50 ms). À 60 images/s, la caméra rattrape la cible en une fraction de seconde, sans dépendre du framerate.
 4. Le coin de la vue est arrondi au pixel, pour éviter le tremblement des sprites.
 5. À l'ouverture de la room, la position logique est posée tout de suite sur la cible. La caméra GameMaker est créée à la fin du premier step, déjà sur cette position.
 
@@ -86,6 +86,18 @@ Les masques dessinés dans l'éditeur de collision de Tiled ne sont pas dans `te
 Une tuile volante reprend les feuilles du premier prototype. Elle l'est si son nom, son calque, son sprite ou sa classe contient `volant`, ou si la tuile Tiled a une propriété `volant` (un nombre). Ce nombre est le poids. Le vent est irrégulier : une houle lente, plus un frisson. Une tuile légère (`0.2`) suit avec du retard et dépasse un peu. Une tuile lourde (`1`) bouge peu et revient vite. Seul le personnage joué la plie : tant qu'il marche dedans, elle s'incline dans son sens et froisse. L'équipe qui suit ne la touche pas. Le calque d'où elle vient est masqué, pour ne pas laisser le dessin figé en dessous. Le pivot est le bas, au centre. Sa profondeur est le pixel visible le plus bas, après l'inclinaison, comme les autres objets. Sur un calque solide elle bloque encore. Ailleurs on la traverse.
 
 Une tuile qui a une animation dans le tileset (`<animation>`, durée de chaque image) joue cette suite. Le dessin change de case dans la feuille, à la cadence indiquée.
+
+### Coût
+
+Le dessin ne change pas. Ce qui change, c'est ce qu'on recalcule.
+
+La silhouette (ombre et bas des pixels) est lue **une fois par case** de la feuille, pas à chaque image. Le sprite d'ombre est déjà teinté `(8, 12, 22)` : plus de brouillard GPU par tuile. Le soleil, le joueur et le rectangle de la vue sont lus une fois par image (`obj_aventure`, début de step). Les quatre coins de l'ombre sont un tableau réutilisé.
+
+Une tuile dont le rectangle, ombre comprise (140 px sur les côtés, 200 px en bas), est hors de la vue ne se dessine pas et ne refait pas sa profondeur. Le vent d'une tuile volante continue hors vue, pour qu'elle ne saute pas en rentrant. Une tuile immobile fige sa profondeur après la première lecture. L'herbe la refait seulement quand le joueur entre ou sort de la touffe. Une tuile volante la refait à chaque image, par les quatre coins après l'inclinaison, sans relire les pixels.
+
+Les murs sont rangés dans une grille de 64 px (`murs_idx`). Le pas du joueur et le placement de l'équipe n'interrogent que les cases sous les pieds. Les tests de collision sans cette grille gardent le parcours complet. L'équipe ne recopie plus la liste des murs.
+
+Les premières images d'une animation sont préparées à raison de quatre cases par image, pour ne pas figer le jeu quand l'herbe démarre. Les tuiles qui partagent la même case réutilisent le même sprite.
 
 ## Herbe sauvage
 
