@@ -13,6 +13,8 @@
 // Un corps dans la touffe : l'herbe se dessine devant lui, pour que l'animation reste visible.
 // La vue de marche est plus petite que la room, pour suivre le joueur sans sortir des tuiles.
 // Un .tsx cité avec un tiret est aussi lu si le fichier porte un souligné, et l'inverse.
+// Depuis l'IDE, les .tsx viennent de map/futaie arterielle/. L'exécutable n'embarque pas ce dossier :
+// il ouvre datafiles/maps/*.tsx par leur nom (tilesets_inclus.json) et datafiles/rooms/<room>/<room>.yy.
 // Les chiffres des tests sont les mêmes que tools/test_menu_combat.py.
 // ============================================================
 
@@ -835,21 +837,121 @@ function aventure_tsx_lire(_chemin) {
     };
 }
 
-/// @description Le .tsx cité par la carte, ou le même nom avec - et _ échangés.
+/// @description Le .tsx cité par la carte, le dossier map/ du projet, ou la copie incluse.
 function aventure_tsx_chemin(_chemin) {
     if (_chemin == "") return "";
     var _norm = string_replace_all(_chemin, "\\", "/");
-    if (file_exists(_chemin)) return _chemin;
-    if (file_exists(_norm)) return _norm;
     var _nom = filename_name(_norm);
-    if (_nom == "") return "";
     var _alt = _nom;
     if (string_pos("-", _nom) > 0) _alt = string_replace_all(_nom, "-", "_");
     else if (string_pos("_", _nom) > 0) _alt = string_replace_all(_nom, "_", "-");
-    if (_alt == _nom) return "";
-    var _essai = tiled_dossier(_norm) + _alt;
-    if (file_exists(_essai)) return _essai;
+    var _carte = aventure_tsx_carte(_nom);
+    if (_carte == "" && _alt != _nom) _carte = aventure_tsx_carte(_alt);
+    if (_carte != "") return _carte;
+    if (file_exists(_chemin)) return _chemin;
+    if (file_exists(_norm)) return _norm;
+    if (_nom == "") return "";
+    if (_alt != _nom) {
+        var _essai = tiled_dossier(_norm) + _alt;
+        if (file_exists(_essai)) return _essai;
+    }
+    var _inclus = aventure_tsx_inclus(_nom);
+    if (_inclus != "") return _inclus;
+    if (_alt != _nom) return aventure_tsx_inclus(_alt);
     return "";
+}
+
+/// @description .tsx du dossier map/ du projet. Vide dans un exécutable : ce dossier n'est pas embarqué.
+function aventure_tsx_carte(_nom) {
+    if (_nom == "") return "";
+    var _root = tiled_projet_dir();
+    if (_root == "") return "";
+    var _d = _root + "map/futaie arterielle/";
+    if (file_exists(_d + _nom)) return _d + _nom;
+    return "";
+}
+
+/// @description Copie incluse dans le jeu (datafiles/maps), pour l'exécutable.
+function aventure_tsx_inclus(_nom) {
+    if (_nom == "") return "";
+    var _rel = "maps/" + _nom;
+    var _src = data_source_dir();
+    if (_src != "" && file_exists(_src + _rel)) return _src + _rel;
+    if (file_exists(_rel)) return _rel;
+    if (file_exists(working_directory + _rel)) return working_directory + _rel;
+    return "";
+}
+
+/// @description Noms des .tsx à ouvrir un par un. file_find ne voit pas les fichiers inclus d'un exécutable.
+function aventure_tsx_noms() {
+    var _manifest = data_load_json("data/tilesets_inclus.json");
+    if (is_array(_manifest) && array_length(_manifest) > 0) {
+        var _lus = [];
+        for (var i = 0; i < array_length(_manifest); i++) {
+            var _n = filename_name(string(_manifest[i]));
+            if (_n != "") array_push(_lus, _n);
+        }
+        if (array_length(_lus) > 0) return _lus;
+    }
+    return [
+        "herbes_zone_a.tsx",
+        "colision-ground.tsx",
+        "tm_futaie arterielle.tsx",
+        "tm_non_colision_ground.tsx",
+        "tm_racine_sol.tsx",
+        "tm_trees_zone_a.tsx",
+        "arbre.tsx",
+        "futaie.tsx",
+        "racine.tsx"
+    ];
+}
+
+function aventure_tsx_cle_nom(_nom) {
+    var _n = tiled_nom_bas(filename_name(string(_nom)));
+    var _p = string_last_pos(".", _n);
+    if (_p > 1) _n = string_copy(_n, 1, _p - 1);
+    return string_replace_all(string_replace_all(_n, "-", ""), "_", "");
+}
+
+function aventure_tsx_connu(_liste, _nom) {
+    var _cle = aventure_tsx_cle_nom(_nom);
+    if (_cle == "") return false;
+    for (var i = 0; i < array_length(_liste); i++) {
+        var _set = _liste[i];
+        if (!is_struct(_set)) continue;
+        if (aventure_tsx_cle_nom(_set.nom) == _cle) return true;
+        if (variable_struct_exists(_set, "chemin") && aventure_tsx_cle_nom(_set.chemin) == _cle) return true;
+    }
+    return false;
+}
+
+/// @description Ajoute les .tsx du dossier map/ puis chaque copie incluse, par son nom.
+function aventure_tsx_completer_inclus(_liste, _vu) {
+    var _root = tiled_projet_dir();
+    if (_root != "") aventure_tsx_dossier(_liste, _vu, _root + "map/futaie arterielle/");
+    var _noms = aventure_tsx_noms();
+    for (var n = 0; n < array_length(_noms); n++) {
+        if (aventure_tsx_connu(_liste, _noms[n])) continue;
+        var _chemin = aventure_tsx_inclus(_noms[n]);
+        if (_chemin == "" && _root != "") {
+            var _direct = _root + "map/futaie arterielle/" + _noms[n];
+            if (file_exists(_direct)) _chemin = _direct;
+        }
+        if (_chemin != "") aventure_tsx_pousser(_liste, _vu, _chemin);
+    }
+    var _dossiers = [];
+    var _src = data_source_dir();
+    if (_src != "") array_push(_dossiers, _src + "maps/");
+    array_push(_dossiers, "maps/");
+    for (var d = 0; d < array_length(_dossiers); d++) {
+        var _dos = _dossiers[d];
+        var _f = file_find_first(_dos + "*.tsx", 0);
+        while (_f != "") {
+            if (!aventure_tsx_connu(_liste, _f)) aventure_tsx_pousser(_liste, _vu, _dos + _f);
+            _f = file_find_next();
+        }
+        file_find_close();
+    }
 }
 
 function aventure_tsx_pousser(_liste, _vu, _chemin) {
@@ -1046,6 +1148,7 @@ function aventure_tsx_liste() {
     var _room_nom = room_get_name(room);
     aventure_json_carte_ajouter(_liste, _vu, tiled_chemin_data("rooms/" + _room_nom + "/" + _room_nom + ".tmj"));
     aventure_json_carte_ajouter(_liste, _vu, tiled_chemin_data("rooms/" + _room_nom + "/" + _room_nom + ".json"));
+    aventure_tsx_completer_inclus(_liste, _vu);
     var _avec = 0;
     for (var _k = 0; _k < array_length(_liste); _k++) {
         if (_liste[_k].collision) _avec += 1;
@@ -1076,7 +1179,9 @@ function aventure_masques_pour(_spr_nom, _u, _v, _sw, _sh) {
         var _s = 1;
         if (_set.sprite != "" && _set.sprite == _spr_nom) _s = 3;
         else if (_set.nom != "" && _set.nom == _spr_nom) _s = 2;
-        if (_s > _score) {
+        var _mieux_m = _s > _score;
+        if (!_mieux_m && _s == _score && is_struct(_best) && aventure_tsx_externe(_set) && !aventure_tsx_externe(_best)) _mieux_m = true;
+        if (_mieux_m) {
             _score = _s;
             _best = _set;
         }
@@ -1108,12 +1213,24 @@ function aventure_tileset_pour(_spr_nom, _sw, _sh) {
         var _nn = string_replace_all(string_replace_all(tiled_nom_bas(_set.nom), "-", ""), "_", "");
         if (_set.sprite != "" && (_set.sprite == _spr_nom || (_na != "" && _ns == _na))) _s = 3;
         else if (_set.nom != "" && (_set.nom == _spr_nom || (_na != "" && _nn == _na))) _s = 2;
-        if (_s > _score) {
+        var _mieux = _s > _score;
+        if (!_mieux && _s == _score && is_struct(_best) && aventure_tsx_externe(_set) && !aventure_tsx_externe(_best)) _mieux = true;
+        if (_mieux) {
             _score = _s;
             _best = _set;
         }
     }
     return _best;
+}
+
+/// @description Vrai si le tileset vient du dossier de la carte, pas de la copie incluse.
+function aventure_tsx_externe(_set) {
+    if (!is_struct(_set) || !variable_struct_exists(_set, "chemin")) return false;
+    var _c = string_lower(string_replace_all(string(_set.chemin), "\\", "/"));
+    if (_c == "") return false;
+    if (string_pos("/datafiles/", _c) > 0) return false;
+    if (string_pos("maps/", _c) == 1) return false;
+    return true;
 }
 
 function aventure_nom_herbe(_nom) {
@@ -1610,9 +1727,10 @@ function aventure_tuiles_poser() {
     global.aventure_tsx_cache = undefined;
     var _n = 0;
     var _root = aventure_room_lire();
-    if (is_struct(_root) && variable_struct_exists(_root, "layers") && is_array(_root.layers)) {
+    var _yy_ok = is_struct(_root) && variable_struct_exists(_root, "layers") && is_array(_root.layers);
+    if (_yy_ok) {
         for (var i = 0; i < array_length(_root.layers); i++) _n += aventure_tuiles_assets(_root.layers[i]);
-    }
+    } else show_debug_message("[AVENTURE] rooms/" + room_get_name(room) + "/" + room_get_name(room) + ".yy introuvable : les tuiles restent celles de la room.");
     var _layers = layer_get_all();
     for (var j = 0; j < array_length(_layers); j++) {
         var _lnom = layer_get_name(_layers[j]);
@@ -1620,7 +1738,7 @@ function aventure_tuiles_poser() {
         _n += aventure_tuiles_tilemap(_layers[j]);
     }
     if (_n == 0) aventure_tuiles_depuis_calque();
-    aventure_calques_sprites_retirer();
+    if (_yy_ok) aventure_calques_sprites_retirer();
 }
 
 /// @description Murs de la room : obj_colision, et chaque tuile solide avec son masque.

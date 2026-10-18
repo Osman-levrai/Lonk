@@ -1,0 +1,81 @@
+{
+    "Map/SizeTest": {
+        "height": 4300,
+        "width": 2
+    },
+    "activeFile": "futaie arterielle/a.tmx",
+    "expandedProjectPaths": [
+        ".",
+        "futaie arterielle"
+    ],
+    "fileStates": {
+        "futaie arterielle/a.tmx": {
+            "scale": 1,
+            "selectedLayer": 5,
+            "viewCenter": {
+                "x": 725.5,
+                "y": 253
+            }
+        },
+        "futaie arterielle/colision-ground.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "futaie arterielle/herbes-zone-a.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "futaie arterielle/herbes_zone_a.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "futaie arterielle/tm_futaie arterielle.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "futaie arterielle/tm_non_colision_ground.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "futaie arterielle/tm_racine_sol.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "futaie arterielle/tm_trees_zone_a.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        }
+    },
+    "frame.defaultDuration": 120,
+    "last.exportedFilePath": "C:/Users/Osman/Link/TEST/rooms/test",
+    "last.imagePath": "C:/Users/Osman/map/futaie arterielle",
+    "map.fixedSize": false,
+    "map.lastUsedExportFilter": "Fichiers GameMaker Studio 2 (*.yy)",
+    "map.lastUsedFormat": "tmx",
+    "openFiles": [
+        "futaie arterielle/a.tmx",
+        "futaie arterielle/tm_trees_zone_a.tsx",
+        "futaie arterielle/tm_futaie arterielle.tsx",
+        "futaie arterielle/colision-ground.tsx",
+        "futaie arterielle/herbes_zone_a.tsx",
+        "futaie arterielle/tm_non_colision_ground.tsx",
+        "futaie arterielle/tm_racine_sol.tsx"
+    ],
+    "project": "sans titre.tiled-project",
+    "property.type": "string",
+    "recentFiles": [
+        "futaie arterielle/tm_racine_sol.tsx",
+        "futaie arterielle/tm_non_colision_ground.tsx",
+        "futaie arterielle/herbes_zone_a.tsx",
+        "futaie arterielle/colision-ground.tsx",
+        "futaie arterielle/tm_futaie arterielle.tsx",
+        "futaie arterielle/tm_trees_zone_a.tsx",
+        "futaie arterielle/a.tmx",
+        "futaie arterielle/herbes-zone-a.tsx"
+    ],
+    "tileset.lastUsedFormat": "tsx",
+    "tileset.tileSize": {
+        "height": 100,
+        "width": 120
+    }
+}

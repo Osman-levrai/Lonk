@@ -1,0 +1,351 @@
+{
+  "base_talent": {
+    "nom": {
+      "fr": "Esprit vif",
+      "eng": "Quick Wit",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Gagne +1 vitesse à chaque tour et réduit les dégâts subis de 10%.",
+      "eng": "Gains +1 speed each turn and takes 10% less damage.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_TURN_START",
+        "action": "multiplicateur_stat",
+        "stat": "vitesse",
+        "valeur": 1
+      },
+      {
+        "hook": "ON_DAMAGE_TAKEN",
+        "action": "reduction_degats",
+        "valeur": 0.9
+      },
+      {
+        "hook": "ON_TURN_START",
+        "action": "boost_stat",
+        "stat": "vitesse",
+        "valeur": 1
+      }
+    ]
+  },
+  "carapace": {
+    "nom": {
+      "fr": "Carapace",
+      "eng": "Shell Armor",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Réduit les dégâts subis de 20%.",
+      "eng": "Takes 20% less damage.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_DAMAGE_TAKEN",
+        "action": "reduction_degats",
+        "valeur": 0.8
+      }
+    ]
+  },
+  "rage": {
+    "nom": {
+      "fr": "Rage",
+      "eng": "Rage",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Quand un allié tombe KO, gagne +2 en attaque.",
+      "eng": "When an ally faints, gains +2 attack.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_DEATH_FRIEND_AND_PRESENT",
+        "action": "boost_stat",
+        "stat": "attaque",
+        "valeur": 2
+      }
+    ]
+  },
+  "maitrise_type": {
+    "nom": {
+      "fr": "Maîtrise du type",
+      "eng": "Type Mastery",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Les attaques du même type que le lanceur infligent ×1,2 dégâts (STAB).",
+      "eng": "Moves matching the user's type deal 1.2× damage (STAB).",
+      "jap": ""
+    },
+    "effets": []
+  },
+  "torrent": {
+    "nom": {
+      "fr": "Torrent",
+      "eng": "Torrent",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Gagne +1 en attaque spéciale en entrant sur le terrain.",
+      "eng": "Gains +1 special attack when switching in.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_SWITCH",
+        "action": "boost_stat",
+        "stat": "attaque_spe",
+        "valeur": 1
+      }
+    ]
+  },
+  "roi_des_dieux": {
+    "nom": {
+      "fr": "Roi des dieux",
+      "eng": "King of Gods",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Si Zeus attaque une cible avant qu'elle n'ait joué, elle ne joue pas son tour (une fois de suite max par cible).",
+      "eng": "If Zeus attacks a target before it acts, that target skips its turn (cannot skip the same target twice in a row).",
+      "jap": ""
+    },
+    "effets": []
+  },
+  "colosse": {
+    "nom": {
+      "fr": "Colosse",
+      "eng": "Colossus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "La défense est augmentée de 30% en permanence.",
+      "eng": "Defense is permanently increased by 30%.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_STAT_QUERY",
+        "action": "multiplicateur_stat",
+        "stat": "defense",
+        "valeur": 1.3
+      }
+    ]
+  },
+  "contagion": {
+    "nom": {
+      "fr": "Contagion",
+      "eng": "Contagion",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Les statuts infligés se propagent aux combattants de la même colonne.",
+      "eng": "Inflicted statuses spread to fighters in the same column.",
+      "jap": ""
+    },
+    "effets": []
+  },
+  "sang_ancien": {
+    "nom": {
+      "fr": "Sang ancien",
+      "eng": "Ancient Blood",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Double les effets de vampirisme.",
+      "eng": "Doubles vampirism effects.",
+      "jap": ""
+    },
+    "effets": []
+  },
+  "vitesse_chaotique": {
+    "nom": {
+      "fr": "Vitesse chaotique",
+      "eng": "Chaotic Speed",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Vitesse ×1,5 dans l'antre du chaos.",
+      "eng": "1.5× speed while in the Chaos Lair.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "IN_TERRAIN",
+        "action": "multiplicateur_stat",
+        "stat": "vitesse",
+        "valeur": 1.5,
+        "terrain_id": "antre_chaos"
+      }
+    ]
+  },
+  "environnement_marin": {
+    "nom": {
+      "fr": "Environnement marin",
+      "eng": "Marine Environment",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Pose l'environnement marin (3 tours) quand Poséidon ou une créature Océan entre sur l'arène.",
+      "eng": "Places the marine environment (3 turns) when Poseidon or an Ocean creature enters the arena.",
+      "jap": ""
+    },
+    "effets": []
+  },
+  "sous l'océan": {
+    "nom": {
+      "fr": "sous l'océan",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "IN_TERRAIN",
+        "action": "multiplicateur_stat",
+        "stat": "attaque_spe",
+        "valeur": 1.2,
+        "terrain_id": ""
+      }
+    ]
+  },
+  "exemple_riposte": {
+    "nom": {
+      "fr": "Riposte (exemple DSL)",
+      "eng": "Riposte (DSL example)",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Quand il subit des dégâts : 30% de chance de brûler l'attaquant. Une fois par tour.",
+      "eng": "When hit: 30% chance to burn the attacker. Once per turn.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_DAMAGE_TAKEN",
+        "conditions": [
+          {
+            "type": "chance",
+            "pct": 30
+          }
+        ],
+        "cibles": "attaquant",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "brulure",
+            "tours": 2
+          }
+        ],
+        "limites": {
+          "par_tour": 1
+        },
+        "feedback": {
+          "popup": {
+            "fr": "Riposte !",
+            "eng": "Riposte!",
+            "jap": ""
+          }
+        }
+      }
+    ]
+  },
+  "exemple_achevement": {
+    "nom": {
+      "fr": "Achèvement (exemple DSL)",
+      "eng": "Finisher (DSL example)",
+      "jap": ""
+    },
+    "description": {
+      "fr": "+30% dégâts contre une cible sous 50% PV. Après un KO : +1 attaque.",
+      "eng": "+30% damage vs targets under 50% HP. After a KO: +1 attack.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_DAMAGE_DEALT",
+        "conditions": [
+          {
+            "type": "hp_sous",
+            "qui": "cible",
+            "pct": 50
+          }
+        ],
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "multiplicateur_degats",
+            "valeur": 1.3
+          }
+        ]
+      },
+      {
+        "hook": "ON_KO_DEALT",
+        "conditions": [],
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "boost_stat",
+            "stat": "attaque",
+            "valeur": 1
+          }
+        ],
+        "limites": {
+          "par_combat": 3
+        },
+        "feedback": {
+          "popup": {
+            "fr": "Achèvement !",
+            "eng": "Finisher!",
+            "jap": ""
+          }
+        }
+      }
+    ]
+  },
+  "test": {
+    "nom": {
+      "fr": "test",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "BEFORE_ATTACK",
+        "action": "multiplicateur_stat",
+        "stat": "attaque",
+        "valeur": 1.2,
+        "terrain_id": ""
+      },
+      {
+        "hook": "ON_TURN_START",
+        "conditions": [
+          {
+            "type": "dans_zone",
+            "qui": "owner"
+          }
+        ],
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "boost_stat",
+            "stat": "attaque",
+            "valeur": 1
+          }
+        ]
+      }
+    ]
+  }
+}

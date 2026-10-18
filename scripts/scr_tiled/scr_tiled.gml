@@ -156,7 +156,9 @@ function tiled_chemin_data(_rel) {
     if (_src != "" && file_exists(_src + _rel)) return _src + _rel;
     if (_src != "" && file_exists(_src + "maps/" + _rel)) return _src + "maps/" + _rel;
     if (file_exists(_rel)) return _rel;
+    if (file_exists(working_directory + _rel)) return working_directory + _rel;
     if (file_exists("maps/" + _rel)) return "maps/" + _rel;
+    if (file_exists(working_directory + "maps/" + _rel)) return working_directory + "maps/" + _rel;
     return "";
 }
 

@@ -1,0 +1,153 @@
+{
+  "hades": {
+    "nom": {
+      "fr": "Hadès",
+      "eng": "Hades",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Maître des Enfers",
+      "eng": "Lord of the Underworld",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "sprite": "spr_lucien_iddle_d",
+    "scale": 2,
+    "stats": {
+      "hp": 40,
+      "attaque": 20,
+      "defense": 20,
+      "attaque_spe": 50,
+      "defense_spe": 30,
+      "vitesse": 40
+    },
+    "moves": [
+      "Drainage_Stellaire",
+      "vent_glacial"
+    ],
+    "talent": "none",
+    "types": [
+      "OCEAN"
+    ],
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
+  },
+  "zeus": {
+    "nom": {
+      "fr": "Zeus",
+      "eng": "Zeus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Roi de l'Olympe, maître de la foudre.",
+      "eng": "King of Olympus, master of lightning.",
+      "jap": ""
+    },
+    "type": "ZODIAQUE",
+    "sprite": "spr_lucien_iddle_d",
+    "scale": 2,
+    "stats": {
+      "hp": 65,
+      "attaque": 50,
+      "defense": 32,
+      "attaque_spe": 5,
+      "defense_spe": 20,
+      "vitesse": 28
+    },
+    "moves": [
+      "foudre_vive",
+      "jugement_celeste",
+      "ambroisie"
+    ],
+    "talent": "roi_des_dieux",
+    "types": [
+      "ZODIAQUE",
+      "CELESTE"
+    ],
+    "sprites_combat": {
+      "attack": "spr_c_adv_attack1_d",
+      "dash": "spr_lucien_run_ds",
+      "hurt": "spr_1632_model_run_us",
+      "hit_frame": 2,
+      "anim_speed": 1,
+      "dash_anim_speed": 1.3,
+      "dash_move_frames": 28,
+      "dash_approach_frames": 16,
+      "dash_approach_ref_dist": 140,
+      "hurt_duration": 20,
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.5
+      },
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "hurt_sprites": []
+    }
+  },
+  "posseidon": {
+    "nom": {
+      "fr": "Poséidon",
+      "eng": "Poseidon",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Maître des océans — pose l'environnement marin et manie le trident.",
+      "eng": "Lord of the oceans — lays the marine environment and wields the trident.",
+      "jap": ""
+    },
+    "types": [
+      "OCEAN"
+    ],
+    "sprite": "spr_lucien_iddle_d",
+    "scale": 2,
+    "stats": {
+      "hp": 110,
+      "attaque": 45,
+      "defense": 55,
+      "attaque_spe": 50,
+      "defense_spe": 45,
+      "vitesse": 42
+    },
+    "moves": [
+      "trident",
+      "redirection",
+      "Drainage_Stellaire"
+    ],
+    "talent": "environnement_marin",
+    "sprites_combat": {
+      "attack": "spr_c_adv_attack1_d",
+      "dash": "spr_lucien_run_ds",
+      "hurt": "spr_1632_model_run_us",
+      "hit_frame": 2,
+      "anim_speed": 1,
+      "dash_anim_speed": 1.3,
+      "dash_move_frames": 28,
+      "dash_approach_frames": 16,
+      "dash_approach_ref_dist": 140,
+      "hurt_duration": 20,
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.5
+      }
+    }
+  }
+}

@@ -1,0 +1,1448 @@
+{
+  "basilic": {
+    "nom": {
+      "fr": "Basilic",
+      "eng": "Basilisk",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Sa carapace encaisse les coups. (c'est un serpent osman ...)",
+      "eng": "Its shell absorbs blows.",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "sprites_ow": {
+      "idle_d": "spr_sandbag_idle_d",
+      "idle_u": "spr_sandbag_idle_u",
+      "idle_sd": "spr_sandbag_idle_sd",
+      "idle_us": "spr_sandbag_idle_us",
+      "surprise": "spr_sandbag_idle_d",
+      "run_l": "spr_sandbag_idle_sd",
+      "run_r": "spr_sandbag_idle_sd",
+      "run_u": "spr_sandbag_idle_u",
+      "run_d": "spr_sandbag_idle_d",
+      "attack_l": "spr_sandbag_idle_sd",
+      "attack_r": "spr_sandbag_idle_sd",
+      "attack_u": "spr_sandbag_idle_u",
+      "attack_d": "spr_sandbag_idle_d"
+    },
+    "ow_attack": {
+      "damage": 8,
+      "portee": 56,
+      "knockback_force": 6,
+      "knockback_duration": 16,
+      "hit_stun": 22,
+      "cooldown": 55,
+      "contact_knockback": 5,
+      "contact_stun": 16,
+      "contact_cooldown": 28,
+      "surprise_duration": 45,
+      "sprite_hit": "spr_sandbag_idle_sd",
+      "hit_frame": 1,
+      "anim_speed": 0.35
+    },
+    "sprites_combat": {
+      "attack": "spr_sandbag_idle_sd",
+      "hit_frame": 2,
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 30,
+      "attaque": 30,
+      "defense": 20,
+      "attaque_spe": 30,
+      "defense_spe": 20,
+      "vitesse": 20
+    },
+    "moves": [
+      "Drainage_Stellaire",
+      "charge_duo",
+      "Intimidationn"
+    ],
+    "talent": "carapace",
+    "taux_capture": 0.35,
+    "types": [
+      "OCEAN"
+    ]
+  },
+  "cerbere": {
+    "nom": {
+      "fr": "Cerbère",
+      "eng": "Cerberus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Entre en rage quand un allié tombe.",
+      "eng": "Rages when an ally falls.",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 20,
+      "attaque": 50,
+      "defense": 50,
+      "attaque_spe": 10,
+      "defense_spe": 10,
+      "vitesse": 50
+    },
+    "moves": [
+      "Drainage_Stellaire",
+      "charge_duo",
+      "charge_radius",
+      "Intimidationn"
+    ],
+    "talent": "rage",
+    "taux_capture": 0.25,
+    "types": [
+      "OCEAN"
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
+  },
+  "caron": {
+    "nom": {
+      "fr": "Caron",
+      "eng": "Charon",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 20,
+      "attaque": 50,
+      "defense": 50,
+      "attaque_spe": 10,
+      "defense_spe": 10,
+      "vitesse": 10
+    },
+    "moves": [
+      "Drainage_Stellaire",
+      "charge_duo",
+      "charge_radius"
+    ],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "types": [
+      "OCEAN"
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
+  },
+  "lockpin": {
+    "nom": {
+      "fr": "Lockpin",
+      "eng": "Lockpin",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Maîtrise les combos héroïques et frappe plus fort avec ses attaques de son type.",
+      "eng": "Masters heroic combos and hits harder with same-type moves.",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 30,
+      "attaque": 40,
+      "defense": 20,
+      "attaque_spe": 10,
+      "defense_spe": 30,
+      "vitesse": 40
+    },
+    "moves": [
+      "combo_heroique",
+      "inversement_heroique",
+      "reprise_de_volee"
+    ],
+    "talent": "maitrise_type",
+    "taux_capture": 0.45,
+    "types": [
+      "HEROIQUE"
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
+  },
+  "octolus": {
+    "nom": {
+      "fr": "Octolus",
+      "eng": "Octolus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 30,
+      "attaque": 10,
+      "defense": 20,
+      "attaque_spe": 50,
+      "defense_spe": 30,
+      "vitesse": 10
+    },
+    "moves": [
+      "Intimidationn",
+      "CanonHydro"
+    ],
+    "talent": "colosse",
+    "taux_capture": 0.4,
+    "types": [
+      "OCEAN"
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
+  },
+  "pegase": {
+    "nom": {
+      "fr": "Pégase",
+      "eng": "Pegasus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 20,
+      "attaque": 50,
+      "defense": 50,
+      "attaque_spe": 10,
+      "defense_spe": 10,
+      "vitesse": 50
+    },
+    "moves": [
+      "Drainage_Stellaire",
+      "charge_duo",
+      "charge_radius"
+    ],
+    "talent": "none",
+    "taux_capture": 0.3,
+    "types": [
+      "OCEAN"
+    ],
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
+  },
+  "zbzeus": {
+    "nom": {
+      "fr": "Zbzeus",
+      "eng": "Zbzeus",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Créature infernale dont les malédictions se propagent en colonne.",
+      "eng": "Infernal creature whose curses spread down the column.",
+      "jap": ""
+    },
+    "types": [
+      "ENFER"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 30,
+      "attaque": 15,
+      "defense": 24,
+      "attaque_spe": 30,
+      "defense_spe": 25,
+      "vitesse": 26
+    },
+    "moves": [
+      "souffle_contagieux",
+      "Drainage_Stellaire",
+      "purification"
+    ],
+    "talent": "contagion",
+    "taux_capture": 0.35,
+    "type": "ENFER",
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
+  },
+  "griffon": {
+    "nom": {
+      "fr": "Griffon",
+      "eng": "Griffon",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Bête zodiacale au sang ancien, maîtresse du vampirisme.",
+      "eng": "Zodiac beast with ancient blood, master of vampirism.",
+      "jap": ""
+    },
+    "types": [
+      "ZODIAQUE"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 26,
+      "attaque": 5,
+      "defense": 27,
+      "attaque_spe": 38,
+      "defense_spe": 35,
+      "vitesse": 19
+    },
+    "moves": [
+      "griffe_vampirique",
+      "Drainage_Stellaire",
+      "foudre_vive"
+    ],
+    "talent": "sang_ancien",
+    "taux_capture": 0.3,
+    "type": "ZODIAQUE",
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
+  },
+  "chaos": {
+    "nom": {
+      "fr": "Chaos",
+      "eng": "Chaos",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Entité chaotique qui domine son antre et déchaîne des vagues imprévisibles.",
+      "eng": "Chaotic entity that rules its lair and unleashes unpredictable waves.",
+      "jap": ""
+    },
+    "types": [
+      "CHAOS"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": {
+      "hp": 30,
+      "attaque": 14,
+      "defense": 22,
+      "attaque_spe": 30,
+      "defense_spe": 26,
+      "vitesse": 28
+    },
+    "moves": [
+      "deferlement_chaotique",
+      "antre_chaos",
+      "antre_chaos_large",
+      "test antre du chaaos"
+    ],
+    "talent": "vitesse_chaotique",
+    "taux_capture": 0.25,
+    "type": "CHAOS",
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    }
+  },
+  "Ange": {
+    "nom": {
+      "fr": "Ange",
+      "eng": "Angel",
+      "jap": ""
+    },
+    "description": {
+      "fr": "créature mystique du panthéon brittanien",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "HEROIQUE",
+      "CELESTE"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 30,
+      "attaque": 15,
+      "defense": 25,
+      "attaque_spe": 30,
+      "defense_spe": 40,
+      "vitesse": 10
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "HEROIQUE"
+  },
+  "Kraken": {
+    "nom": {
+      "fr": "Kraken",
+      "eng": "Kraken",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Créature infernale des abysses",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "OCEAN",
+      "ENFER"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 30,
+      "attaque": 20,
+      "defense": 31,
+      "attaque_spe": 13,
+      "defense_spe": 29,
+      "vitesse": 27
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "OCEAN"
+  },
+  "Vampire Sylvain": {
+    "nom": {
+      "fr": "Vampire Sylvain",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "elfe sylvain ayant muté en vampire",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "SYLVESTRE",
+      "CHAOS"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 15,
+      "attaque": 8,
+      "defense": 42,
+      "attaque_spe": 30,
+      "defense_spe": 40,
+      "vitesse": 15
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "SYLVESTRE"
+  },
+  "Poupée Vaudoo": {
+    "nom": {
+      "fr": "Poupée Vaudoo",
+      "eng": "Vaudoo Doll",
+      "jap": ""
+    },
+    "description": {
+      "fr": "poupée maléfique possédée par la magie d'un ancien sorcier",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "ARCANE",
+      "TENEBRES"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 29,
+      "attaque": 18,
+      "defense": 21,
+      "attaque_spe": 25,
+      "defense_spe": 25,
+      "vitesse": 32
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "ARCANE"
+  },
+  "Colosse de Roche": {
+    "nom": {
+      "fr": "Colosse de Roche",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "colline ayant été imprégnée de magie divine",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "ZODIAQUE",
+      "TELLURIQUE"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 30,
+      "attaque": 18,
+      "defense": 27,
+      "attaque_spe": 25,
+      "defense_spe": 26,
+      "vitesse": 24
+    },
+    "moves": [
+      "Drainage_Stellaire",
+      "Provoc tellurique"
+    ],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "ZODIAQUE"
+  },
+  "Apocalypse": {
+    "nom": {
+      "fr": "Apocalypse",
+      "eng": "Apocalypse",
+      "jap": ""
+    },
+    "description": {
+      "fr": "La fin de tout",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "CHAOS",
+      "CELESTE"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 23,
+      "attaque": 8,
+      "defense": 22,
+      "attaque_spe": 27,
+      "defense_spe": 33,
+      "vitesse": 37
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "CHAOS"
+  },
+  "Behemoth": {
+    "nom": {
+      "fr": "Behemoth",
+      "eng": "Behemoth",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Créature gigantesque des enfers ",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "TELLURIQUE",
+      "ENFER"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 25,
+      "attaque": 34,
+      "defense": 33,
+      "attaque_spe": 15,
+      "defense_spe": 33,
+      "vitesse": 10
+    },
+    "moves": [
+      "Morsure des sables",
+      "Brise des sables"
+    ],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "TELLURIQUE"
+  },
+  "Feu Follet": {
+    "nom": {
+      "fr": "Feu Follet",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Esprit de feu des foret Brittanienne",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "BRASIER",
+      "SYLVESTRE"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 28,
+      "attaque": 18,
+      "defense": 40,
+      "attaque_spe": 5,
+      "defense_spe": 32,
+      "vitesse": 27
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "BRASIER"
+  },
+  "Sirène": {
+    "nom": {
+      "fr": "Sirène",
+      "eng": "Mermaid",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Créature malicieuse des Océans",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "CELESTE",
+      "OCEAN"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 40,
+      "attaque": 29,
+      "defense": 25,
+      "attaque_spe": 10,
+      "defense_spe": 28,
+      "vitesse": 18
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "CELESTE"
+  },
+  "Esprit Sylvain": {
+    "nom": {
+      "fr": "Esprit Sylvain",
+      "eng": "Wood Spirit",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Gardien des foret de Brittania",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "SYLVESTRE",
+      "CHAOS"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 28,
+      "attaque": 10,
+      "defense": 27,
+      "attaque_spe": 25,
+      "defense_spe": 35,
+      "vitesse": 25
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "SYLVESTRE"
+  },
+  "Sorcière écarlate": {
+    "nom": {
+      "fr": "Sorcière écarlate",
+      "eng": "Scarlet Witch",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Mage noir extrêmement dangereuse",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "OCEAN"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 25,
+      "attaque": 5,
+      "defense": 30,
+      "attaque_spe": 40,
+      "defense_spe": 20,
+      "vitesse": 30
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "OCEAN"
+  },
+  "Orphée": {
+    "nom": {
+      "fr": "Orphée",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Héros grec revenu des enfers",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "HEROIQUE",
+      "ENFER"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 40,
+      "attaque": 30,
+      "defense": 25,
+      "attaque_spe": 10,
+      "defense_spe": 25,
+      "vitesse": 20
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "HEROIQUE"
+  },
+  "Typhon": {
+    "nom": {
+      "fr": "Typhon",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "types": [
+      "ENFER",
+      "CHAOS"
+    ],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "scale_ow": 1,
+    "sprites_ow": {},
+    "ow_attack": {
+      "damage": 10,
+      "portee": 52,
+      "knockback_force": 5,
+      "knockback_duration": 14,
+      "hit_stun": 18,
+      "cooldown": 50,
+      "contact_damage": 0,
+      "contact_knockback": 4,
+      "contact_stun": 14,
+      "contact_cooldown": 24,
+      "surprise_duration": 45,
+      "hit_frame": 1,
+      "anim_speed": 0.3,
+      "sprite_hit": "",
+      "sprite_attack": ""
+    },
+    "sprites_combat": {
+      "bg": {
+        "sprite": "",
+        "anchor": "acteur",
+        "x": 0,
+        "y": -30,
+        "scale": 2.4,
+        "alpha": 0.45
+      },
+      "camera": {
+        "zoom": 1.32,
+        "zoom_impact": 1.52
+      },
+      "hurt_sprites": []
+    },
+    "stats": {
+      "hp": 25,
+      "attaque": 30,
+      "defense": 20,
+      "attaque_spe": 30,
+      "defense_spe": 20,
+      "vitesse": 25
+    },
+    "moves": [],
+    "talent": "none",
+    "taux_capture": 0.4,
+    "type": "ENFER"
+  }
+}
