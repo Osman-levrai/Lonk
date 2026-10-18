@@ -1444,5 +1444,85 @@
     "talent": "none",
     "taux_capture": 0.4,
     "type": "ENFER"
+  },
+  "gourmandise": {
+    "nom": { "fr": "Gourmandise", "eng": "Gluttony", "jap": "" },
+    "description": {
+      "fr": "Se soigne d'une part des dégâts qu'elle inflige.",
+      "eng": "Heals from a share of the damage it deals.",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "types": ["HEROIQUE", "ARCANE"],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 40, "attaque": 25, "defense": 30, "attaque_spe": 39, "defense_spe": 35, "vitesse": 31 },
+    "moves": ["larcin", "festin_clos", "malefice"],
+    "talent": "gourmandise",
+    "taux_capture": 0.3
+  },
+  "ange": {
+    "nom": { "fr": "Ange", "eng": "Angel", "jap": "" },
+    "description": {
+      "fr": "Les boosts qu'elle reçoit sont doublés.",
+      "eng": "Boosts applied to it are doubled.",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "types": ["HEROIQUE", "CELESTE"],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 30, "attaque": 15, "defense": 25, "attaque_spe": 30, "defense_spe": 40, "vitesse": 10 },
+    "moves": ["benediction", "sceau_celeste"],
+    "talent": "beni_des_dieux",
+    "taux_capture": 0.3
+  },
+  "kraken": {
+    "nom": { "fr": "Kraken", "eng": "Kraken", "jap": "" },
+    "description": {
+      "fr": "Son attaque est doublée.",
+      "eng": "Its attack is doubled.",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "types": ["OCEAN", "ENFER"],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 30, "attaque": 20, "defense": 31, "attaque_spe": 13, "defense_spe": 29, "vitesse": 27 },
+    "moves": ["etau", "purge"],
+    "talent": "double_attaque",
+    "taux_capture": 0.3
+  },
+  "vampire_sylvain": {
+    "nom": { "fr": "Vampire Sylvain", "eng": "Sylvan Vampire", "jap": "" },
+    "description": {
+      "fr": "Toutes ses attaques, contres compris, rendent des PV.",
+      "eng": "All of its attacks, counters included, restore HP.",
+      "jap": ""
+    },
+    "type": "SYLVESTRE",
+    "types": ["SYLVESTRE", "CHAOS"],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 15, "attaque": 8, "defense": 42, "attaque_spe": 30, "defense_spe": 40, "vitesse": 15 },
+    "moves": ["seve", "riposte"],
+    "talent": "hemophage",
+    "taux_capture": 0.3
+  },
+  "poupee_vaudou": {
+    "nom": { "fr": "Poupée Vaudou", "eng": "Voodoo Doll", "jap": "" },
+    "description": {
+      "fr": "Quand elle est déplacée, la créature en face suit le même mouvement.",
+      "eng": "When it is moved, the creature across from it follows the same movement.",
+      "jap": ""
+    },
+    "type": "ARCANE",
+    "types": ["ARCANE", "TENEBRES"],
+    "sprite": "spr_sandbag_idle_sd",
+    "scale": 2,
+    "stats": { "hp": 29, "attaque": 18, "defense": 21, "attaque_spe": 25, "defense_spe": 25, "vitesse": 32 },
+    "moves": ["invocation_lunaire", "aiguille"],
+    "talent": "vaudou",
+    "taux_capture": 0.3
   }
 }

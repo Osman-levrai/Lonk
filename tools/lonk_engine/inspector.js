@@ -157,6 +157,29 @@ const Inspector = {
         ]},
       ],
     },
+    "terrain.json": {
+      sections: [
+        { label: "Identité", fields: [
+          { key: "nom", type: "lang", label: "Nom" },
+          { key: "description", type: "lang", label: "Description" },
+          { key: "effet", type: "enum", label: "Effet historique", options: [
+            { v: "", l: "aucun — voir les règles" },
+            { v: "swap_atk_def", l: "Inverse att/att.spé et déf/déf.spé" },
+            { v: "ocean_resist", l: "Résistance océan (20 %)" },
+          ]},
+          { key: "resist_reduction", type: "number", label: "Réduction océan (lue sur l'id ocean)", step: 0.01, min: 0, max: 1 },
+        ]},
+        { label: "Règles", fields: [
+          { key: "regles", type: "terrain_regles", label: "Ce que la zone fait aux créatures qui sont dessus" },
+        ]},
+        { label: "Apparence", fields: [
+          { key: "fill_color", type: "json", label: "Remplissage [r, g, b]" },
+          { key: "border_color", type: "json", label: "Bordure [r, g, b]" },
+          { key: "alpha", type: "number", label: "Alpha", step: 0.01, min: 0, max: 1 },
+          { key: "sprite", type: "sprite", label: "Sprite" },
+        ]},
+      ],
+    },
     "scenarios.json": {
       sections: [
         { label: "Identité", fields: [
@@ -203,6 +226,15 @@ const Inspector = {
           { key: "stats", type: "stats", label: "Stats" },
           { key: "moves", type: "reflist", ref: "moves.json", label: "Attaques" },
           { key: "talent", type: "ref", ref: "talents.json", label: "Talent", empty: true, emptyVal: "none" },
+          { key: "niveau", type: "number", label: "Niveau de départ", min: 1, max: 100, step: 1 },
+          { key: "courbe_xp", type: "enum", label: "Courbe d'XP", options: [
+            { v: "rapide", l: "Rapide" },
+            { v: "moyenne_rapide", l: "Moyenne rapide" },
+            { v: "moyenne_lente", l: "Moyenne lente" },
+            { v: "lente", l: "Lente" },
+            { v: "erratique", l: "Erratique" },
+            { v: "fluctuante", l: "Fluctuante" },
+          ]},
         ]},
         { label: "Animations tour par tour", fields: [
           { key: "_sprites_combat", type: "sprites_combat", label: "Sprites combat TB" },
@@ -266,6 +298,121 @@ const Inspector = {
     }
     clearTimeout(this._histTimer);
     this._histTimer = setTimeout(() => { this._histRecorded = false; }, 700);
+  },
+
+  _terrainRegles() {
+    const host = document.createElement("div");
+    const rulesOf = () => (Array.isArray(this._target.regles) ? this._target.regles : []);
+    const types = () => (Assets.manifest?.types?.length ? Assets.manifest.types : (Assets.DEFAULT_TYPES || []));
+    const kinds = [
+      { v: "poser_si_type", l: "Poser si ce type entre" },
+      { v: "degats_type_move", l: "Dégâts des coups de ces types" },
+      { v: "degats_attaquant_type", l: "Dégâts si l'attaquant a ce type" },
+      { v: "stat", l: "Multiplie une stat" },
+      { v: "fin_tour_soin_pct", l: "Soin % PV max en fin de tour" },
+      { v: "fin_tour_soin_plat", l: "Soin plat en fin de tour" },
+      { v: "soigne_poison", l: "Soigne le poison" },
+      { v: "empoisonne", l: "Empoisonne" },
+      { v: "annule_faiblesses", l: "Annule les faiblesses" },
+      { v: "annule_immunites", l: "Annule les immunités" },
+      { v: "immunite_types", l: "Immunise contre des types" },
+    ];
+    const stats = ["attaque", "defense", "attaque_spe", "defense_spe", "vitesse"];
+    const sel = (options, value, on) => {
+      const s = document.createElement("select");
+      s.innerHTML = options.map(o => {
+        const v = typeof o === "string" ? o : o.v;
+        const l = typeof o === "string" ? o : o.l;
+        return `<option value="${v}" ${v === value ? "selected" : ""}>${l}</option>`;
+      }).join("");
+      s.onchange = () => on(s.value);
+      return s;
+    };
+    const num = (value, on) => {
+      const i = document.createElement("input");
+      i.type = "number"; i.step = "any"; i.style.width = "72px";
+      i.value = value ?? "";
+      i.oninput = () => on(i.value === "" ? undefined : +i.value);
+      return i;
+    };
+    const text = (value, on, ph) => {
+      const i = document.createElement("input");
+      i.value = value ?? ""; i.placeholder = ph || ""; i.style.width = "180px";
+      i.oninput = () => on(i.value);
+      return i;
+    };
+    const typesOf = (r) => Array.isArray(r.types) ? r.types.join(", ") : "";
+    const setTypes = (r, raw) => {
+      const arr = raw.split(",").map(s => s.trim()).filter(Boolean);
+      if (arr.length) r.types = arr; else delete r.types;
+    };
+    const lab = (txt) => {
+      const s = document.createElement("span");
+      s.className = "eb-plab";
+      s.textContent = txt;
+      return s;
+    };
+    const draw = () => {
+      host.innerHTML = "";
+      const rules = rulesOf();
+      rules.forEach((r, i) => {
+        const row = document.createElement("div");
+        row.className = "eb-row";
+        row.appendChild(sel(kinds, r.type || kinds[0].v, v => {
+          r.type = v;
+          this._historyTick(); this._onChange?.(); draw();
+        }));
+        const t = r.type;
+        if (t === "poser_si_type") {
+          row.appendChild(lab("type"));
+          row.appendChild(sel(["", ...types()], r.type_creature || "", v => { r.type_creature = v; this._onChange?.(); }));
+          row.appendChild(lab("larg."));
+          row.appendChild(num(r.w, v => { r.w = v; this._onChange?.(); }));
+          row.appendChild(lab("haut"));
+          row.appendChild(num(r.h, v => { r.h = v; this._onChange?.(); }));
+          row.appendChild(lab("tours"));
+          row.appendChild(num(r.tours, v => { r.tours = v; this._onChange?.(); }));
+        }
+        if (t === "degats_type_move" || t === "degats_attaquant_type" || t === "immunite_types") {
+          row.appendChild(lab("types"));
+          row.appendChild(text(typesOf(r), v => { setTypes(r, v); this._onChange?.(); }, "ENFER, ARCANE"));
+        }
+        if (t === "degats_type_move" || t === "degats_attaquant_type" || t === "stat") {
+          row.appendChild(lab("×"));
+          row.appendChild(num(r.mult, v => { r.mult = v; this._onChange?.(); }));
+        }
+        if (t === "degats_type_move") {
+          row.appendChild(lab("÷"));
+          row.appendChild(num(r.div, v => { r.div = v; this._onChange?.(); }));
+        }
+        if (t === "stat") {
+          row.appendChild(sel(stats, r.stat || "vitesse", v => { r.stat = v; this._onChange?.(); }));
+        }
+        if (t === "fin_tour_soin_pct") row.appendChild(num(r.pct, v => { r.pct = v; this._onChange?.(); }));
+        if (t === "fin_tour_soin_plat") row.appendChild(num(r.plat, v => { r.plat = v; this._onChange?.(); }));
+        if (t === "stat" || t === "fin_tour_soin_pct" || t === "fin_tour_soin_plat" || t === "annule_faiblesses" || t === "immunite_types") {
+          row.appendChild(sel([{ v: "", l: "si type…" }, ...types().map(x => ({ v: x, l: "si " + x }))], r.si_type || "", v => { r.si_type = v; this._onChange?.(); }));
+          if (t !== "annule_faiblesses" && t !== "immunite_types") {
+            row.appendChild(sel([{ v: "", l: "sauf type…" }, ...types().map(x => ({ v: x, l: "sauf " + x }))], r.sauf_type || "", v => { r.sauf_type = v; this._onChange?.(); }));
+          }
+        }
+        const del = document.createElement("button");
+        del.type = "button"; del.className = "ghost mini"; del.textContent = "×";
+        del.onclick = () => { rules.splice(i, 1); this._historyTick(); this._onChange?.(); draw(); };
+        row.appendChild(del);
+        host.appendChild(row);
+      });
+      const add = document.createElement("button");
+      add.type = "button"; add.className = "sec"; add.textContent = "+ Règle";
+      add.onclick = () => {
+        if (!Array.isArray(this._target.regles)) this._target.regles = [];
+        this._target.regles.push({ type: "degats_type_move", types: [], mult: 1 });
+        this._historyTick(); this._onChange?.(); draw();
+      };
+      host.appendChild(add);
+    };
+    draw();
+    return host;
   },
 
   show(target, schemaKey, kind, onChange) {
@@ -591,6 +738,9 @@ const Inspector = {
         return wrap;
       case "talent_effects":
         wrap.appendChild(this._effectList());
+        return wrap;
+      case "terrain_regles":
+        wrap.appendChild(this._terrainRegles());
         return wrap;
       case "effects_dsl": {
         const arr = this._getArray(f);

@@ -2,6 +2,7 @@
 // scr_aventure — Test aventure (vue de haut, Pokédex, équipe, caméra)
 // voir docs/18-aventure.md
 // carte.room : room GameMaker éditée à la main. Le sol est celui de la room.
+// Bouton Résumé de la fiche Équipe : page plein écran (resume_plein_ecran_dessiner).
 // Boîte des pieds : 28×18 (AVENTURE_BOX_HW 14, AVENTURE_BOX_H 18).
 // Une tuile dont le nom ou la propriété Tiled « volant » est posée suit un vent irrégulier.
 // Seul le personnage joué la plie. La valeur de la propriété est le poids.
@@ -180,18 +181,8 @@ function aventure_slot_neuf() {
     data_init();
     var _ids = aventure_registre_ids();
     var _copie = [];
-    var _eq = [];
-    var _box = [];
-    var _hp = {};
     var _max = aventure_equipe_max();
-    for (var i = 0; i < array_length(_ids); i++) {
-        var _id = _ids[i];
-        array_push(_copie, _id);
-        if (array_length(_eq) < _max) array_push(_eq, _id);
-        else array_push(_box, _id);
-        var _st = global.data_creatures[$ _id].stats;
-        _hp[$ _id] = variable_struct_exists(_st, "hp") ? _st.hp : 1;
-    }
+    for (var i = 0; i < array_length(_ids); i++) array_push(_copie, _ids[i]);
     var _d = aventure_data();
     var _x = 180;
     var _y = 560;
@@ -199,7 +190,7 @@ function aventure_slot_neuf() {
         if (variable_struct_exists(_d.joueur, "x")) _x = _d.joueur.x;
         if (variable_struct_exists(_d.joueur, "y")) _y = _d.joueur.y;
     }
-    return {
+    var _slot = {
         x: _x,
         y: _y,
         dir_x: 0,
@@ -207,13 +198,25 @@ function aventure_slot_neuf() {
         registre: _copie,
         pokedex: _copie,
         pris: _copie,
-        equipe: _eq,
-        boite: _box,
-        hp: _hp,
+        equipe: [],
+        boite: [],
+        hp: {},
+        individus: {},
+        ind_seq: 1,
         rencontres: [],
         savoir: {},
-        dresseur: aventure_dresseur_defaut()
+        dresseur: aventure_dresseur_defaut(),
+        niveau: 1,
+        xp: 0
     };
+    for (var _k = 0; _k < array_length(_ids); _k++) {
+        var _uid0 = aventure_individu_creer(_slot, _ids[_k], undefined);
+        if (_uid0 == "") continue;
+        if (array_length(_slot.equipe) < _max) array_push(_slot.equipe, _uid0);
+        else array_push(_slot.boite, _uid0);
+        _slot.hp[$ _uid0] = aventure_hp(_slot, _uid0).max;
+    }
+    return _slot;
 }
 
 function aventure_slot_plein(_s) {
@@ -237,7 +240,7 @@ function aventure_slot_texte(_i) {
     var _lim = min(3, array_length(_reg));
     for (var i = 0; i < _lim; i++) {
         if (_noms != "") _noms += ", ";
-        _noms += aventure_nom(_reg[i]);
+        _noms += aventure_nom_de(_s, _reg[i]);
     }
     if (array_length(_reg) > 3) _noms += "…";
     if (_noms == "") _noms = "registre vide";
@@ -1860,18 +1863,221 @@ function aventure_room_lier() {
     with (obj_av_spawn) visible = false;
 }
 
-function aventure_hp(_slot, _id) {
-    var _max = 1;
+
+function aventure_courbe_espece(_sid) {
+    var _c = "moyenne_rapide";
+    if (variable_struct_exists(global.data_creatures, string(_sid))) {
+        var _d = global.data_creatures[$ string(_sid)];
+        if (is_struct(_d) && variable_struct_exists(_d, "courbe_xp")) _c = string(_d.courbe_xp);
+    }
+    return progression_courbe_id(_c);
+}
+
+function aventure_uid_neuf(_slot) {
+    if (!variable_struct_exists(_slot, "ind_seq")) _slot.ind_seq = 1;
+    var _n = max(1, floor(progression_lire_nombre(_slot.ind_seq, 1)));
+    _slot.ind_seq = _n + 1;
+    return "idn" + string(_n);
+}
+
+function aventure_individu(_slot, _uid) {
+    if (!is_struct(_slot) || !variable_struct_exists(_slot, "individus") || !is_struct(_slot.individus)) return undefined;
+    var _u = _slot.individus[$ string(_uid)];
+    if (!is_struct(_u)) return undefined;
+    return _u;
+}
+
+/// @description Espèce d'un individu, ou l'id lui-même s'il désigne encore une espèce.
+function aventure_espece_de(_slot, _cle) {
+    var _s = string(_cle);
+    var _ind = aventure_individu(_slot, _s);
+    if (is_struct(_ind) && variable_struct_exists(_ind, "espece")) return string(_ind.espece);
+    if (variable_struct_exists(global.data_creatures, _s)) return _s;
+    return "";
+}
+
+function aventure_nom_de(_slot, _cle) {
+    var _esp = aventure_espece_de(_slot, _cle);
+    if (_esp == "") return string(_cle);
+    return aventure_nom(_esp);
+}
+
+/// @description Crée un individu. Nature, PT et PE viennent du tirage, ou de _gen s'il est fourni.
+function aventure_individu_creer(_slot, _espece, _gen) {
+    var _sid = string(_espece);
+    if (!is_struct(_slot) || _sid == "" || !variable_struct_exists(global.data_creatures, _sid)) return "";
+    if (!variable_struct_exists(_slot, "individus") || !is_struct(_slot.individus)) _slot.individus = {};
+    var _courbe = aventure_courbe_espece(_sid);
+    var _g = is_struct(_gen) ? progression_normaliser(_gen, _courbe) : progression_generer(_courbe);
+    var _uid = aventure_uid_neuf(_slot);
+    _slot.individus[$ _uid] = {
+        espece: _sid,
+        nature: _g.nature,
+        pt: _g.pt,
+        pe: progression_jauge_copier(undefined, progression_pe_max()),
+        pe_base: true,
+        coups: progression_coups_copier(is_struct(_gen) ? _gen[$ "coups"] : [])
+    };
+    return _uid;
+}
+
+/// @description Les PE partent de 0. Une sauvegarde déjà tirée est remise à zéro une fois.
+function aventure_pe_base_assurer(_slot) {
+    if (!is_struct(_slot) || !variable_struct_exists(_slot, "individus") || !is_struct(_slot.individus)) return;
+    var _cles = variable_struct_get_names(_slot.individus);
+    for (var i = 0; i < array_length(_cles); i++) {
+        var _ind = _slot.individus[$ _cles[i]];
+        if (!is_struct(_ind)) continue;
+        if (variable_struct_exists(_ind, "pe_base")) continue;
+        _ind.pe = progression_jauge_copier(undefined, progression_pe_max());
+        _ind.pe_base = true;
+    }
+    if (!variable_struct_exists(_slot, "rencontres") || !is_array(_slot.rencontres)) return;
+    for (var r = 0; r < array_length(_slot.rencontres); r++) {
+        var _enc = _slot.rencontres[r];
+        if (!is_struct(_enc) || !is_struct(_enc[$ "generation"])) continue;
+        if (variable_struct_exists(_enc.generation, "pe_base")) continue;
+        _enc.generation.pe = progression_jauge_copier(undefined, progression_pe_max());
+        _enc.generation.pe_base = true;
+    }
+}
+
+/// @description Niveau du dresseur, nature et jauges de cet individu.
+function aventure_gen_individu(_slot, _uid) {
+    var _esp = aventure_espece_de(_slot, _uid);
+    var _courbe = aventure_courbe_espece(_esp);
+    var _niv = progression_niveau_min();
+    if (is_struct(_slot) && variable_struct_exists(_slot, "niveau")) {
+        _niv = clamp(floor(progression_lire_nombre(_slot.niveau, _niv)), progression_niveau_min(), progression_niveau_max());
+    }
+    var _ind = aventure_individu(_slot, _uid);
+    var _nature = "neutre";
+    var _pt = undefined;
+    var _pe = undefined;
+    var _coups = [];
+    if (is_struct(_ind)) {
+        _nature = string(_ind[$ "nature"] ?? "neutre");
+        _pt = _ind[$ "pt"];
+        _pe = _ind[$ "pe"];
+        _coups = progression_coups_copier(_ind[$ "coups"]);
+    }
+    return {
+        niveau: _niv,
+        xp: 0,
+        nature: _nature,
+        pt: progression_jauge_copier(_pt, progression_pt_max()),
+        pe: progression_jauge_copier(_pe, progression_pe_max()),
+        courbe_xp: _courbe,
+        coups: _coups
+    };
+}
+
+/// @description Fiche d'espèce : niveau du dresseur si elle est capturée, sans nature, PT ni PE.
+function aventure_gen_espece(_slot, _sid, _possede) {
+    var _niv = progression_niveau_min();
+    if (_possede && is_struct(_slot) && variable_struct_exists(_slot, "niveau")) {
+        _niv = clamp(floor(progression_lire_nombre(_slot.niveau, _niv)), progression_niveau_min(), progression_niveau_max());
+    }
+    return {
+        niveau: _niv,
+        xp: 0,
+        nature: "neutre",
+        pt: progression_jauge_copier(undefined, progression_pt_max()),
+        pe: progression_jauge_copier(undefined, progression_pe_max()),
+        courbe_xp: aventure_courbe_espece(_sid)
+    };
+}
+
+function aventure_generation(_slot, _id) {
+    if (!is_struct(_slot) || !variable_struct_exists(_slot, "generations") || !is_struct(_slot.generations)) return undefined;
+    var _g = _slot.generations[$ string(_id)];
+    if (!is_struct(_g)) return undefined;
+    return _g;
+}
+
+function aventure_poser_generation(_slot, _id, _gen) {
     var _sid = string(_id);
-    if (variable_struct_exists(global.data_creatures, _sid)) {
-        var _st = global.data_creatures[$ _sid].stats;
-        if (is_struct(_st) && variable_struct_exists(_st, "hp")) _max = _st.hp;
+    if (!is_struct(_slot) || _sid == "" || !variable_struct_exists(global.data_creatures, _sid)) return undefined;
+    if (!variable_struct_exists(_slot, "generations") || !is_struct(_slot.generations)) _slot.generations = {};
+    if (!variable_struct_exists(_slot, "hp") || !is_struct(_slot.hp)) _slot.hp = {};
+    var _c = global.data_creatures[$ _sid];
+    var _courbe = "moyenne";
+    if (is_struct(_c) && variable_struct_exists(_c, "courbe_xp")) _courbe = string(_c.courbe_xp);
+    var _avant = undefined;
+    if (variable_struct_exists(_slot.hp, _sid)) _avant = _slot.hp[$ _sid];
+    var _g = is_struct(_gen) ? progression_normaliser(_gen, _courbe) : progression_generer(_courbe);
+    _slot.generations[$ _sid] = _g;
+    var _calc = progression_fiche_calcul(_c, _sid, _g);
+    var _max = max(1, _calc.stats.hp);
+    if (is_real(_avant)) _slot.hp[$ _sid] = clamp(floor(_avant), 0, _max);
+    else _slot.hp[$ _sid] = _max;
+    return _g;
+}
+
+function aventure_generations_assurer(_slot) {
+    if (!is_struct(_slot)) return;
+    if (!variable_struct_exists(_slot, "generations") || !is_struct(_slot.generations)) _slot.generations = {};
+    var _noms = ["equipe", "boite"];
+    for (var n = 0; n < 2; n++) {
+        var _arr = _slot[$ _noms[n]];
+        if (!is_array(_arr)) continue;
+        for (var i = 0; i < array_length(_arr); i++) {
+            var _sid = string(_arr[i]);
+            if (aventure_generation(_slot, _sid) != undefined) continue;
+            aventure_poser_generation(_slot, _sid, undefined);
+        }
+    }
+}
+
+function aventure_hp(_slot, _id) {
+    var _uid = string(_id);
+    var _esp = aventure_espece_de(_slot, _uid);
+    var _max = 1;
+    if (_esp != "" && variable_struct_exists(global.data_creatures, _esp)) {
+        var _gen = aventure_gen_individu(_slot, _uid);
+        var _calc = progression_fiche_calcul(global.data_creatures[$ _esp], _esp, _gen);
+        _max = max(1, _calc.stats.hp);
     }
     var _hp = _max;
-    if (is_struct(_slot) && variable_struct_exists(_slot, "hp") && is_struct(_slot.hp) && variable_struct_exists(_slot.hp, _sid)) {
-        _hp = _slot.hp[$ _sid];
+    if (is_struct(_slot) && variable_struct_exists(_slot, "hp") && is_struct(_slot.hp) && variable_struct_exists(_slot.hp, _uid)) {
+        _hp = floor(progression_lire_nombre(_slot.hp[$ _uid], _max));
     }
+    if (_hp > _max) _hp = _max;
+    if (_hp < 0) _hp = 0;
     return { hp: _hp, max: _max };
+}
+
+/// @description Une liste d'espèces (ancienne sauvegarde) ou d'individus devient une liste d'uids, sans fusionner les doublons.
+function aventure_migrer_liste(_slot, _arr) {
+    var _out = [];
+    if (!is_array(_arr)) return _out;
+    data_init();
+    if (!variable_struct_exists(_slot, "hp") || !is_struct(_slot.hp)) _slot.hp = {};
+    for (var i = 0; i < array_length(_arr); i++) {
+        var _s = string(_arr[i]);
+        if (_s == "") continue;
+        if (aventure_individu(_slot, _s) != undefined) {
+            if (aventure_espece_de(_slot, _s) != "") array_push(_out, _s);
+            continue;
+        }
+        if (!variable_struct_exists(global.data_creatures, _s)) continue;
+        var _uid = aventure_individu_creer(_slot, _s, aventure_generation(_slot, _s));
+        if (_uid == "") continue;
+        if (variable_struct_exists(_slot.hp, _s) && !variable_struct_exists(_slot.hp, _uid)) {
+            _slot.hp[$ _uid] = _slot.hp[$ _s];
+        }
+        array_push(_out, _uid);
+    }
+    return _out;
+}
+
+function aventure_retirer_index(_arr, _idx) {
+    var _out = [];
+    if (!is_array(_arr)) return _out;
+    for (var i = 0; i < array_length(_arr); i++) {
+        if (i != _idx) array_push(_out, _arr[i]);
+    }
+    return _out;
 }
 
 function aventure_equipe_max() {
@@ -1983,6 +2189,50 @@ function aventure_dresseur_id(_slot) {
     return string(_slot.dresseur);
 }
 
+function aventure_niveau(_slot) {
+    if (!is_struct(_slot) || !variable_struct_exists(_slot, "niveau")) return progression_niveau_defaut();
+    return clamp(floor(progression_lire_nombre(_slot.niveau, progression_niveau_defaut())), progression_niveau_min(), progression_niveau_max());
+}
+
+function aventure_xp(_slot) {
+    if (!is_struct(_slot) || !variable_struct_exists(_slot, "xp")) return 0;
+    return max(0, floor(progression_lire_nombre(_slot.xp, 0)));
+}
+
+function aventure_courbe(_slot) {
+    var _id = aventure_dresseur_id(_slot);
+    if (variable_struct_exists(global.data_dresseurs, _id)) {
+        var _d = global.data_dresseurs[$ _id];
+        if (is_struct(_d) && variable_struct_exists(_d, "courbe_xp")) return progression_courbe_id(_d.courbe_xp);
+    }
+    return progression_courbe_id("");
+}
+
+/// @description Génération de l'individu, avec le niveau et l'XP du dresseur si la créature est à lui.
+function aventure_generation_vue(_slot, _id) {
+    var _sid = string(_id);
+    var _gen = aventure_generation(_slot, _sid);
+    var _courbe = "moyenne_rapide";
+    if (variable_struct_exists(global.data_creatures, _sid)) {
+        var _c = global.data_creatures[$ _sid];
+        if (is_struct(_c) && variable_struct_exists(_c, "courbe_xp")) _courbe = string(_c.courbe_xp);
+    }
+    var _g = is_struct(_gen) ? progression_normaliser(_gen, _courbe) : {
+        niveau: progression_niveau_min(),
+        xp: 0,
+        nature: "neutre",
+        pt: progression_jauge_copier(undefined, progression_pt_max()),
+        pe: progression_jauge_copier(undefined, progression_pe_max()),
+        courbe_xp: progression_courbe_id(_courbe)
+    };
+    var _a_lui = is_struct(_slot) && (aventure_contient(_slot[$ "equipe"], _sid) || aventure_contient(_slot[$ "boite"], _sid));
+    if (_a_lui) {
+        _g.niveau = aventure_niveau(_slot);
+        _g.xp = aventure_xp(_slot);
+    }
+    return _g;
+}
+
 function aventure_slot_assurer(_slot) {
     if (!is_struct(_slot)) return;
     if (!variable_struct_exists(_slot, "savoir") || !is_struct(_slot.savoir)) _slot.savoir = {};
@@ -1990,7 +2240,14 @@ function aventure_slot_assurer(_slot) {
         _slot.dresseur = aventure_dresseur_defaut();
     }
     if (!variable_struct_exists(_slot, "hp") || !is_struct(_slot.hp)) _slot.hp = {};
+    if (!variable_struct_exists(_slot, "individus") || !is_struct(_slot.individus)) _slot.individus = {};
+    if (!variable_struct_exists(_slot, "ind_seq")) _slot.ind_seq = 1;
+    else _slot.ind_seq = max(1, floor(progression_lire_nombre(_slot.ind_seq, 1)));
     if (!variable_struct_exists(_slot, "rencontres") || !is_array(_slot.rencontres)) _slot.rencontres = [];
+    if (!variable_struct_exists(_slot, "niveau")) _slot.niveau = progression_niveau_defaut();
+    else _slot.niveau = clamp(floor(progression_lire_nombre(_slot.niveau, progression_niveau_defaut())), progression_niveau_min(), progression_niveau_max());
+    if (!variable_struct_exists(_slot, "xp")) _slot.xp = 0;
+    else _slot.xp = max(0, floor(progression_lire_nombre(_slot.xp, 0)));
     var _a_equipe = variable_struct_exists(_slot, "equipe") && is_array(_slot.equipe);
     var _max = aventure_equipe_max();
     if (!_a_equipe) {
@@ -1999,19 +2256,21 @@ function aventure_slot_assurer(_slot) {
         if (array_length(_legacy) == 0 && variable_struct_exists(_slot, "pokedex")) {
             _legacy = aventure_ids_propres(_slot.pokedex);
         }
+        var _mig = aventure_migrer_liste(_slot, _legacy);
         var _eq = [];
         var _box = [];
-        for (var i = 0; i < array_length(_legacy); i++) {
-            if (array_length(_eq) < _max) array_push(_eq, _legacy[i]);
-            else array_push(_box, _legacy[i]);
+        for (var i = 0; i < array_length(_mig); i++) {
+            if (array_length(_eq) < _max) array_push(_eq, _mig[i]);
+            else array_push(_box, _mig[i]);
         }
         _slot.equipe = _eq;
         _slot.boite = _box;
         _slot.pokedex = _legacy;
         _slot.pris = _legacy;
+        aventure_pe_base_assurer(_slot);
         return;
     }
-    var _eq2 = aventure_ids_propres(_slot.equipe);
+    var _eq2 = aventure_migrer_liste(_slot, _slot.equipe);
     var _trop = [];
     while (array_length(_eq2) > _max) {
         var _dernier = array_length(_eq2) - 1;
@@ -2020,31 +2279,32 @@ function aventure_slot_assurer(_slot) {
     }
     var _box2 = [];
     for (var t = array_length(_trop) - 1; t >= 0; t--) array_push(_box2, _trop[t]);
-    var _src_box = variable_struct_exists(_slot, "boite") ? aventure_ids_propres(_slot.boite) : [];
+    var _src_box = variable_struct_exists(_slot, "boite") ? aventure_migrer_liste(_slot, _slot.boite) : [];
     for (var b = 0; b < array_length(_src_box); b++) {
-        if (!aventure_contient(_eq2, _src_box[b])) array_push(_box2, _src_box[b]);
+        if (!aventure_contient(_eq2, _src_box[b]) && !aventure_contient(_box2, _src_box[b])) array_push(_box2, _src_box[b]);
     }
     _slot.equipe = _eq2;
     _slot.boite = _box2;
     var _dex = [];
     if (variable_struct_exists(_slot, "pokedex")) _dex = aventure_ids_propres(_slot.pokedex);
     if (array_length(_dex) == 0) {
-        for (var e = 0; e < array_length(_eq2); e++) array_push(_dex, _eq2[e]);
-        for (var f = 0; f < array_length(_box2); f++) {
-            if (!aventure_contient(_dex, _box2[f])) array_push(_dex, _box2[f]);
+        var _listes = [_eq2, _box2];
+        for (var _li = 0; _li < 2; _li++) {
+            var _liste = _listes[_li];
+            for (var e = 0; e < array_length(_liste); e++) {
+                var _esp = aventure_espece_de(_slot, _liste[e]);
+                if (_esp != "" && !aventure_contient(_dex, _esp)) array_push(_dex, _esp);
+            }
         }
     }
     _slot.pokedex = _dex;
     if (!variable_struct_exists(_slot, "pris") || !is_array(_slot.pris)) {
-        var _pris = [];
-        for (var p = 0; p < array_length(_eq2); p++) array_push(_pris, _eq2[p]);
-        for (var q = 0; q < array_length(_box2); q++) {
-            if (!aventure_contient(_pris, _box2[q])) array_push(_pris, _box2[q]);
-        }
-        _slot.pris = _pris;
+        _slot.pris = [];
+        for (var p = 0; p < array_length(_dex); p++) array_push(_slot.pris, _dex[p]);
     } else {
         _slot.pris = aventure_ids_propres(_slot.pris);
     }
+    aventure_pe_base_assurer(_slot);
 }
 
 function aventure_ajouter_vu(_slot, _id) {
@@ -2054,19 +2314,24 @@ function aventure_ajouter_vu(_slot, _id) {
     if (!aventure_contient(_slot.pokedex, _sid)) array_push(_slot.pokedex, _sid);
 }
 
-function aventure_ajouter_pris(_slot, _id) {
+function aventure_ajouter_pris(_slot, _id, _gen = undefined, _hp = undefined) {
     var _sid = string(_id);
     if (_sid == "" || !variable_struct_exists(global.data_creatures, _sid)) return "";
     aventure_ajouter_vu(_slot, _sid);
-    if (aventure_contient(_slot.equipe, _sid) || aventure_contient(_slot.boite, _sid)) return "deja";
     if (!aventure_contient(_slot.pris, _sid)) array_push(_slot.pris, _sid);
-    var _st = global.data_creatures[$ _sid].stats;
-    _slot.hp[$ _sid] = (is_struct(_st) && variable_struct_exists(_st, "hp")) ? _st.hp : 1;
+    var _uid = aventure_individu_creer(_slot, _sid, _gen);
+    if (_uid == "") return "";
+    if (is_real(_hp)) {
+        var _max = aventure_hp(_slot, _uid).max;
+        _slot.hp[$ _uid] = clamp(floor(_hp), 0, _max);
+    } else {
+        _slot.hp[$ _uid] = aventure_hp(_slot, _uid).max;
+    }
     if (array_length(_slot.equipe) < aventure_equipe_max()) {
-        array_push(_slot.equipe, _sid);
+        array_push(_slot.equipe, _uid);
         return "equipe";
     }
-    array_push(_slot.boite, _sid);
+    array_push(_slot.boite, _uid);
     return "boite";
 }
 
@@ -2076,15 +2341,15 @@ function aventure_deplacer(_slot, _depuis, _idx) {
     if (_idx < 0 || _idx >= array_length(_src)) return;
     var _id = string(_src[_idx]);
     if (_depuis == "equipe") {
-        _slot.equipe = aventure_retirer_id(_slot.equipe, _id);
-        if (!aventure_contient(_slot.boite, _id)) array_push(_slot.boite, _id);
+        _slot.equipe = aventure_retirer_index(_slot.equipe, _idx);
+        array_push(_slot.boite, _id);
     } else {
         if (array_length(_slot.equipe) >= aventure_equipe_max()) {
             data_toast("L'équipe est pleine (" + string(aventure_equipe_max()) + ")");
             return;
         }
-        _slot.boite = aventure_retirer_id(_slot.boite, _id);
-        if (!aventure_contient(_slot.equipe, _id)) array_push(_slot.equipe, _id);
+        _slot.boite = aventure_retirer_index(_slot.boite, _idx);
+        array_push(_slot.equipe, _id);
     }
     aventure_ecrire_saves();
 }
@@ -2191,7 +2456,79 @@ function aventure_dialogue_actif() {
     return instance_exists(obj_dialogue_manager) && obj_dialogue_manager.active;
 }
 
+function aventure_remplacer_id(_slot, _de, _vers) {
+    var _listes = ["equipe", "boite", "pokedex", "pris"];
+    for (var L = 0; L < array_length(_listes); L++) {
+        var _nom = _listes[L];
+        if (!variable_struct_exists(_slot, _nom) || !is_array(_slot[$ _nom])) continue;
+        var _arr = _slot[$ _nom];
+        var _neuf = [];
+        var _vu = false;
+        var _retire = false;
+        for (var i = 0; i < array_length(_arr); i++) {
+            var _id = string(_arr[i]);
+            if (_id == _de) _retire = true;
+            else {
+                array_push(_neuf, _arr[i]);
+                if (_id == _vers) _vu = true;
+            }
+        }
+        if (_retire && !_vu) array_push(_neuf, _vers);
+        _slot[$ _nom] = _neuf;
+    }
+    if (is_struct(_slot.hp) && variable_struct_exists(_slot.hp, _de)) {
+        _slot.hp[$ _vers] = _slot.hp[$ _de];
+        struct_remove(_slot.hp, _de);
+    }
+    if (variable_struct_exists(_slot, "generations") && is_struct(_slot.generations) && variable_struct_exists(_slot.generations, _de)) {
+        _slot.generations[$ _vers] = _slot.generations[$ _de];
+        struct_remove(_slot.generations, _de);
+    }
+}
+
+function aventure_reporter_evolutions(_slot) {
+    if (!is_struct(_slot) || !instance_exists(obj_combat)) return;
+    var _eq = obj_combat.equipe_joueur;
+    if (_eq == noone || !variable_instance_exists(_eq, "creatures")) return;
+    if (!variable_struct_exists(_slot, "individus") || !is_struct(_slot.individus)) _slot.individus = {};
+    if (!is_struct(_slot.hp)) _slot.hp = {};
+    for (var i = 0; i < array_length(_eq.creatures); i++) {
+        var _c = _eq.creatures[i];
+        if (!instance_exists(_c) || _c.object_index != obj_creature) continue;
+        if (variable_instance_exists(_c, "evo_t") && _c.evo_t >= 0 && !_c.evo_applique && variable_instance_exists(_c, "evo_vers")) {
+            progression_changer_espece(_c, _c.evo_vers);
+            _c.evo_t = -1;
+        }
+        var _uid = variable_instance_exists(_c, "prog_uid") ? string(_c.prog_uid) : "";
+        var _ind = aventure_individu(_slot, _uid);
+        if (!is_struct(_ind)) continue;
+        var _vers = string(_c.data_id);
+        if (_vers != "" && string(_ind.espece) != _vers && variable_struct_exists(global.data_creatures, _vers)) {
+            _ind.espece = _vers;
+            aventure_ajouter_vu(_slot, _vers);
+            if (!aventure_contient(_slot.pris, _vers)) array_push(_slot.pris, _vers);
+        }
+        var _exp = progression_exporter(_c);
+        if (is_struct(_exp)) {
+            _ind.nature = string(_exp.nature);
+            _ind.pt = _exp.pt;
+            _ind.pe = _exp.pe;
+            _ind.pe_base = true;
+        }
+        if (variable_instance_exists(_c, "coups_appris")) _ind.coups = progression_coups_copier(_c.coups_appris);
+        _slot.hp[$ _uid] = _c.hp;
+    }
+    if (instance_exists(obj_combat)) {
+        var _dr = obj_combat.dresseur_joueur;
+        if (instance_exists(_dr) && _dr.object_index == obj_dresseur) {
+            _slot.niveau = _dr.niveau;
+            _slot.xp = _dr.xp;
+        }
+    }
+}
+
 function aventure_appliquer_resultat(_ctrl) {
+    if (instance_exists(_ctrl) && variable_instance_exists(_ctrl, "slot")) aventure_reporter_evolutions(_ctrl.slot);
     if (!variable_global_exists("aventure_rencontre_id")) return;
     var _id = string(global.aventure_rencontre_id);
     if (_id == "") return;
@@ -2203,10 +2540,18 @@ function aventure_appliquer_resultat(_ctrl) {
                 if (string(_ctrl.slot.rencontres[k].id) == _id) _cid = string(_ctrl.slot.rencontres[k].creature);
             }
         }
-        var _ou = aventure_ajouter_pris(_ctrl.slot, _cid);
+        var _gen = (variable_global_exists("aventure_capture_gen") && is_struct(global.aventure_capture_gen)) ? global.aventure_capture_gen : undefined;
+        var _pv = (variable_global_exists("aventure_capture_hp") && is_real(global.aventure_capture_hp)) ? global.aventure_capture_hp : undefined;
+        if (_gen == undefined) {
+            for (var g = 0; g < array_length(_ctrl.slot.rencontres); g++) {
+                if (string(_ctrl.slot.rencontres[g].id) == _id && is_struct(_ctrl.slot.rencontres[g][$ "generation"])) {
+                    _gen = _ctrl.slot.rencontres[g].generation;
+                }
+            }
+        }
+        var _ou = aventure_ajouter_pris(_ctrl.slot, _cid, _gen, _pv);
         if (_ou == "equipe") data_toast(aventure_nom(_cid) + " rejoint l'équipe");
         else if (_ou == "boite") data_toast(aventure_nom(_cid) + " rejoint la boîte");
-        else if (_ou == "deja") data_toast(aventure_nom(_cid) + " est déjà dans la collection");
     }
     var _herbe = false;
     if (variable_instance_exists(_ctrl, "slot") && is_array(_ctrl.slot.rencontres)) {
@@ -2226,6 +2571,8 @@ function aventure_appliquer_resultat(_ctrl) {
     }
     global.aventure_rencontre_id = "";
     global.aventure_capture_id = "";
+    global.aventure_capture_gen = undefined;
+    global.aventure_capture_hp = undefined;
 }
 
 function aventure_sync_hero(_inst) {
@@ -2460,15 +2807,35 @@ function aventure_colonne_lignes(_ids, _scroll, _x1, _y0, _x2, _vis, _row) {
 function aventure_equipe_geom() {
     var _gw = display_get_gui_width();
     var _gh = display_get_gui_height();
-    var _x1 = 48;
-    var _x2 = _gw - 360;
-    var _y1 = 64;
-    var _y2 = _gh - 36;
-    var _mid = (_x1 + _x2) * 0.5;
+    var _x1 = 36;
+    var _x2 = _gw - 340;
+    if (_x2 < _x1 + 720) _x2 = min(_gw - 12, _x1 + 980);
+    var _y1 = 48;
+    var _y2 = _gh - 24;
+    var _list = 220;
+    var _eq_x1 = _x1 + 14;
+    var _eq_x2 = _eq_x1 + _list;
+    var _box_x1 = _eq_x2 + 12;
+    var _box_x2 = _box_x1 + _list;
+    var _fx1 = _box_x2 + 16;
+    var _fx2 = _x2 - 14;
+    if (_fx2 - _fx1 < 300) {
+        _list = 168;
+        _eq_x2 = _eq_x1 + _list;
+        _box_x1 = _eq_x2 + 8;
+        _box_x2 = _box_x1 + _list;
+        _fx1 = _box_x2 + 12;
+        _fx2 = _x2 - 12;
+    }
+    var _fy1 = _y1 + 44;
+    var _fy2 = _y2 - 28;
     return {
-        x1: _x1, y1: _y1, x2: _x2, y2: _y2, mid: _mid, row: 36, vis: 8, y0: _y1 + 52,
-        eq: { x1: _x1 + 16, x2: _mid - 10 },
-        box: { x1: _mid + 10, x2: _x2 - 16 }
+        x1: _x1, y1: _y1, x2: _x2, y2: _y2, row: 34, vis: 10, y0: _y1 + 44,
+        eq: { x1: _eq_x1, x2: _eq_x2 },
+        box: { x1: _box_x1, x2: _box_x2 },
+        fiche: { x1: _fx1, y1: _fy1, x2: _fx2, y2: _fy2 },
+        resume: { x1: _fx1 + 14, y1: _fy2 - 88, x2: min(_fx1 + 220, _fx2 - 14), y2: _fy2 - 52 },
+        deplacer: { x1: _fx1 + 14, y1: _fy2 - 42, x2: min(_fx1 + 220, _fx2 - 14), y2: _fy2 - 10 }
     };
 }
 
@@ -2504,8 +2871,13 @@ function aventure_fiche_lignes(_id) {
     }
     var _types = data_creature_types_label(_c);
     if (_types != "") array_push(_out, _types);
+    var _gen = aventure_gen_espece(_slot, _sid, _possede);
+    var _calc = progression_fiche_calcul(_c, _sid, _gen);
+    array_push(_out, "Courbe  " + progression_courbe_nom(variable_struct_exists(_c, "courbe_xp") ? _c.courbe_xp : ""));
+    if (_possede) array_push(_out, "Bases au Nv." + string(_calc.niveau) + " du dresseur");
+    array_push(_out, progression_evolution_texte(_c));
     if (variable_struct_exists(_c, "stats") && is_struct(_c.stats)) {
-        var _st = _c.stats;
+        var _st = _calc.stats;
         array_push(_out, "PV " + aventure_fiche_stat(_possede, _sid, "hp", _st.hp)
             + "   ATQ " + aventure_fiche_stat(_possede, _sid, "attaque", _st.attaque)
             + "   DEF " + aventure_fiche_stat(_possede, _sid, "defense", _st.defense));
@@ -2550,8 +2922,100 @@ function aventure_menu_ouvrir_dresseur(_ctrl) {
     }
 }
 
+function aventure_resume_coup(_id) {
+    var _sid = string(_id);
+    if (_sid == "" || !variable_struct_exists(global.data_moves, _sid)) return undefined;
+    var _md = global.data_moves[$ _sid];
+    var _nom = (variable_struct_exists(_md, "nom")) ? aventure_texte(_md.nom, _sid) : _sid;
+    var _meta = string(_md[$ "type"] ?? "");
+    var _cat = string(_md[$ "categorie"] ?? "");
+    if (_cat != "") _meta += "    " + _cat;
+    _meta += "    " + string(_md[$ "attaque"] ?? 0);
+    var _desc = (variable_struct_exists(_md, "description")) ? aventure_texte(_md.description, "") : "";
+    return { nom: _nom, meta: _meta, desc: _desc };
+}
+
+function aventure_resume_pack(_slot, _uid) {
+    var _pack = {
+        nom: "Résumé",
+        sous: "",
+        desc: "",
+        evo: "",
+        stats: [],
+        talent_nom: "Aucun",
+        talent_desc: "",
+        coups: []
+    };
+    var _esp = aventure_espece_de(_slot, _uid);
+    if (_esp == "" || !variable_struct_exists(global.data_creatures, _esp)) return _pack;
+    var _c = global.data_creatures[$ _esp];
+    var _gen = aventure_gen_individu(_slot, _uid);
+    var _calc = progression_fiche_calcul(_c, _esp, _gen);
+    var _hp = aventure_hp(_slot, _uid);
+    _pack.nom = aventure_nom(_esp);
+    var _sous = "Nv." + string(_calc.niveau) + "    " + progression_nature_nom(_calc.nature);
+    var _types = data_creature_types_label(_c);
+    if (_types != "") _sous += "    " + _types;
+    _pack.sous = _sous;
+    if (variable_struct_exists(_c, "description")) _pack.desc = aventure_texte(_c.description, "");
+    _pack.evo = progression_evolution_texte(_c);
+    var _ids = progression_stats_ids();
+    var _labs = ["PV", "ATQ", "DEF", "ASP", "DSP", "VIT"];
+    for (var i = 0; i < array_length(_ids); i++) {
+        var _k = _ids[i];
+        var _val = _calc.stats[$ _k] ?? 0;
+        if (_k == "hp") _val = string(_hp.hp) + " / " + string(_hp.max);
+        array_push(_pack.stats, resume_stat_ligne(_labs[i], _val, _calc.pt[$ _k] ?? 0, _calc.pe[$ _k] ?? 0));
+    }
+    var _tid = variable_struct_exists(_c, "talent") ? string(_c.talent) : "";
+    if (_tid != "" && _tid != "none" && variable_struct_exists(global.data_talents, _tid)) {
+        var _tal = global.data_talents[$ _tid];
+        _pack.talent_nom = (variable_struct_exists(_tal, "nom")) ? aventure_texte(_tal.nom, _tid) : _tid;
+        if (variable_struct_exists(_tal, "description")) _pack.talent_desc = aventure_texte(_tal.description, "");
+    }
+    var _vus = [];
+    if (variable_struct_exists(_c, "moves") && is_array(_c.moves)) {
+        for (var m = 0; m < array_length(_c.moves); m++) {
+            var _carte = aventure_resume_coup(_c.moves[m]);
+            if (_carte == undefined) continue;
+            array_push(_pack.coups, _carte);
+            array_push(_vus, string(_c.moves[m]));
+        }
+    }
+    var _ind = aventure_individu(_slot, _uid);
+    if (is_struct(_ind)) {
+        var _appris = progression_coups_copier(_ind[$ "coups"]);
+        for (var a = 0; a < array_length(_appris); a++) {
+            var _deja = false;
+            for (var v = 0; v < array_length(_vus); v++) {
+                if (_vus[v] == _appris[a]) _deja = true;
+            }
+            if (_deja) continue;
+            var _extra = aventure_resume_coup(_appris[a]);
+            if (_extra != undefined) array_push(_pack.coups, _extra);
+        }
+    }
+    return _pack;
+}
+
+function aventure_resume_step(_ctrl) {
+    if (!variable_instance_exists(_ctrl, "resume_scroll")) _ctrl.resume_scroll = 0;
+    var _uid = variable_instance_exists(_ctrl, "resume_uid") ? string(_ctrl.resume_uid) : "";
+    var _m = resume_plein_ecran_mesurer(aventure_resume_pack(_ctrl.slot, _uid));
+    _ctrl.resume_scroll = resume_plein_ecran_regler(_ctrl.resume_scroll, _m.max);
+    if (aventure_clic(_m.retour.x1, _m.retour.y1, _m.retour.x2, _m.retour.y2)) _ctrl.menu = "equipe";
+    if (InputPressed(INPUT_VERB.ACCEPT) || InputPressed(INPUT_VERB.PAUSE) || InputPressed(INPUT_VERB.CANCEL)) {
+        _ctrl.menu = "equipe";
+    }
+}
+
 function aventure_menu_step(_ctrl) {
     if (_ctrl.menu == "") return;
+    if (_ctrl.menu == "resume") {
+        aventure_resume_step(_ctrl);
+        aventure_hero_animer(_ctrl.joueur, "idle", _ctrl.dir_x, _ctrl.dir_y);
+        return;
+    }
     if (!variable_instance_exists(_ctrl, "menu_i")) _ctrl.menu_i = 0;
     if (_ctrl.menu == "racine") {
         var _pages = ["equipe", "registre", "dresseur"];
@@ -2582,7 +3046,7 @@ function aventure_menu_step(_ctrl) {
         if (_ctrl.dr_i < _ctrl.dr_scroll) _ctrl.dr_scroll = _ctrl.dr_i;
         if (_ctrl.dr_i >= _ctrl.dr_scroll + _rg.vis) _ctrl.dr_scroll = _ctrl.dr_i - _rg.vis + 1;
         if (_ctrl.dr_scroll < 0) _ctrl.dr_scroll = 0;
-        var _dl = aventure_colonne_lignes(_ids, _ctrl.dr_scroll, _rg.liste.x1, _rg.y0, _rg.x2 - 16, _rg.vis, _rg.row);
+        var _dl = aventure_colonne_lignes(_ids, _ctrl.dr_scroll, _rg.liste.x1, _rg.y0, _rg.liste.x2, _rg.vis, _rg.row);
         for (var d = 0; d < array_length(_dl); d++) {
             if (aventure_clic(_dl[d].x1, _dl[d].y1, _dl[d].x2, _dl[d].y2)) {
                 _ctrl.dr_i = _dl[d].idx;
@@ -2598,7 +3062,6 @@ function aventure_menu_step(_ctrl) {
         return;
     }
     if (_ctrl.menu == "equipe") {
-        var _depuis = (_ctrl.eq_col == 1) ? "boite" : "equipe";
         var _ids = (_ctrl.eq_col == 1) ? _ctrl.slot.boite : _ctrl.slot.equipe;
         var _n = array_length(_ids);
         if (InputPressed(INPUT_VERB.UP) && _ctrl.eq_i > 0) _ctrl.eq_i--;
@@ -2611,7 +3074,6 @@ function aventure_menu_step(_ctrl) {
             _ctrl.eq_col = 1;
             _ctrl.eq_i = 0;
         }
-        _depuis = (_ctrl.eq_col == 1) ? "boite" : "equipe";
         _ids = (_ctrl.eq_col == 1) ? _ctrl.slot.boite : _ctrl.slot.equipe;
         _n = array_length(_ids);
         if (_ctrl.eq_i >= _n) _ctrl.eq_i = max(0, _n - 1);
@@ -2632,7 +3094,6 @@ function aventure_menu_step(_ctrl) {
         for (var i = 0; i < array_length(_lignes); i++) {
             if (aventure_clic(_lignes[i].x1, _lignes[i].y1, _lignes[i].x2, _lignes[i].y2)) {
                 _ctrl.eq_i = _lignes[i].idx;
-                aventure_deplacer(_ctrl.slot, _depuis, _lignes[i].idx);
             }
         }
         var _lignes_b = aventure_colonne_lignes(_autre_ids, _autre_scroll, _autre.x1, _g.y0, _autre.x2, _g.vis, _g.row);
@@ -2640,10 +3101,18 @@ function aventure_menu_step(_ctrl) {
             if (aventure_clic(_lignes_b[j].x1, _lignes_b[j].y1, _lignes_b[j].x2, _lignes_b[j].y2)) {
                 _ctrl.eq_col = (_autre_nom == "boite") ? 1 : 0;
                 _ctrl.eq_i = _lignes_b[j].idx;
-                aventure_deplacer(_ctrl.slot, _autre_nom, _lignes_b[j].idx);
             }
         }
-        if ((InputPressed(INPUT_VERB.ACCEPT) || InputPressed(INPUT_VERB.ACTION)) && _n > 0) {
+        if (_n > 0 && aventure_clic(_g.resume.x1, _g.resume.y1, _g.resume.x2, _g.resume.y2)) {
+            _ctrl.resume_uid = string(_ids[_ctrl.eq_i]);
+            _ctrl.resume_scroll = 0;
+            _ctrl.menu = "resume";
+            aventure_hero_animer(_ctrl.joueur, "idle", _ctrl.dir_x, _ctrl.dir_y);
+            return;
+        }
+        var _bouge = (InputPressed(INPUT_VERB.ACCEPT) || InputPressed(INPUT_VERB.ACTION));
+        if (_n > 0 && aventure_clic(_g.deplacer.x1, _g.deplacer.y1, _g.deplacer.x2, _g.deplacer.y2)) _bouge = true;
+        if (_bouge && _n > 0) {
             aventure_deplacer(_ctrl.slot, (_ctrl.eq_col == 1) ? "boite" : "equipe", _ctrl.eq_i);
         }
     } else {
@@ -2664,8 +3133,205 @@ function aventure_menu_step(_ctrl) {
     aventure_hero_animer(_ctrl.joueur, "idle", _ctrl.dir_x, _ctrl.dir_y);
 }
 
+function aventure_fiche_menu(_slot, _sid, _g, _depuis) {
+    var _f = _g.fiche;
+    draw_set_color(make_color_rgb(18, 26, 38));
+    draw_rectangle(_f.x1, _f.y1, _f.x2, _f.y2, false);
+    draw_set_color(make_color_rgb(212, 168, 72));
+    draw_rectangle(_f.x1, _f.y1, _f.x2, _f.y2, true);
+    var _esp = aventure_espece_de(_slot, _sid);
+    if (_esp == "" || !variable_struct_exists(global.data_creatures, _esp)) {
+        draw_set_color(make_color_rgb(160, 170, 188));
+        draw_text(_f.x1 + 16, _f.y1 + 16, "Choisis une créature.");
+        return;
+    }
+    var _c = global.data_creatures[$ _esp];
+    var _gen = aventure_gen_individu(_slot, _sid);
+    var _calc = progression_fiche_calcul(_c, _esp, _gen);
+    var _px = _f.x1 + 14;
+    var _py = _f.y1 + 14;
+    draw_set_color(make_color_rgb(28, 36, 52));
+    draw_rectangle(_px, _py, _px + 84, _py + 84, false);
+    var _spr = creature_ow_sprite_mode(_esp, 0, 1, "idle");
+    if (sprite_exists(_spr)) {
+        var _sw = max(1, sprite_get_width(_spr));
+        var _sh = max(1, sprite_get_height(_spr));
+        var _sc = min(72 / _sw, 72 / _sh);
+        var _left = _px + (84 - _sw * _sc) * 0.5;
+        var _top = _py + (84 - _sh * _sc) * 0.5;
+        draw_sprite_ext(_spr, 0, _left + sprite_get_xoffset(_spr) * _sc, _top + sprite_get_yoffset(_spr) * _sc, _sc, _sc, 0, c_white, 1);
+    }
+    var _tx = _px + 96;
+    draw_set_color(c_white);
+    draw_text(_tx, _py, aventure_nom(_esp));
+    draw_set_color(make_color_rgb(236, 208, 120));
+    draw_text(_tx, _py + 22, "Nv." + string(_calc.niveau) + "    " + progression_nature_nom(_calc.nature));
+    var _tend = progression_nature_tendance(_calc.nature);
+    draw_set_color(make_color_rgb(160, 176, 198));
+    if (_tend != "") draw_text(_tx, _py + 42, _tend);
+    var _types = data_creature_types_label(_c);
+    var _meta = "Courbe  " + progression_courbe_nom(variable_struct_exists(_c, "courbe_xp") ? _c.courbe_xp : "");
+    if (_types != "") _meta = _types + "    " + _meta;
+    draw_set_color(make_color_rgb(160, 176, 198));
+    draw_text(_tx, _py + 62, _meta);
+    var _hp = aventure_hp(_slot, _sid);
+    var _hy = _py + 96;
+    draw_set_color(c_white);
+    draw_text(_px, _hy, "PV  " + string(_hp.hp) + " / " + string(_hp.max));
+    var _bar_x = _px + 130;
+    var _bar_w = max(40, _f.x2 - 16 - _bar_x);
+    draw_set_color(make_color_rgb(40, 48, 60));
+    draw_rectangle(_bar_x, _hy + 2, _bar_x + _bar_w, _hy + 14, false);
+    draw_set_color(make_color_rgb(86, 168, 96));
+    draw_rectangle(_bar_x, _hy + 2, _bar_x + _bar_w * clamp(_hp.hp / max(1, _hp.max), 0, 1), _hy + 14, false);
+
+    var _y = _hy + 28;
+    draw_set_color(make_color_rgb(160, 176, 198));
+    draw_text(_px, _y, "Évolution");
+    draw_set_color(c_white);
+    draw_text(_px, _y + 18, progression_evolution_texte(_c));
+    _y += 44;
+    draw_set_color(make_color_rgb(160, 176, 198));
+    draw_text(_px, _y, "Talent");
+    var _talent = "Aucun";
+    var _tid = variable_struct_exists(_c, "talent") ? string(_c.talent) : "";
+    if (_tid != "" && _tid != "none" && variable_struct_exists(global.data_talents, _tid)) {
+        var _tal = global.data_talents[$ _tid];
+        _talent = (is_struct(_tal) && variable_struct_exists(_tal, "nom")) ? aventure_texte(_tal.nom, _tid) : _tid;
+    }
+    draw_set_color(c_white);
+    draw_text(_px, _y + 18, _talent);
+    _y += 44;
+
+    var _stop = _g.resume.y1 - 8;
+    if (_y < _stop - 20) {
+        draw_set_color(make_color_rgb(160, 176, 198));
+        draw_text(_px, _y, "Stat");
+        draw_text(_px + 64, _y, "Valeur");
+        draw_text(_px + 140, _y, "PT");
+        draw_text(_px + 188, _y, "PE");
+        _y += 20;
+        var _ids = progression_stats_ids();
+        var _labs = ["PV", "ATQ", "DEF", "ASP", "DSP", "VIT"];
+        for (var i = 0; i < array_length(_ids); i++) {
+            if (_y > _stop - 18) break;
+            var _k = _ids[i];
+            if (i mod 2 == 0) {
+                draw_set_color(make_color_rgb(24, 32, 46));
+                draw_rectangle(_px - 4, _y - 2, _f.x2 - 12, _y + 16, false);
+            }
+            draw_set_color(make_color_rgb(210, 216, 230));
+            draw_text(_px, _y, _labs[i]);
+            draw_set_color(c_white);
+            draw_text(_px + 64, _y, string(_calc.stats[$ _k] ?? 0));
+            draw_set_color(make_color_rgb(236, 208, 120));
+            draw_text(_px + 140, _y, string(_calc.pt[$ _k] ?? 0));
+            draw_set_color(make_color_rgb(140, 196, 176));
+            draw_text(_px + 188, _y, string(_calc.pe[$ _k] ?? 0));
+            _y += 20;
+        }
+    }
+    _y += 6;
+    if (_y < _stop - 36 && variable_struct_exists(_c, "moves") && is_array(_c.moves)) {
+        var _mv = "";
+        for (var m = 0; m < array_length(_c.moves); m++) {
+            var _mid = string(_c.moves[m]);
+            if (_mid == "" || !variable_struct_exists(global.data_moves, _mid)) continue;
+            var _md = global.data_moves[$ _mid];
+            var _mn = (is_struct(_md) && variable_struct_exists(_md, "nom")) ? aventure_texte(_md.nom, _mid) : _mid;
+            if (_mv != "") _mv += ", ";
+            _mv += _mn;
+        }
+        var _ind_mv = aventure_individu(_slot, _sid);
+        if (is_struct(_ind_mv)) {
+            var _appris = progression_coups_copier(_ind_mv[$ "coups"]);
+            for (var _ai = 0; _ai < array_length(_appris); _ai++) {
+                var _aid = _appris[_ai];
+                if (!variable_struct_exists(global.data_moves, _aid)) continue;
+                var _deja_mv = false;
+                if (variable_struct_exists(_c, "moves") && is_array(_c.moves)) {
+                    for (var _bi = 0; _bi < array_length(_c.moves); _bi++) {
+                        if (string(_c.moves[_bi]) == _aid) _deja_mv = true;
+                    }
+                }
+                if (_deja_mv) continue;
+                var _ad = global.data_moves[$ _aid];
+                var _an = (is_struct(_ad) && variable_struct_exists(_ad, "nom")) ? aventure_texte(_ad.nom, _aid) : _aid;
+                if (_mv != "") _mv += ", ";
+                _mv += _an;
+            }
+        }
+        if (_mv != "") {
+            draw_set_color(make_color_rgb(160, 176, 198));
+            draw_text(_px, _y, "Coups");
+            draw_set_color(c_white);
+            draw_text(_px, _y + 18, debug_menu_clip_text(_mv, _f.x2 - _px - 20));
+            _y += 40;
+        }
+    }
+    var _rb = _g.resume;
+    draw_set_color(make_color_rgb(72, 58, 28));
+    draw_rectangle(_rb.x1, _rb.y1, _rb.x2, _rb.y2, false);
+    draw_set_color(make_color_rgb(212, 168, 72));
+    draw_rectangle(_rb.x1, _rb.y1, _rb.x2, _rb.y2, true);
+    draw_set_color(c_white);
+    draw_text(_rb.x1 + 12, _rb.y1 + 8, "Résumé");
+    var _b = _g.deplacer;
+    draw_set_color(make_color_rgb(55, 85, 140));
+    draw_rectangle(_b.x1, _b.y1, _b.x2, _b.y2, false);
+    draw_set_color(make_color_rgb(180, 200, 230));
+    draw_rectangle(_b.x1, _b.y1, _b.x2, _b.y2, true);
+    draw_set_color(c_white);
+    var _lib = (_depuis == "boite") ? "Vers l'équipe" : "Vers la boîte";
+    draw_text(_b.x1 + 12, _b.y1 + 8, _lib);
+}
+
+function aventure_dresseur_panneau(_slot, _rg) {
+    var _x = _rg.detail.x1;
+    var _y = _rg.y0;
+    var _id = aventure_dresseur_id(_slot);
+    var _niv = aventure_niveau(_slot);
+    var _xp = aventure_xp(_slot);
+    var _courbe = aventure_courbe(_slot);
+    draw_set_color(make_color_rgb(18, 26, 38));
+    draw_rectangle(_x, _y, _rg.detail.x2, _y + 168, false);
+    draw_set_color(make_color_rgb(212, 168, 72));
+    draw_rectangle(_x, _y, _rg.detail.x2, _y + 168, true);
+    draw_set_color(c_white);
+    draw_text(_x + 14, _y + 12, aventure_dresseur_nom(_id));
+    draw_set_color(make_color_rgb(236, 208, 120));
+    draw_text(_x + 14, _y + 36, "Nv." + string(_niv));
+    draw_set_color(make_color_rgb(160, 176, 198));
+    draw_text(_x + 14, _y + 58, "Courbe  " + progression_courbe_nom(_courbe));
+    var _bar_x = _x + 14;
+    var _bar_w = max(40, _rg.detail.x2 - _bar_x - 16);
+    var _by = _y + 92;
+    if (_niv >= progression_niveau_max()) {
+        draw_set_color(c_white);
+        draw_text(_bar_x, _by, "XP  niveau maximum");
+        return;
+    }
+    var _cout = max(1, progression_xp_cout(_niv, _courbe));
+    var _ratio = clamp(_xp / _cout, 0, 1);
+    draw_set_color(make_color_rgb(160, 176, 198));
+    draw_text(_bar_x, _by, "XP  " + string(_xp) + " / " + string(_cout));
+    draw_set_color(make_color_rgb(40, 48, 60));
+    draw_rectangle(_bar_x, _by + 24, _bar_x + _bar_w, _by + 38, false);
+    draw_set_color(make_color_rgb(90, 140, 210));
+    draw_rectangle(_bar_x, _by + 24, _bar_x + _bar_w * _ratio, _by + 38, false);
+}
+
 function aventure_menu_draw(_ctrl) {
     if (_ctrl.menu == "") return;
+    if (_ctrl.menu == "resume") {
+        var _uid = variable_instance_exists(_ctrl, "resume_uid") ? string(_ctrl.resume_uid) : "";
+        var _scroll = variable_instance_exists(_ctrl, "resume_scroll") ? _ctrl.resume_scroll : 0;
+        draw_set_font(fnt_base);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+        resume_plein_ecran_dessiner(aventure_resume_pack(_ctrl.slot, _uid), _scroll);
+        return;
+    }
     var _gw = display_get_gui_width();
     var _gh = display_get_gui_height();
     draw_set_alpha(0.45);
@@ -2708,7 +3374,7 @@ function aventure_menu_draw(_ctrl) {
         draw_set_color(make_color_rgb(160, 170, 188));
         draw_text(_rd.x1 + 16, _rd.y2 - 26, "Les deux premiers de l'équipe combattent avec lui. Échap menu");
         var _dids = variable_instance_exists(_ctrl, "dr_ids") ? _ctrl.dr_ids : [];
-        var _ddl = aventure_colonne_lignes(_dids, _ctrl.dr_scroll, _rd.liste.x1, _rd.y0, _rd.x2 - 16, _rd.vis, _rd.row);
+        var _ddl = aventure_colonne_lignes(_dids, _ctrl.dr_scroll, _rd.liste.x1, _rd.y0, _rd.liste.x2, _rd.vis, _rd.row);
         for (var di = 0; di < array_length(_ddl); di++) {
             var _seldr = (_ddl[di].idx == _ctrl.dr_i);
             var _choisi = (string(_ddl[di].id) == aventure_dresseur_id(_ctrl.slot));
@@ -2718,6 +3384,7 @@ function aventure_menu_draw(_ctrl) {
             var _marque_d = _choisi ? "  · en jeu" : "";
             draw_text(_ddl[di].x1 + 8, _ddl[di].y1 + 6, aventure_dresseur_nom(_ddl[di].id) + _marque_d);
         }
+        aventure_dresseur_panneau(_ctrl.slot, _rd);
         return;
     }
     if (_ctrl.menu == "equipe") {
@@ -2727,10 +3394,10 @@ function aventure_menu_draw(_ctrl) {
         draw_set_color(make_color_rgb(212, 168, 72));
         draw_rectangle(_g.x1, _g.y1, _g.x2, _g.y2, true);
         draw_set_color(c_white);
-        draw_text(_g.x1 + 16, _g.y1 + 12, "Équipe  " + string(array_length(_ctrl.slot.equipe)) + "/" + string(aventure_equipe_max()) + "   ·   dresseur " + aventure_dresseur_nom(aventure_dresseur_id(_ctrl.slot)));
-        draw_text(_g.mid + 10, _g.y1 + 12, "Boîte  " + string(array_length(_ctrl.slot.boite)));
+        draw_text(_g.eq.x1, _g.y1 + 12, "Équipe  " + string(array_length(_ctrl.slot.equipe)) + "/" + string(aventure_equipe_max()));
+        draw_text(_g.box.x1, _g.y1 + 12, "Boîte  " + string(array_length(_ctrl.slot.boite)));
         draw_set_color(make_color_rgb(160, 170, 188));
-        draw_text(_g.x1 + 16, _g.y2 - 26, "Les deux premiers sont sur le terrain, avec le dresseur. Échap menu");
+        draw_text(_g.x1 + 16, _g.y2 - 22, "↑↓ choisir · Résumé ouvre la page · Entrée déplace · Échap menu");
         var _cols = [
             { ids: _ctrl.slot.equipe, scroll: _ctrl.eq_scroll, zone: _g.eq, on: _ctrl.eq_col == 0 },
             { ids: _ctrl.slot.boite, scroll: _ctrl.box_scroll, zone: _g.box, on: _ctrl.eq_col == 1 }
@@ -2746,13 +3413,25 @@ function aventure_menu_draw(_ctrl) {
                 var _sel = _col.on && (_lignes[i].idx == _ctrl.eq_i);
                 draw_set_color(_sel ? make_color_rgb(55, 85, 140) : make_color_rgb(28, 36, 52));
                 draw_rectangle(_lignes[i].x1, _lignes[i].y1, _lignes[i].x2, _lignes[i].y2, false);
+                if (_sel) {
+                    draw_set_color(make_color_rgb(212, 168, 72));
+                    draw_rectangle(_lignes[i].x1, _lignes[i].y1, _lignes[i].x1 + 4, _lignes[i].y2, false);
+                }
                 draw_set_color(c_white);
-                var _etiquette = aventure_nom(_lignes[i].id);
+                var _gid = string(_lignes[i].id);
+                var _etiquette = aventure_nom_de(_ctrl.slot, _gid);
+                var _ind_l = aventure_individu(_ctrl.slot, _gid);
+                if (is_struct(_ind_l)) _etiquette += "  " + progression_nature_nom(string(_ind_l[$ "nature"] ?? ""));
+                _etiquette += "  Nv." + string(aventure_niveau(_ctrl.slot));
                 if (c == 0 && _lignes[i].idx < 2) _etiquette += "  · terrain";
                 else if (c == 0) _etiquette += "  · banc";
-                draw_text(_lignes[i].x1 + 8, _lignes[i].y1 + 6, _etiquette);
+                draw_text(_lignes[i].x1 + 10, _lignes[i].y1 + 6, debug_menu_clip_text(_etiquette, _lignes[i].x2 - _lignes[i].x1 - 16));
             }
         }
+        var _fid = "";
+        var _liste_sel = (_ctrl.eq_col == 1) ? _ctrl.slot.boite : _ctrl.slot.equipe;
+        if (_ctrl.eq_i >= 0 && _ctrl.eq_i < array_length(_liste_sel)) _fid = string(_liste_sel[_ctrl.eq_i]);
+        aventure_fiche_menu(_ctrl.slot, _fid, _g, (_ctrl.eq_col == 1) ? "boite" : "equipe");
         return;
     }
     var _rg = aventure_registre_geom();
@@ -2870,7 +3549,7 @@ function aventure_creer() {
     slot.x = _spot.x;
     slot.y = _spot.y;
 
-    var _lead = (array_length(slot.equipe) > 0) ? string(slot.equipe[0]) : "";
+    var _lead = (array_length(slot.equipe) > 0) ? aventure_espece_de(slot, slot.equipe[0]) : "";
     joueur = aventure_spawn_corps(slot.x, slot.y, "joueur", "", "joueur", "");
     dir_x = slot.dir_x;
     dir_y = slot.dir_y;
@@ -2935,6 +3614,7 @@ function aventure_creer() {
     admin_ids = aventure_catalog();
     admin_focus = 0;
     admin_scroll = 0;
+    admin_niveau = aventure_niveau(slot);
     hud_scroll = 0;
     intro = 0;
     intro_id = "";
@@ -2979,7 +3659,7 @@ function aventure_creer() {
     aventure_camera_init(id);
 }
 
-function aventure_poser(_ctrl, _creature_id) {
+function aventure_poser(_ctrl, _creature_id, _niveau = undefined) {
     var _cid = string(_creature_id);
     if (_cid == "" || !variable_struct_exists(global.data_creatures, _cid)) return;
     var _face = aventure_devant(_ctrl.joueur.av_x, _ctrl.joueur.av_y, _ctrl.dir_x, _ctrl.dir_y, 64);
@@ -2989,16 +3669,24 @@ function aventure_poser(_ctrl, _creature_id) {
         data_toast("Pas de place libre devant toi");
         return;
     }
+    var _courbe = aventure_courbe_espece(_cid);
+    var _gen = progression_generer(_courbe);
+    var _niv = progression_niveau_defaut();
+    if (is_real(_niveau)) _niv = _niveau;
+    else if (variable_instance_exists(_ctrl, "admin_niveau")) _niv = _ctrl.admin_niveau;
+    _gen.niveau = clamp(floor(_niv), progression_niveau_min(), progression_niveau_max());
     var _enc = {
         id: "enc_" + string(current_time) + "_" + string(irandom(9999)),
         creature: _cid,
         x: _spot.x,
-        y: _spot.y
+        y: _spot.y,
+        niveau: _gen.niveau,
+        generation: _gen
     };
     array_push(_ctrl.slot.rencontres, _enc);
     aventure_spawn_corps(_spot.x, _spot.y, "rencontre", _cid, _enc.id, aventure_nom(_cid));
     aventure_ecrire_saves();
-    data_toast(aventure_nom(_cid) + " est sur la carte");
+    data_toast(aventure_nom(_cid) + "  Nv." + string(_gen.niveau) + " est en face");
 }
 
 function aventure_parler(_ctrl) {
@@ -3036,11 +3724,17 @@ function aventure_lancer_rencontre(_ctrl) {
         return;
     }
     var _eq = [];
+    var _file = [];
     aventure_slot_assurer(_ctrl.slot);
     for (var j = 0; j < array_length(_ctrl.slot.equipe); j++) {
         var _rid = string(_ctrl.slot.equipe[j]);
+        var _esp = aventure_espece_de(_ctrl.slot, _rid);
         var _hp = aventure_hp(_ctrl.slot, _rid);
-        if (_hp.hp > 0 && variable_struct_exists(global.data_creatures, _rid)) array_push(_eq, _rid);
+        if (_hp.hp <= 0 || _esp == "" || !variable_struct_exists(global.data_creatures, _esp)) continue;
+        array_push(_eq, _esp);
+        var _gcombat = aventure_gen_individu(_ctrl.slot, _rid);
+        _gcombat.prog_uid = _rid;
+        array_push(_file, { espece: _esp, uid: _rid, gen: _gcombat });
     }
     if (array_length(_eq) == 0) {
         data_toast("Aucune créature de l'équipe ne peut combattre");
@@ -3050,6 +3744,13 @@ function aventure_lancer_rencontre(_ctrl) {
         return;
     }
     aventure_ajouter_vu(_ctrl.slot, _enc.creature);
+    if (!variable_struct_exists(_enc, "generation") || !is_struct(_enc.generation)) {
+        var _courbe_s = aventure_courbe_espece(string(_enc.creature));
+        _enc.generation = progression_generer(_courbe_s);
+    }
+    if (variable_struct_exists(_enc, "niveau")) {
+        _enc.generation.niveau = clamp(floor(progression_lire_nombre(_enc.niveau, 1)), progression_niveau_min(), progression_niveau_max());
+    }
     _ctrl.slot.x = _ctrl.joueur.av_x;
     _ctrl.slot.y = _ctrl.joueur.av_y;
     _ctrl.slot.dir_x = _ctrl.dir_x;
@@ -3081,6 +3782,11 @@ function aventure_lancer_rencontre(_ctrl) {
     global.aventure_grille = _ctrl.grille;
     global.aventure_cases_joueur = _ctrl.grille.joueur;
     global.aventure_cases_ennemi = _ctrl.grille.ennemi;
+    global.progression_joueurs = {};
+    global.progression_file = _file;
+    global.progression_sauvage = _enc.generation;
+    global.progression_sauvage_id = string(_enc.creature);
+    global.progression_reserve = { niveau: aventure_niveau(_ctrl.slot), xp: aventure_xp(_ctrl.slot) };
     global.aventure_sur_place = true;
     _ctrl.en_combat = true;
     _ctrl.mise = false;
@@ -3128,15 +3834,28 @@ function aventure_hud_zones() {
     };
 }
 
+function aventure_admin_chrome() {
+    var _z = aventure_hud_zones();
+    var _c = _z.catalog;
+    var _y = _c.y1 + 36;
+    return {
+        moins: { x1: _c.x1 + 12, y1: _y, x2: _c.x1 + 44, y2: _y + 28 },
+        plus: { x1: _c.x1 + 132, y1: _y, x2: _c.x1 + 164, y2: _y + 28 },
+        equipe: { x1: _c.x1 + 180, y1: _y, x2: min(_c.x2 - 12, _c.x1 + 340), y2: _y + 28 },
+        rows_y: _y + 36
+    };
+}
+
 function aventure_admin_lignes(_ctrl) {
     var _z = aventure_hud_zones();
+    var _ch = aventure_admin_chrome();
     var _ids = _ctrl.admin_ids;
     var _n = array_length(_ids);
-    var _vis = 6;
+    var _vis = 5;
     var _row = 36;
     var _x1 = _z.catalog.x1 + 12;
     var _x2 = _z.catalog.x2 - 12;
-    var _y = _z.catalog.y1 + 40;
+    var _y = _ch.rows_y;
     var _scroll = _ctrl.admin_scroll;
     if (_scroll < 0) _scroll = 0;
     var _maxs = max(0, _n - _vis);
@@ -3905,7 +4624,8 @@ function aventure_step() {
     if (variable_instance_exists(id, "mise") && mise) return;
 
     if (keyboard_check_pressed(vk_escape)) {
-        if (menu == "equipe" || menu == "registre" || menu == "dresseur") menu = "racine";
+        if (menu == "resume") menu = "equipe";
+        else if (menu == "equipe" || menu == "registre" || menu == "dresseur") menu = "racine";
         else if (menu == "racine") menu = "";
         else if (soleil) soleil = false;
         else if (admin) admin = false;
@@ -3916,27 +4636,28 @@ function aventure_step() {
             soleil = false;
         }
     }
-    if (keyboard_check_pressed(ord("C"))) {
-        menu = (menu == "equipe") ? "" : "equipe";
-        admin = false;
-        soleil = false;
-    }
-    if (keyboard_check_pressed(ord("R"))) {
-        menu = (menu == "registre") ? "" : "registre";
-        admin = false;
-        soleil = false;
-    }
-
     var _z = aventure_hud_zones();
-    if (aventure_clic(_z.eq_btn.x1, _z.eq_btn.y1, _z.eq_btn.x2, _z.eq_btn.y2)) {
-        menu = (menu == "equipe") ? "" : "equipe";
-        admin = false;
-        soleil = false;
-    }
-    if (aventure_clic(_z.dex_btn.x1, _z.dex_btn.y1, _z.dex_btn.x2, _z.dex_btn.y2)) {
-        menu = (menu == "registre") ? "" : "registre";
-        admin = false;
-        soleil = false;
+    if (menu != "resume") {
+        if (keyboard_check_pressed(ord("C"))) {
+            menu = (menu == "equipe") ? "" : "equipe";
+            admin = false;
+            soleil = false;
+        }
+        if (keyboard_check_pressed(ord("R"))) {
+            menu = (menu == "registre") ? "" : "registre";
+            admin = false;
+            soleil = false;
+        }
+        if (aventure_clic(_z.eq_btn.x1, _z.eq_btn.y1, _z.eq_btn.x2, _z.eq_btn.y2)) {
+            menu = (menu == "equipe") ? "" : "equipe";
+            admin = false;
+            soleil = false;
+        }
+        if (aventure_clic(_z.dex_btn.x1, _z.dex_btn.y1, _z.dex_btn.x2, _z.dex_btn.y2)) {
+            menu = (menu == "registre") ? "" : "registre";
+            admin = false;
+            soleil = false;
+        }
     }
     if (menu != "") {
         aventure_menu_step(id);
@@ -3970,7 +4691,7 @@ function aventure_step() {
     var _mx = device_mouse_x_to_gui(0);
     var _my = device_mouse_y_to_gui(0);
     var _row_h = 76;
-    var _top = _z.panel.y1 + 148;
+    var _top = _z.panel.y1 + 176;
     var _vis = max(1, floor((_z.panel.y2 - 28 - _top) / _row_h));
     var _reg_n = array_length(slot.equipe);
     var _max_hud = max(0, _reg_n - _vis);
@@ -3999,10 +4720,21 @@ function aventure_step() {
     }
 
     if (admin) {
+        if (!variable_instance_exists(id, "admin_niveau")) admin_niveau = aventure_niveau(slot);
+        admin_niveau = clamp(floor(admin_niveau), progression_niveau_min(), progression_niveau_max());
+        if (InputPressed(INPUT_VERB.LEFT)) admin_niveau = max(progression_niveau_min(), admin_niveau - 1);
+        if (InputPressed(INPUT_VERB.RIGHT)) admin_niveau = min(progression_niveau_max(), admin_niveau + 1);
+        var _ch = aventure_admin_chrome();
+        if (aventure_clic(_ch.moins.x1, _ch.moins.y1, _ch.moins.x2, _ch.moins.y2)) {
+            admin_niveau = max(progression_niveau_min(), admin_niveau - 1);
+        }
+        if (aventure_clic(_ch.plus.x1, _ch.plus.y1, _ch.plus.x2, _ch.plus.y2)) {
+            admin_niveau = min(progression_niveau_max(), admin_niveau + 1);
+        }
         var _na = array_length(admin_ids);
         if (InputPressed(INPUT_VERB.UP) && admin_focus > 0) admin_focus--;
         if (InputPressed(INPUT_VERB.DOWN) && admin_focus < _na - 1) admin_focus++;
-        var _vis_a = 6;
+        var _vis_a = 5;
         if (admin_focus < admin_scroll) admin_scroll = admin_focus;
         if (admin_focus >= admin_scroll + _vis_a) admin_scroll = admin_focus - _vis_a + 1;
         if (point_in_rectangle(_mx, _my, _z.catalog.x1, _z.catalog.y1, _z.catalog.x2, _z.catalog.y2)) {
@@ -4017,8 +4749,15 @@ function aventure_step() {
                 aventure_poser(id, _ligne.id);
             }
         }
+        if (_na > 0 && aventure_clic(_ch.equipe.x1, _ch.equipe.y1, _ch.equipe.x2, _ch.equipe.y2)) {
+            var _ajout = string(admin_ids[admin_focus]);
+            var _ou_ad = aventure_ajouter_pris(slot, _ajout);
+            if (_ou_ad == "equipe") data_toast(aventure_nom(_ajout) + " rejoint l'équipe");
+            else if (_ou_ad == "boite") data_toast(aventure_nom(_ajout) + " rejoint la boîte");
+            aventure_ecrire_saves();
+        }
         if ((InputPressed(INPUT_VERB.ACCEPT) || InputPressed(INPUT_VERB.ACTION)) && _na > 0) {
-            aventure_poser(id, admin_ids[admin_focus]);
+            aventure_poser(id, admin_ids[admin_focus], admin_niveau);
         }
         aventure_hero_animer(joueur, "idle", dir_x, dir_y);
         return;
@@ -4250,7 +4989,8 @@ function aventure_suite_ids(_ctrl) {
     var _eq = _ctrl.slot.equipe;
     for (var i = 0; i < array_length(_eq); i++) {
         var _id = string(_eq[i]);
-        if (!variable_struct_exists(global.data_creatures, _id)) continue;
+        var _esp = aventure_espece_de(_ctrl.slot, _id);
+        if (_esp == "" || !variable_struct_exists(global.data_creatures, _esp)) continue;
         if (aventure_hp(_ctrl.slot, _id).hp <= 0) continue;
         array_push(_out, _id);
     }
@@ -4283,12 +5023,17 @@ function aventure_suite_sync(_ctrl) {
     var _ids = aventure_suite_terrain(_ctrl);
     with (obj_av_corps) {
         if (!variable_instance_exists(id, "av_kind") || av_kind != "equipe") continue;
-        if (!aventure_contient(_ids, av_creature)) instance_destroy();
+        var _garde = false;
+        for (var _k = 0; _k < array_length(_ids); _k++) {
+            if (string(av_id) == "suite_" + string(_ids[_k])) _garde = true;
+        }
+        if (!_garde) instance_destroy();
     }
     for (var i = 0; i < array_length(_ids); i++) {
         var _sid = "suite_" + _ids[i];
         if (aventure_corps_par_id(_sid) != noone) continue;
-        var _inst = aventure_spawn_corps(_ctrl.joueur.av_x, _ctrl.joueur.av_y, "equipe", _ids[i], _sid, "");
+        var _esp = aventure_espece_de(_ctrl.slot, _ids[i]);
+        var _inst = aventure_spawn_corps(_ctrl.joueur.av_x, _ctrl.joueur.av_y, "equipe", _esp, _sid, "");
         _inst.suite_tx = _ctrl.joueur.av_x;
         _inst.suite_ty = _ctrl.joueur.av_y;
     }
@@ -4910,7 +5655,9 @@ function aventure_combat_draw_monde() {
         draw_set_color(c_black);
         draw_ellipse(_x - 18, _y - 6, _x + 18, _y + 4, false);
         draw_set_alpha(1);
-        draw_sprite_ext(_a.sprite_index, _a.image_index, _x, _y, _a.image_xscale * _sx, _a.image_yscale * _sy, _a.image_angle, c_white, _a.image_alpha);
+        var _evo = progression_evo_echelle(_a);
+        draw_sprite_ext(_a.sprite_index, _a.image_index, _x, _y, _a.image_xscale * _sx * _evo, _a.image_yscale * _sy * _evo, _a.image_angle, c_white, _a.image_alpha);
+        progression_evo_dessiner(_a, _x, _y);
     }
     draw_set_alpha(1);
     draw_set_color(c_white);
@@ -4961,8 +5708,18 @@ function aventure_draw_gui() {
 
     draw_set_color(make_color_rgb(236, 208, 120));
     draw_text(_p.x1 + 12, _p.y1 + 132, "Dresseur  " + aventure_dresseur_nom(aventure_dresseur_id(slot)));
+    var _niv_h = aventure_niveau(slot);
+    var _xp_h = aventure_xp(slot);
+    var _courbe_h = aventure_courbe(slot);
+    draw_set_color(make_color_rgb(160, 176, 198));
+    if (_niv_h >= progression_niveau_max()) {
+        draw_text(_p.x1 + 12, _p.y1 + 152, debug_menu_clip_text("Nv." + string(_niv_h) + "   XP max", 290));
+    } else {
+        var _cout_h = max(1, progression_xp_cout(_niv_h, _courbe_h));
+        draw_text(_p.x1 + 12, _p.y1 + 152, debug_menu_clip_text("Nv." + string(_niv_h) + "   XP " + string(_xp_h) + "/" + string(_cout_h), 290));
+    }
     var _row_h = 76;
-    var _top = _p.y1 + 168;
+    var _top = _p.y1 + 176;
     var _vis = max(1, floor((_p.y2 - 28 - _top) / _row_h));
     var _reg = slot.equipe;
     var _n = array_length(_reg);
@@ -4974,6 +5731,7 @@ function aventure_draw_gui() {
         var _idx = hud_scroll + i;
         if (_idx >= _n) break;
         var _id = string(_reg[_idx]);
+        var _esp_h = aventure_espece_de(slot, _id);
         var _y = _top + i * _row_h;
         var _hp = aventure_hp(slot, _id);
         var _ratio = clamp(_hp.hp / max(1, _hp.max), 0, 1);
@@ -4984,7 +5742,8 @@ function aventure_draw_gui() {
             draw_set_alpha(1);
         }
         draw_set_color(c_white);
-        var _titre = string(_idx + 1) + "  " + aventure_nom(_id);
+        var _titre = string(_idx + 1) + "  " + aventure_nom(_esp_h);
+        _titre += "  Nv." + string(aventure_niveau(slot));
         if (_idx < 2) _titre += "  · terrain";
         else _titre += "  · banc";
         draw_text(_p.x1 + 12, _y + 2, debug_menu_clip_text(_titre, 250));
@@ -4996,12 +5755,15 @@ function aventure_draw_gui() {
         draw_rectangle(_p.x1 + 12, _y + 22, _p.x1 + 12 + 188 * _ratio, _y + 32, false);
         draw_set_color(c_white);
         draw_text(_p.x1 + 206, _y + 16, string(_hp.hp) + "/" + string(_hp.max));
-        var _st = undefined;
-        if (variable_struct_exists(global.data_creatures, _id)) _st = global.data_creatures[$ _id].stats;
+        var _calc_h = undefined;
+        if (_esp_h != "" && variable_struct_exists(global.data_creatures, _esp_h)) {
+            _calc_h = progression_fiche_calcul(global.data_creatures[$ _esp_h], _esp_h, aventure_gen_individu(slot, _id));
+        }
         draw_set_color(make_color_rgb(186, 196, 214));
-        if (is_struct(_st)) {
-            var _l1 = "ATQ " + string(_st.attaque) + "   DEF " + string(_st.defense) + "   VIT " + string(_st.vitesse);
-            var _l2 = "ASP " + string(_st.attaque_spe) + "   DSP " + string(_st.defense_spe);
+        if (is_struct(_calc_h)) {
+            var _sh = _calc_h.stats;
+            var _l1 = "ATQ " + string(_sh.attaque) + "   DEF " + string(_sh.defense) + "   VIT " + string(_sh.vitesse);
+            var _l2 = "ASP " + string(_sh.attaque_spe) + "   DSP " + string(_sh.defense_spe);
             draw_text(_p.x1 + 12, _y + 36, _l1);
             draw_text(_p.x1 + 12, _y + 52, _l2);
         }
@@ -5019,7 +5781,14 @@ function aventure_draw_gui() {
         draw_set_color(make_color_rgb(212, 168, 72));
         draw_rectangle(_c.x1, _c.y1, _c.x2, _c.y2, true);
         draw_set_color(c_white);
-        draw_text(_c.x1 + 12, _c.y1 + 10, "Admin — placer une créature devant toi");
+        draw_text(_c.x1 + 12, _c.y1 + 10, "Admin — Entrée la pose en face, Équipe l'ajoute");
+        var _ch = aventure_admin_chrome();
+        if (!variable_instance_exists(id, "admin_niveau")) admin_niveau = aventure_niveau(slot);
+        debug_menu_draw_button(_ch.moins.x1, _ch.moins.y1, _ch.moins.x2, _ch.moins.y2, "−", false, true);
+        draw_set_color(make_color_rgb(236, 208, 120));
+        draw_text(_ch.moins.x2 + 8, _ch.moins.y1 + 6, "Nv." + string(admin_niveau));
+        debug_menu_draw_button(_ch.plus.x1, _ch.plus.y1, _ch.plus.x2, _ch.plus.y2, "+", false, true);
+        debug_menu_draw_button(_ch.equipe.x1, _ch.equipe.y1, _ch.equipe.x2, _ch.equipe.y2, "Équipe", false, true);
         var _lignes = aventure_admin_lignes(id);
         for (var _li = 0; _li < array_length(_lignes); _li++) {
             var _ligne = _lignes[_li];
@@ -5036,7 +5805,7 @@ function aventure_draw_gui() {
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     draw_set_color(make_color_rgb(190, 200, 220));
-    draw_text(16, 12, "ZQSD · Espace guide · Échap menu · C équipe · R registre · Tab admin · F2 soleil · F9 hub");
+    draw_text(16, 12, "ZQSD · Espace guide · Échap menu · C équipe · R registre · Tab admin · ← → niveau · F2 soleil · F9 hub");
     if (soleil) {
         var _pan = _z.soleil_pan;
         var _cx = (_pan.x1 + _pan.x2) * 0.5;

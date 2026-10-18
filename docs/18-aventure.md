@@ -175,7 +175,9 @@ Boîte des **pieds**, pas le bbox du sprite (il change avec la frame). Elle ne s
 
 L'engine : **Aventure → Registre**. On ajoute une créature, on la monte, on la descend, on la retire. Ctrl+S / l'auto-save écrit le JSON. F5 en jeu le relit.
 
-En jeu, **R** ou le bouton **Registre** ouvre la liste des espèces connues. Une ligne dit **vue** ou **capturée**. Le panneau de droite montre le type, les stats, le talent, les coups et le taux de capture. Une espèce capturée (ou du registre de départ) montre ses chiffres. Une espèce seulement vue montre `??` à la place d'une stat ou d'un coup tant qu'un combat ne les a pas révélés (`savoir` dans la sauvegarde).
+En jeu, **Échap** puis **Équipe** ouvre l'équipe et la boîte. La même espèce peut y figurer plusieurs fois : chaque ligne est un individu (nature, PT, PE). La fiche à droite montre le portrait, le niveau du dresseur, la nature, la courbe de l'espèce, les PV, l'évolution, le talent, les stats, les PT, les PE et les coups. L'XP n'est pas sur cette fiche. Le bouton doré **Résumé**, au-dessus de « Vers l'équipe / Vers la boîte », ouvre la même page plein écran que le combat (`resume_plein_ecran_dessiner`) : talent et description, chaque capacité et sa description, molette ou ↑↓ pour défiler. Échap, Retour ou Entrée revient à l'équipe. Entrée sur la liste, ou le bouton du bas, déplace toujours cet individu vers l'autre liste. Les deux premières de l'équipe restent sur le terrain.
+
+**R** ou le bouton **Registre** ouvre les espèces connues, pas les individus. Une ligne dit **vue** ou **capturée**. Le panneau montre le type, la courbe, l'évolution, les stats de l'espèce, le talent, les coups et le taux de capture. Pas de nature, pas de PT, pas de PE, pas d'XP : ça décrit l'espèce. Si elle est capturée, les stats sont les bases au niveau du dresseur, sans le tirage. Une espèce seulement vue montre `??` tant qu'un combat n'a pas révélé le coup ou la stat (`savoir`). Voir [19-progression.md](19-progression.md).
 
 - Une sauvegarde neuve connaît déjà toute la liste du JSON, et ces espèces sont capturées.
 - Rencontrer une créature sauvage l'ajoute au registre comme **vue**, même si le combat est abandonné.
@@ -187,9 +189,9 @@ L'équipe de combat tient au plus `regles.json → equipe.max` (6). Le reste de 
 
 **Échap** ouvre le menu : Équipe, Registre, Dresseur. Un second Échap le ferme. Depuis une page, Échap revient au menu.
 
-**C** ou le bouton **Équipe** ouvre les deux colonnes. Flèches pour choisir, **Entrée** ou un clic envoie la créature dans l'autre colonne. L'équipe pleine refuse un nouvel arrivant. Les deux premières de l'équipe sont sur le terrain. Les suivantes sont le banc. Le dresseur n'est pas une de ces lignes.
+**C** ou le bouton **Équipe** ouvre les deux colonnes. Flèches pour choisir, **Entrée** ou un clic envoie la créature dans l'autre colonne. Le bouton **Résumé** de la fiche ouvre la page plein écran ; depuis cette page, C, R et les boutons du HUD ne changent pas de menu. L'équipe pleine refuse un nouvel arrivant. Les deux premières de l'équipe sont sur le terrain. Les suivantes sont le banc. Le dresseur n'est pas une de ces lignes.
 
-**Dresseur**, dans le menu, choisit qui occupe la place du milieu (`dresseurs.json`). L'emplacement garde `dresseur`. Le défaut est `aventure.json → dresseur`, sinon `dresseur_test`.
+**Dresseur**, dans le menu, choisit qui occupe la place du milieu (`dresseurs.json`). L'emplacement garde `dresseur`. Le défaut est `aventure.json → dresseur`, sinon `dresseur_test`. La fiche à droite de la liste est la sienne : niveau, courbe, et la jauge d'XP. Le HUD de la carte reprend la même ligne sous son nom. C'est là qu'on consulte l'expérience, pas sur une créature.
 
 Une sauvegarde neuve met les six premières du registre en équipe, et les suivantes dans la boîte. Un emplacement déjà rempli garde sa collection : on l'efface au hub pour repartir du registre actuel.
 
@@ -199,7 +201,9 @@ Le HUD de droite montre le dresseur, puis l'équipe (PV et stats), pas le Pokéd
 
 Fichier local `working_directory/aventure_saves.json` (pas dans `datafiles/`). Deux emplacements.
 
-Chaque emplacement garde la position, le registre, les espèces capturées, l'équipe, la boîte, le dresseur, les PV, les créatures posées sur la carte, et `savoir` : par espèce, les coups vus et les stats découvertes au combat.
+Chaque emplacement garde la position, le registre, les espèces capturées, l'équipe, la boîte, le dresseur, son niveau et son XP, les PV, les créatures posées sur la carte, et `savoir` : par espèce, les coups vus et les stats découvertes au combat.
+
+L'équipe et la boîte sont des listes d'individus (`idn1`, `idn2`…). `individus` associe chaque id à une espèce, une nature, des PT, des PE et les coups appris. Les PE partent de 0. Deux lignes peuvent partager la même espèce. Une sauvegarde plus ancienne, qui rangeait des ids d'espèce, est relue une fois : chaque id devient un individu, avec le tirage déjà gardé s'il existait. Des PE déjà tirés sont remis à 0 une fois.
 
 - **Jouer** sur un emplacement vide copie le registre du JSON.
 - **Continuer** reprend l'emplacement.
@@ -209,7 +213,7 @@ Un ancien emplacement qui n'a que `registre` (l'ancienne équipe ordonnée) est 
 
 ## Admin, combat et capture
 
-**Tab** ou **Admin** ouvre la liste des créatures. Flèches pour choisir, **Entrée** ou un clic pour en poser une devant toi. Le déplacement est coupé tant que la barre ou un menu est ouvert. **Échap** ferme l'admin, ou ouvre le menu s'il n'y en a pas.
+**Tab** ou **Admin** ouvre la liste des créatures. Flèches haut et bas pour choisir. **←** et **→**, ou **−** et **+**, règlent le niveau de celle qu'on va poser en face (1 à 100). **Entrée** ou un clic sur la ligne la pose devant toi, à ce niveau, avec son propre tirage. **Équipe** l'ajoute à l'équipe (ou à la boîte si l'équipe est pleine), au niveau du dresseur, avec un autre tirage. Le déplacement est coupé tant que la barre ou un menu est ouvert. **Échap** ferme l'admin, ou ouvre le menu s'il n'y en a pas.
 
 Au combat, le camp du joueur est deux créatures et le dresseur choisi (la troisième place, au milieu). Le dresseur se change dans le menu, pas en déplaçant une créature.
 
@@ -223,8 +227,7 @@ L'équipe envoyée au combat reste celle de l'emplacement, banc compris pour un 
 
 **Capturer** est l'action déjà prévue pour un combat `sauvage` (priorité 4, coût `lien.cout_capture`). La chance est `capture_chance` : le taux de l'espèce, plus un bonus quand il lui manque des PV. Ce n'est pas la capture puzzle.
 
-- Succès : la créature rejoint l'équipe s'il reste une place, sinon la boîte. Elle est marquée capturée dans le registre. La rencontre quitte la carte.
-- Déjà dans la collection : le combat se termine quand même, sans doublon.
+- Succès : la créature rejoint l'équipe s'il reste une place, sinon la boîte. C'est un nouvel individu, même si l'espèce est déjà possédée : nature et PT sont ceux du sauvage affronté, les PE partent de 0. L'espèce est marquée capturée dans le registre. La rencontre quitte la carte.
 - **Victoire** : la rencontre quitte la carte, sans rejoindre la collection.
 - **Défaite** ou **F9** pendant le combat : elle reste. F9 n'enregistre pas la capture.
 

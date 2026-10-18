@@ -1223,5 +1223,410 @@
     "effets_self_statuts": [],
     "effets_triggers": [],
     "effets": []
+  },
+  "larcin": {
+    "nom": {
+      "fr": "Larcin",
+      "eng": "Pilfer",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Avant de frapper, vole le plus haut palier positif de la cible.",
+      "eng": "Before hitting, steals the target's highest positive stage.",
+      "jap": ""
+    },
+    "type": "ARCANE",
+    "categorie": "SPECIAL",
+    "attaque": 20,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "BEFORE_ATTACK",
+        "cibles": "cibles_du_move",
+        "actions": [
+          {
+            "type": "voler_boost",
+            "stat": "plus_haut"
+          }
+        ]
+      }
+    ]
+  },
+  "festin_clos": {
+    "nom": {
+      "fr": "Festin clos",
+      "eng": "Closed Feast",
+      "jap": ""
+    },
+    "description": {
+      "fr": "L'utilisateur ne subit aucun dégât jusqu'à la fin du tour. Échoue si le coup précédent était déjà celui-ci.",
+      "eng": "The user takes no damage until the end of the turn. Fails if the previous move was this one.",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "all",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "BEFORE_ATTACK",
+        "cibles": "owner",
+        "conditions": [
+          {
+            "type": "coup_precedent"
+          }
+        ],
+        "actions": [
+          {
+            "type": "annuler_coup"
+          }
+        ],
+        "feedback": {
+          "popup": {
+            "fr": "Échoue",
+            "eng": "Fails",
+            "jap": ""
+          }
+        }
+      },
+      {
+        "hook": "AFTER_ATTACK",
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "intouchable",
+            "tours": 1
+          }
+        ]
+      }
+    ]
+  },
+  "malefice": {
+    "nom": {
+      "fr": "Maléfice",
+      "eng": "Hex",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Applique Ensorcelé à la cible.",
+      "eng": "Applies Enchanted to the target.",
+      "jap": ""
+    },
+    "type": "ARCANE",
+    "categorie": "SPECIAL",
+    "attaque": 20,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "cible",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "ensorcele",
+            "tours": 3
+          }
+        ]
+      }
+    ]
+  },
+  "benediction": {
+    "nom": {
+      "fr": "Bénédiction",
+      "eng": "Blessing",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Multiplie l'attaque spéciale de la cible par 1,3.",
+      "eng": "Multiplies the target's special attack by 1.3.",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "AFTER_ATTACK",
+        "cibles": "cible",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "benediction",
+            "tours": -1
+          }
+        ]
+      }
+    ]
+  },
+  "sceau_celeste": {
+    "nom": {
+      "fr": "Sceau céleste",
+      "eng": "Celestial Seal",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Applique Ensorcelé à la cible.",
+      "eng": "Applies Enchanted to the target.",
+      "jap": ""
+    },
+    "type": "CELESTE",
+    "categorie": "SPECIAL",
+    "attaque": 25,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "cible",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "ensorcele",
+            "tours": 3
+          }
+        ]
+      }
+    ]
+  },
+  "etau": {
+    "nom": {
+      "fr": "Étau",
+      "eng": "Clamp",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Coup physique sans effet supplémentaire.",
+      "eng": "Physical hit with no extra effect.",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 35,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "purge": {
+    "nom": {
+      "fr": "Purge",
+      "eng": "Purge",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Retire les malus et tous les statuts de la cible.",
+      "eng": "Removes the target's penalties and all statuses.",
+      "jap": ""
+    },
+    "type": "ENFER",
+    "categorie": "PHYSIQUE",
+    "attaque": 20,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "cible",
+        "actions": [
+          {
+            "type": "retirer_malus"
+          },
+          {
+            "type": "retirer_tous_statuts"
+          }
+        ]
+      }
+    ]
+  },
+  "seve": {
+    "nom": {
+      "fr": "Sève",
+      "eng": "Sap",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Octroie Jouvence à l'utilisateur.",
+      "eng": "Grants Rejuvenation to the user.",
+      "jap": ""
+    },
+    "type": "SYLVESTRE",
+    "categorie": "SPECIAL",
+    "attaque": 20,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "jouvence",
+            "tours": 3
+          }
+        ]
+      }
+    ]
+  },
+  "riposte": {
+    "nom": {
+      "fr": "Riposte",
+      "eng": "Riposte",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Octroie Contre à l'utilisateur.",
+      "eng": "Grants Counter to the user.",
+      "jap": ""
+    },
+    "type": "CHAOS",
+    "categorie": "SPECIAL",
+    "attaque": 15,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "contre",
+            "tours": 3
+          }
+        ]
+      }
+    ]
+  },
+  "invocation_lunaire": {
+    "nom": {
+      "fr": "Invocation lunaire",
+      "eng": "Lunar Summon",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Pose le terrain Belialuin sous l'utilisateur.",
+      "eng": "Places the Belialuin terrain under the user.",
+      "jap": ""
+    },
+    "type": "ARCANE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "all",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "AFTER_ATTACK",
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "poser_terrain",
+            "terrain": "Belialuin",
+            "w": 2,
+            "h": 2,
+            "tours": 3
+          }
+        ]
+      }
+    ]
+  },
+  "aiguille": {
+    "nom": {
+      "fr": "Aiguille",
+      "eng": "Needle",
+      "jap": ""
+    },
+    "description": {
+      "fr": "La cible perd tous ses statuts.",
+      "eng": "The target loses all of its statuses.",
+      "jap": ""
+    },
+    "type": "TENEBRES",
+    "categorie": "SPECIAL",
+    "attaque": 25,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "cible",
+        "actions": [
+          {
+            "type": "retirer_tous_statuts"
+          }
+        ]
+      }
+    ]
   }
 }

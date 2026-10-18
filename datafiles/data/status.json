@@ -157,5 +157,47 @@
       "eng": "Poseidon's trident is embedded. Reusing the move causes priority flinch.",
       "jap": ""
     }
+  },
+  "intouchable": {
+    "nom": {
+      "fr": "Intouchable",
+      "eng": "Untouchable",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Ne subit aucun dégât tant que le statut tient.",
+      "eng": "Takes no damage while the status holds.",
+      "jap": ""
+    },
+    "annule_degats": true
+  },
+  "benediction": {
+    "nom": {
+      "fr": "Bénédiction",
+      "eng": "Blessing",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Attaque spéciale ×1,3.",
+      "eng": "Special attack ×1.3.",
+      "jap": ""
+    },
+    "stat_mods": {
+      "attaque_spe": 1.3
+    }
+  },
+  "contre": {
+    "nom": {
+      "fr": "Contre",
+      "eng": "Counter",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Renvoie les dégâts reçus à l'attaquant. Un contre n'en déclenche pas un autre.",
+      "eng": "Returns the damage just taken to the attacker. A counter does not counter.",
+      "jap": ""
+    },
+    "contre": true,
+    "contre_pct": 1
   }
 }

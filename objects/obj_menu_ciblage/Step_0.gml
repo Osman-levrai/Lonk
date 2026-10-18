@@ -163,6 +163,7 @@ if (move.range != "all" && move.range != "ennemies" && !(nav_gauche || nav_droit
 //  Confirmation
 // ---------------------------------------------------------------
 if (confirmer) {
+    if (mouse_check_button_pressed(mb_left)) global.combat_clic_vise = true;
     input_attente_relachement = true;
     if (device_mouse_check_button(0, mb_left)) mouse_attente_relachement = true;
 

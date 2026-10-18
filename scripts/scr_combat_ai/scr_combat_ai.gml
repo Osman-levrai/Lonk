@@ -888,7 +888,10 @@ function combat_construire(_combat_id, _layer = "Instances") {
     if (!is_struct(global.data_combats) || !variable_struct_exists(global.data_combats, _combat_id)) {
         show_debug_message("[DATA] Combat inconnu : " + string(_combat_id) + " — repli sur le premier combat");
         var _ids = variable_struct_get_names(global.data_combats);
-        if (array_length(_ids) == 0) return undefined;
+        if (array_length(_ids) == 0) {
+            progression_files_vider();
+            return undefined;
+        }
         _combat_id = _ids[0];
     }
     var _def = global.data_combats[$ _combat_id];
@@ -932,13 +935,18 @@ function combat_construire(_combat_id, _layer = "Instances") {
 
     if (!instance_exists(_dr_e) && array_length(_eq_e.creatures) == 0) {
         show_debug_message("[COMBAT] Camp ennemi vide pour : " + string(_combat_id));
+        progression_files_vider();
         return undefined;
     }
     if (!instance_exists(_dr_j) && array_length(_eq_j.creatures) == 0) {
         show_debug_message("[COMBAT] Camp joueur vide pour : " + string(_combat_id));
+        progression_files_vider();
         return undefined;
     }
 
+    progression_arrimer(_dr_j, _eq_j.creatures, "joueur");
+    progression_arrimer(_dr_e, _eq_e.creatures, "ennemi");
+    progression_files_vider();
     return {
         type             : _def.type,
         equipe_joueur    : _eq_j,
@@ -968,6 +976,8 @@ function combat_tenter_capture(_acteur) {
         if (variable_instance_exists(_cible, "data_id")) {
             if (variable_global_exists("combat_retour_room") && global.combat_retour_room == aventure_room_cible()) {
                 global.aventure_capture_id = string(_cible.data_id);
+                global.aventure_capture_gen = progression_exporter(_cible);
+                global.aventure_capture_hp = _cible.hp;
             } else {
                 ow_capturer_creature(_cible.data_id);
             }

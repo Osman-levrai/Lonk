@@ -14,6 +14,7 @@ scenario_poll_launch();
 combat_ordre_egalite_step(id);
 combat_ordre_hud_step();
 combat_analyse_step(id);
+progression_evo_step();
 combat_cam_update(id);
 
 // --- Combat terminé : Continuer valide le résultat, Hub (ou F9) abandonne ---

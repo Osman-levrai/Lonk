@@ -154,6 +154,13 @@ function data_validate() {
             if (is_string(_tal) && _tal != "" && _tal != "none" && is_struct(global.data_talents) && !variable_struct_exists(global.data_talents, _tal)) {
                 array_push(_err, "creatures." + _ck[i] + " : talent inconnu « " + _tal + " »");
             }
+            var _evo = _c[$ "evolution"];
+            if (is_struct(_evo) && string(_evo[$ "methode"] ?? "") == "niveau") {
+                var _vers = string(_evo[$ "vers"] ?? "");
+                if (_vers != "" && !variable_struct_exists(global.data_creatures, _vers)) {
+                    array_push(_err, "creatures." + _ck[i] + " : évolution vers une créature inconnue « " + _vers + " »");
+                }
+            }
         }
     }
 
@@ -519,6 +526,7 @@ function __data_appliquer_acteur(_inst, _data, _id, _layer) {
     if (variable_struct_exists(_data, "taux_capture")) _inst.taux_capture = _data.taux_capture;
 
     _inst.talent = talent_create(_data.talent, _inst, _layer);
+    progression_init_creature(_inst, _data);
 }
 
 /// @description Crée une créature à partir de son id dans creatures.json.

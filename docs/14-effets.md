@@ -49,15 +49,17 @@ Hooks existants + nouveaux (ajoutés **en fin** d'`enum COMBAT_HOOK`, `macros.gm
 |------|---------|--------------------|----------|
 | `ON_TURN_START` | début de tour | `ctx.acteur` | — |
 | `ON_TURN_END` (nouveau) | `effects_fin_de_tour()` après `combat_statuts_fin_tour()` (controller Step) | `ctx.acteur` | `tour` |
-| `BEFORE_ATTACK` | avant résolution d'une capacité | `ctx.acteur` | `move`, `cibles` |
+| `BEFORE_ATTACK` | avant résolution d'une capacité, puis `effects_run_move` après la redirection | `ctx.acteur` | `move`, `cibles`, `annule` |
 | `ON_DAMAGE_DEALT` (nouveau) | par cible, avant `ON_DAMAGE_TAKEN` | `ctx.acteur` (attaquant) | `cible`, `move`, **`damage` modifiable** |
 | `ON_DAMAGE_TAKEN` | par cible | `ctx.cible` | `attaquant`, `move`, **`damage` modifiable** |
 | `ON_HIT_DEALT` (nouveau) | par cible, après application des dégâts | `ctx.acteur` | `cible`, `move`, `damage` |
 | `ON_KO_DEALT` (nouveau) | par cible mise K.O., après `notify_death_hooks` | `ctx.acteur` | `cible`, `dead`, `move` |
 | `AFTER_ATTACK` (nouveau) | fin de capacité (offensive ou non offensive) | `ctx.acteur` | `move`, `cibles` |
 | `ON_SWITCH`, `ON_DEATH`, `ON_DEATH_FRIEND(_AND_PRESENT)`, `ON_STAT_QUERY`, terrain… | inchangés | | |
+| `ON_BOOST` | `apply_combat_boost`, avant d'écrire le palier, sur la créature qui le reçoit | `ctx.receveur` | `delta` modifiable, `stat`, `source`, `raison` |
+| `ON_MOVE` | `update_actor_case`, quand la case change vraiment | `ctx.acteur` | `avant`, `apres`, `delta` |
 
-Les **effets de move** sont exécutés par `effects_run_move(move, hook, ctx, lanceur)` sur `ON_DAMAGE_DEALT`, `ON_HIT_DEALT`, `ON_KO_DEALT` et `AFTER_ATTACK`. `move_create` copie `effets` sur l'instance (`move.effets`).
+Les **effets de move** sont exécutés par `effects_run_move(move, hook, ctx, lanceur)` sur `BEFORE_ATTACK` (après taunt, redirection et reprise de volée), `ON_DAMAGE_DEALT`, `ON_HIT_DEALT`, `ON_KO_DEALT` et `AFTER_ATTACK`. Si une action pose `ctx.annule`, la capacité s'arrête là. `move_create` copie `effets` sur l'instance (`move.effets`). Le coup joué est retenu sur `dernier_move_id`.
 
 ---
 
@@ -71,7 +73,7 @@ Le **registre** `effects_registry.json` décrit chaque élément (libellé, phra
 
 ### Cibles
 
-`owner`, `attaquant`, `cible`, `cibles_du_move`, `mort`, `entrant`, `allies`, `allies_sauf_owner`, `ennemis`, `tous`, `dresseur_allie`, `dresseur_ennemi`.
+`owner`, `attaquant`, `cible`, `cibles_du_move`, `mort`, `entrant`, `allies`, `allies_sauf_owner`, `ennemis`, `tous`, `dresseur_allie`, `dresseur_ennemi`, `en_face` (vivant de l'autre camp, même ligne : haut, dresseur ou bas).
 
 ### Conditions
 
@@ -89,6 +91,7 @@ Le **registre** `effects_registry.json` décrit chaque élément (libellé, phra
 | `meme_camp` | `qui` |
 | `tour_min` | `valeur` (compteur `global.effects_tour`, 1 au début du combat) |
 | `mecanique_active` | `mecanique` (flags du combat libre) |
+| `coup_precedent` | aucun — vrai si `dernier_move_id` est déjà ce coup |
 
 ### Actions
 
@@ -101,6 +104,15 @@ Le **registre** `effects_registry.json` décrit chaque élément (libellé, phra
 | `multiplicateur_stat` | `ctx.value ×=` si `ctx.stat_name == stat` (`ON_STAT_QUERY`) | `stat`, `valeur` |
 | `poser_terrain` | `combat_terrain_placer_direct` sous le porteur | `terrain`, `w`, `h`, `tours` |
 | `popup` | message au-dessus du porteur | `texte` |
+| `multiplier_boost` | `ctx.delta ×= valeur` puis arrondi, sur `ON_BOOST` | `valeur`, `signe` (`positif` / `negatif` / `tous`), `stat` (`toutes` ou une stat) |
+| `soin_sur_degats` | soigne le porteur de `ceil(dégâts × pct / 100)` sur `ON_DAMAGE_DEALT` | `pct` |
+| `annuler_coup` | pose `ctx.annule` (lu après `BEFORE_ATTACK`) | — |
+| `voler_boost` | transfère tout le palier positif d'une stat, avant les dégâts si le hook est `BEFORE_ATTACK` | `stat` = `plus_haut` (ordre attaque, défense, attaque spéciale, défense spéciale, vitesse) ou une stat |
+| `retirer_malus` | remet à 0 les paliers négatifs, sans passer par `ON_BOOST` | — |
+| `retirer_tous_statuts` | `combat_statut_clear_all` | — |
+| `meme_deplacement` | applique `ctx.delta` si la case d'arrivée est libre et entre 0 et 5 | — |
+
+Un statut peut aussi porter `annule_degats: true` (les dégâts d'un coup et le poison de fin de tour tombent à 0) ou `contre: true` avec `contre_pct` (renvoie cette part des dégâts reçus ; le renvoi passe par `ON_DAMAGE_DEALT`, et un contre n'en déclenche pas un autre). `tours: -1` dure jusqu'à la fin du combat.
 
 Les actions marquées `"contexte": true` dans le registre agissent sur la valeur en cours ou sur le porteur, pas sur les cibles.
 
@@ -187,7 +199,27 @@ Flux GML : `scenario_lancer(id)` remplit `global.combat_libre` puis `debug_menu_
 
 ---
 
-## 9. Prochaines étapes
+## 9. Ajouter un talent
+
+Un talent se rédige dans `talents.json`, et l'engine (Combat → Talents → Effets avancés) doit pouvoir le régler. S'il manque un moment ou un geste, on les ajoute ici : une ligne dans `effects_registry.json`, un `case` dans `scr_effects.gml` (ou un hook en fin de `COMBAT_HOOK` + `talent_hook_from_string`). Le constructeur les affiche tout seul.
+
+Un script GML à part reste l'exception, quand le geste ne tient pas dans une action. Dans ce cas l'action du registre appelle ce script, pour que l'engine puisse encore l'attacher, changer ses chiffres, et le limiter.
+
+`beni_des_dieux` (« Béni des Dieux ») est l'exemple : à chaque palier **positif** reçu, `ON_BOOST` multiplie `delta` par 2 (`signe: positif`, `stat: toutes`). Un +1 devient +2, puis le plafond ±6 s'applique. Un malus n'est pas doublé. Pour doubler aussi les malus, passer `signe` à `tous` dans l'engine. Pour une seule stat, choisir `attaque`, `defense`, `attaque_spe`, `defense_spe` ou `vitesse`. Ange porte ce talent.
+
+La fiche des cinq créatures utilise les mêmes gestes. Les noms de coups absents de la feuille ont été choisis : Larcin, Festin clos, Maléfice, Bénédiction, Sceau céleste, Étau, Purge, Sève, Riposte, Invocation lunaire, Aiguille. Les talents sans nom sont Gourmandise, Double attaque et Hémophage. Vaudou et Béni des Dieux gardent le nom écrit.
+
+| Créature | Talent | Coups |
+|----------|--------|-------|
+| `gourmandise` | `gourmandise` — `soin_sur_degats` 30 % | `larcin`, `festin_clos`, `malefice` |
+| `ange` | `beni_des_dieux` | `benediction`, `sceau_celeste` |
+| `kraken` | `double_attaque` — attaque ×2 | `etau`, `purge` |
+| `vampire_sylvain` | `hemophage` — 50 % des dégâts, contres compris | `seve`, `riposte` |
+| `poupee_vaudou` | `vaudou` — `ON_MOVE` + `meme_deplacement`, `chaine_max` 1 | `invocation_lunaire`, `aiguille` |
+
+Choix de lecture, parce que la feuille ne les chiffre pas : PP 3, sprite `spr_sandbag_idle_sd`, capture 0,3. Hémophage soigne 50 %, comme Griffe vampirique. Contre renvoie 100 % (`contre_pct`) pendant 3 tours. Ensorcelé et Jouvence durent 3 tours. Bénédiction (×1,3 via `stat_mods`, pas un palier) dure tout le combat. Festin clos pose Intouchable pour le tour en cours et échoue si le coup précédent est le même. Larcin vole le palier positif le plus haut ; l'engine peut épingler la stat. La ligne Spectre de Purge était vide : le coup est physique, il inflige 20 et retire malus et statuts. La portée `solo` vise n'importe quel vivant sauf soi. Invocation lunaire et Festin clos ont la portée `all` pour partir sans visée. Invocation lunaire pose `Belialuin` en 2×2 pendant 3 tours : +15 % de dégâts si l'attaquant Ténèbres ou Arcane est sur la zone, et les immunités (types et Intouchable) y sont annulées. Les autres zones de la feuille sont dans `terrain.json → regles` — [02-data-json.md](02-data-json.md).
+
+## 10. Prochaines étapes
 
 - **G1 Lien** : lire `regles.json → lien`, actions `lien_gain` / `lien_perte` à ajouter au registre.
 - **T1** : migrer les talents codés en dur (`roi_des_dieux`, `contagion`, `sang_ancien`, `environnement_marin`, `maitrise_type`) vers ce format, avec un scénario + graine de non-régression par talent.

@@ -34,12 +34,21 @@ Tous les fichiers sont sous `datafiles/data/`. Chargement : `data_init()` → `g
     "stats": { "hp", "attaque", "defense", "attaque_spe", "defense_spe", "vitesse" },
     "moves": ["move_id", ...],
     "talent": "talent_id",
-    "taux_capture": 0.4
+    "taux_capture": 0.4,
+    "courbe_xp": "moyenne_rapide",
+    "xp_base": 64,
+    "evolution": { "methode": "niveau", "niveau": 16, "vers": "autre_id" },
+    "apprentissage": [
+      { "methode": "niveau", "niveau": 12, "move": "charge" },
+      { "methode": "objet", "objet": "pierre_eau", "move": "surf" }
+    ]
   }
 }
 ```
 
-Runtime : `creature_from_json`, sprites via `scr_creature_sprites`.
+Runtime : `creature_from_json`, sprites via `scr_creature_sprites`. `courbe_xp`, `xp_base`, `evolution` et `apprentissage` décrivent l'espèce. Le niveau du combat est celui du dresseur. La nature et les PT sont tirés à la génération de chaque créature. Les PE partent de 0. Les stats du JSON sont les bases. Voir [19-progression.md](19-progression.md).
+
+Fiche récente : `gourmandise`, `ange`, `kraken`, `vampire_sylvain`, `poupee_vaudou`. Talents et coups : [14-effets.md](14-effets.md) §9.
 
 ## moves.json
 
@@ -81,6 +90,8 @@ Exemples `effect_id` (non exhaustif) : `combo_heroique`, `inversement_heroique`,
 - **Paliers** : souvent `boost_stat` (stacks +/- sur stat combat).
 - **Situationnels** : `multiplicateur_stat` + condition terrain/statut via `terrain_id` / `statut_id`.
 - **Nouveau format (langage d'effets)** : une entrée avec un tableau `actions` (+ `conditions`, `cibles`, `limites`, `feedback`) est exécutée par `scr_effects`. Les deux formats cohabitent. Les moves acceptent aussi `effets` à ce format (porteur = lanceur). Référence complète : [14-effets.md](14-effets.md).
+- **Béni des Dieux** (`beni_des_dieux`) : hook `ON_BOOST`, action `multiplier_boost` (×2, paliers positifs, toutes les stats). Ange le porte. Réglable dans l'engine sans script dédié. Voir [14-effets.md](14-effets.md) §9.
+- **Fiche** : `gourmandise` (soin 30 % des dégâts), `double_attaque` (attaque ×2), `hemophage` (soin 50 %, contres compris), `vaudou` (même déplacement pour la créature en face). Voir [14-effets.md](14-effets.md) §9.
 
 ## regles.json
 
@@ -102,13 +113,35 @@ Combats de test reproductibles : équipes, mode, IA, `graine`, surcharge `mecani
 
 ## status.json
 
-`stat_mods` : modifications par palier. Appliqués via `scr_combat_status`.
+`stat_mods` : multiplicateur de la stat (`attaque_spe: 1.3` sur `benediction`). Appliqués via `scr_combat_status`.
 
-Statuts custom dialogue/combat : ex. `mouvement_inverse`, `reprise_volee`.
+`annule_degats: true` (`intouchable`) annule les dégâts d'un coup et le poison de fin de tour. `contre: true` et `contre_pct` (`contre`) renvoient cette part des dégâts reçus. Voir [14-effets.md](14-effets.md).
+
+Statuts custom dialogue/combat : ex. `mouvement_inverse`, `reprise_volee`, `jouvence`, `ensorcele`.
 
 ## terrain.json
 
-Définition cases terrain (couleurs, `effet`, sprite). Utilisé en combat TB + talents `IN_TERRAIN`.
+Définition des zones (couleurs, `effet`, `regles[]`, sprite). Une zone n'agit que sur les créatures qui sont dessus. L'engine (Combat → Terrain) édite le nom, l'effet historique, les règles et les couleurs.
+
+`effet` historique, lu à part des règles : `swap_atk_def` (Antre du chaos et `Antre du Chaos` : att ↔ att.spé, déf ↔ déf.spé) et `ocean_resist` (`environnement_marin` : −20 % si le coup est faible contre Océan ; le chiffre est `ocean.resist_reduction`).
+
+`regles[]`, lues par `scr_combat_terrain` :
+
+| `type` | Effet |
+|--------|--------|
+| `poser_si_type` | à l'entrée, pose cette zone (`w`, `h`, `tours`, `-1` = permanente) sous la créature du `type_creature` si aucune zone de cet id n'est déjà posée |
+| `degats_type_move` | dégâts des coups dont le type est dans `types`, si l'attaquant ou la cible est sur la zone. `div` divise, sinon `mult` |
+| `degats_attaquant_type` | bonus si l'attaquant est sur la zone et a un des `types` |
+| `stat` | multiplie `stat` (`si_type` / `sauf_type`) |
+| `fin_tour_soin_pct` / `fin_tour_soin_plat` | soin en fin de tour, après le poison |
+| `soigne_poison` / `empoisonne` | avant le tick de poison. L'empoisonnement dure tant qu'on reste, puis 2 tours |
+| `annule_faiblesses` | affinité > 1 devient 1 (`si_type`) |
+| `immunite_types` | affinité 0 contre les `types` (`si_type`) |
+| `annule_immunites` | affinité 0 redevient 1, et Intouchable ne bloque plus dégâts ni poison |
+
+Ordre d'affinité sur le défenseur : immunité de type, puis faiblesses annulées, puis immunités annulées. Cité de Lave et Belialuin qui se recouvrent : Belialuin gagne.
+
+Zones de la feuille : `ocean` (pose 2×2 permanente sous la première créature Océan, coups Enfer / Héroïque / Brasier / Ténèbres ÷ 1,5), `Foret` (8 % PV max et poison soigné), `Désert` (vitesse ×1,15 sauf Tellurique, coups Océan ×0,75), `Zone Maudite` (+4 PV sauf Maudit, faiblesses annulées si Maudit), `Fosse de l'Hydre` (empoisonne ; si elle recouvre la Forêt, le poison est reposé), `Miasme Infernal` (défense ×0,8 sauf Enfer), `Antre du Chaos` (swap), `Belialuin` (+15 % si l'attaquant Ténèbres ou Arcane est dessus, immunités annulées), `Cité de Lave` (Brasier immunisé à Arcane et Tellurique). Invocation lunaire pose `Belialuin`.
 
 ## types.json
 

@@ -22,6 +22,7 @@ function handle_custom_move_effects(_move, _acteur, _cibles) {
             var _c = _eq.creatures[i];
             if (_c.hp <= 0 && (_c.type == "Enfer" || (variable_instance_exists(_c, "types") && array_contains(_c.types, "Enfer")))) {
                 _c.hp = 1; // Ressuscite avec 1 HP
+                _c.xp_versee = false;
                 _c.vfx_shake = 20;
                 show_debug_message("!!! BALLADE DES MORTS : " + string(_c.name) + " revient à la vie !");
                 

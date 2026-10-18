@@ -260,11 +260,22 @@ function combat_read_valider(_combat, _dresseur, _prediction) {
     _combat.activer();
 }
 
-/// @description Fin des actions bonus : le planificateur passe à l'acteur suivant.
-function combat_read_terminer_bonus(_combat) {
+/// @description Points potentiels encore libres, ajoutés à la réserve réelle si la read est juste.
+function combat_read_points_a_stacker(_data) {
+    if (!is_struct(_data) || (_data[$ "reussie"] != true)) return 0;
+    var _n = _data[$ "potentiel_restant"];
+    if (!is_real(_n) || _n <= 0) return 0;
+    return floor(_n);
+}
+
+/// @description Fin des actions bonus. Passer clôt aussi le tour. Le reste potentiel est gardé pour la résolution.
+function combat_read_terminer_bonus(_combat, _passer = false) {
+    if (is_struct(_combat.read_data)) {
+        _combat.read_data.potentiel_restant = _combat.read_potentiel_restant;
+    }
     var _dr = _combat.read_dresseur;
     combat_read_reset_etat(_combat);
-    if (instance_exists(_dr) && combat_pa_actif() && combat_pa_get(_dr) > 0) {
+    if (!_passer && instance_exists(_dr) && combat_pa_actif() && combat_pa_get(_dr) > 0) {
         _combat.activer();
         return;
     }
@@ -309,7 +320,7 @@ function combat_read_resoudre(_actions) {
         var _reel = "rien";
         for (var j = 0; j < array_length(_actions); j++) {
             var _b = _actions[j];
-            if (_b.acteur == _cible && _b.type_action != "read" && _b.type_action != "passer") {
+            if (_b.acteur == _cible && _b.type_action != "read") {
                 _reel = _b.type_action;
                 break;
             }
@@ -317,6 +328,11 @@ function combat_read_resoudre(_actions) {
         _a.data.reussie = (_reel == _a.data.prediction);
         if (instance_exists(_cible)) _cible.read_feedback = _a.data.reussie ? spr_read : spr_rate_read;
         if (instance_exists(_a.acteur)) {
+            var _stack = combat_read_points_a_stacker(_a.data);
+            if (_stack > 0 && combat_pa_actif()) {
+                combat_pa_set(_a.acteur, combat_pa_get(_a.acteur) + _stack);
+                combat_debug_log("[READ] +" + string(_stack) + " point(s) d'action", COMBAT_DBG_CAT_ACTION);
+            }
             _a.acteur.pa_potentiel = undefined;
             combat_statut_popup(_a.acteur, _a.data.reussie ? "Read réussie !" : "Read ratée…");
         }
@@ -401,11 +417,11 @@ function combat_read_draw_hint(_combat) {
         case "cible":      _txt = "READ — choisis la créature adverse à lire"; break;
         case "prediction":
             var _n = instance_exists(_combat.read_cible) ? _combat.read_cible.name[$ global.langue] : "?";
-            _txt = "READ — que va faire " + _n + " ? (Capacités / Déplacement / Changer)";
+            _txt = "READ — que va faire " + _n + " ? (Capacités / Déplacement / Changer / Passer)";
             break;
         case "bonus":
             _txt = "READ — " + string(_combat.read_potentiel_restant)
-                + " action(s) potentielle(s) : exécutées seulement si la read est juste";
+                + " action(s) potentielle(s). Terminer ou Passer : si la read est juste, le reste s'ajoute aux points";
             break;
     }
     if (_txt == "") return;
@@ -444,10 +460,10 @@ function combat_menu_construire(_combat) {
                 }
                 break;
             case "prediction":
-                _list = [_P.capacites, _P.deplacement, _P.changer];
+                _list = [_P.capacites, _P.deplacement, _P.changer, _P.passer];
                 break;
             case "bonus":
-                _list = [_P.capacites, _P.deplacement, _P.terminer];
+                _list = [_P.capacites, _P.deplacement, _P.passer, _P.terminer];
                 break;
             default:
                 array_push(_list, _P.capacites, _P.deplacement);
@@ -672,7 +688,18 @@ function combat_menu_run_self_tests() {
     _fail = combat_menu_test_check(_fail, _data_ko.reussie == false, "read ratee");
     _fail = combat_menu_test_check(_fail, array_length(_out_ko) == 1 && _out_ko[0].type_action == "capacite", "bonus retire");
 
+    var _data_skip = { cible: noone, prediction: "passer", reussie: undefined, potentiel_restant: 2 };
+    combat_read_resoudre([
+        { acteur: noone, type_action: "read", data: _data_skip },
+        { acteur: noone, type_action: "passer", data: {} }
+    ]);
+    _fail = combat_menu_test_check(_fail, _data_skip.reussie == true, "read d'un skip");
+    _fail = combat_menu_test_check(_fail, combat_read_points_a_stacker(_data_skip) == 2, "points empiles");
+    _data_skip.reussie = false;
+    _fail = combat_menu_test_check(_fail, combat_read_points_a_stacker(_data_skip) == 0, "read ratee n'empile pas");
+
     _fail = combat_menu_run_ui_tests(_fail);
+    _fail += progression_run_self_tests();
 
     if (_fail == 0) show_debug_message("[menu] All self-tests passed.");
     else show_debug_message("[menu] " + string(_fail) + " test(s) failed.");

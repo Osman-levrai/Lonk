@@ -2,6 +2,8 @@
 
 Le calcul est **une expression** dans `regles.json`, pas une équation figée dans le code. L'éditeur **Formule** (Lonk Engine → Combat → Formule) et le jeu lisent le même texte. Le combat l'évalue avec `formule_eval` (`scr_combat_resolution`). L'aperçu de l'éditeur utilise la même grammaire.
 
+`lanceur.attaque` et les autres stats sont déjà le résultat du niveau, de la nature, des PT et des PE. Voir [19-progression.md](19-progression.md).
+
 ## Défauts
 
 Physique :

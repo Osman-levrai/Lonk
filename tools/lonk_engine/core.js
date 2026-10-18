@@ -19,6 +19,7 @@ const Core = {
     { grp: "Niveaux", items: [{ id: "rooms", label: "Room Studio", icon: "🗺" }] },
     { grp: "Combat", items: [
       { id: "creatures.json", label: "Créatures", icon: "🐾" },
+      { id: "evolution", label: "Évolution", icon: "✦" },
       { id: "moves.json", label: "Attaques", icon: "⚡" },
       { id: "formule", label: "Formule", icon: "∑" },
       { id: "dresseurs.json", label: "Dresseurs", icon: "🎭" },
@@ -54,6 +55,7 @@ const Core = {
       sprites_combat: { bg: { sprite: "", anchor: "acteur", x: 0, y: -30, scale: 2.4, alpha: 0.45 }, camera: { zoom: 1.32, zoom_impact: 1.52 }, hurt_sprites: [] },
       stats: { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 },
       moves: [], talent: "none", taux_capture: 0.4,
+      courbe_xp: "moyenne_rapide", xp_base: 64,
     }),
     "moves.json": () => ({ nom: L(), description: L(), type: "OCEAN", categorie: "PHYSIQUE", attaque: 40, pp_max: 3, priorite: 0, range: "solo" }),
     "status.json": () => ({
@@ -64,7 +66,8 @@ const Core = {
     "terrain.json": () => ({
       nom: L(),
       description: L(),
-      effet: "swap_atk_def",
+      effet: "",
+      regles: [],
       fill_color: [72, 28, 96],
       border_color: [220, 120, 255],
       alpha: 0.42,
@@ -90,7 +93,7 @@ const Core = {
       nom: L(), description: L(), types: ["OCEAN"], sprite: "spr_lucien_iddle_d", scale: 2,
       sprites_combat: { bg: { sprite: "", anchor: "acteur", x: 0, y: -30, scale: 2.4, alpha: 0.45 }, camera: { zoom: 1.32, zoom_impact: 1.52 }, hurt_sprites: [] },
       stats: { hp: 100, attaque: 50, defense: 50, attaque_spe: 10, defense_spe: 10, vitesse: 50 },
-      moves: [], talent: "none",
+      moves: [], talent: "none", courbe_xp: "moyenne_rapide", niveau: 1,
     }),
     "talents.json": () => ({ nom: L(), description: L(), effets: [] }),
     "combats.json": () => ({ type: "dresseur", nom: L(), joueur: { dresseur: "dresseur_test", equipe: [] }, ennemi: { dresseur: "", equipe: [], creature: "" } }),
@@ -189,6 +192,10 @@ Core.refreshAfterHistory = function(file) {
   }
   if (UI.currentView === "registre" && (file === "aventure.json" || file === "creatures.json")) {
     RegistreStudio.render();
+    return;
+  }
+  if (UI.currentView === "evolution" && (file === "creatures.json" || file === "regles.json")) {
+    EvolutionStudio.render();
     return;
   }
   if (file === Core.dataFile && UI.currentView !== "rooms") {
@@ -567,6 +574,181 @@ const UI = {
     "zones.json", "scenarios.json",
   ],
 
+  LIST_MODES: {
+    "creatures.json": [
+      { id: "type", label: "Type" },
+      { id: "alpha", label: "A–Z" },
+    ],
+    "moves.json": [
+      { id: "categorie", label: "Genre" },
+      { id: "type", label: "Type" },
+      { id: "alpha", label: "A–Z" },
+    ],
+    "talents.json": [
+      { id: "hook", label: "Déclencheur" },
+      { id: "alpha", label: "A–Z" },
+    ],
+    "dresseurs.json": [
+      { id: "type", label: "Type" },
+      { id: "alpha", label: "A–Z" },
+    ],
+    "status.json": [{ id: "alpha", label: "A–Z" }],
+    "terrain.json": [{ id: "alpha", label: "A–Z" }],
+    "combats.json": [{ id: "alpha", label: "A–Z" }],
+    "dialogues.json": [{ id: "alpha", label: "A–Z" }],
+    "cinematiques.json": [{ id: "alpha", label: "A–Z" }],
+    "acteurs.json": [{ id: "alpha", label: "A–Z" }],
+    "zones.json": [{ id: "alpha", label: "A–Z" }],
+    "scenarios.json": [{ id: "alpha", label: "A–Z" }],
+  },
+
+  GENRES: [
+    ["PHYSIQUE", "Physique"],
+    ["SPECIAL", "Spécial"],
+    ["STATS", "Stats"],
+    ["NON_OFFENSIF", "Non offensif"],
+    ["TERRAIN", "Terrain"],
+  ],
+
+  closedGroups: new Set(),
+  _jumpEntry: false,
+
+  listModesFor(file) {
+    return this.LIST_MODES[file] || [{ id: "alpha", label: "A–Z" }];
+  },
+
+  _readListModes() {
+    if (!this._listModesMem) {
+      try { this._listModesMem = JSON.parse(localStorage.getItem("lonk-entry-modes") || "{}") || {}; }
+      catch { this._listModesMem = {}; }
+    }
+    return this._listModesMem;
+  },
+
+  listMode(file) {
+    const modes = this.listModesFor(file);
+    const saved = this._readListModes()[file];
+    if (modes.some(m => m.id === saved)) return saved;
+    return modes[0].id;
+  },
+
+  setListMode(file, mode) {
+    const all = this._readListModes();
+    all[file] = mode;
+    this._listModesMem = all;
+    try { localStorage.setItem("lonk-entry-modes", JSON.stringify(all)); } catch { /* navigation privée */ }
+    this._jumpEntry = true;
+  },
+
+  foldText(s) {
+    return String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  },
+
+  entryType(ent) {
+    if (!ent || typeof ent !== "object") return "";
+    if (typeof ent.type === "string" && ent.type) return ent.type;
+    if (Array.isArray(ent.types) && ent.types[0]) return String(ent.types[0]);
+    return "";
+  },
+
+  entryHook(ent) {
+    const effets = ent?.effets;
+    if (!Array.isArray(effets)) return "";
+    for (const e of effets) {
+      if (e && e.hook) return String(e.hook);
+    }
+    return "";
+  },
+
+  genreLabel(id) {
+    const hit = this.GENRES.find(g => g[0] === id);
+    return hit ? hit[1] : (id || "Autre");
+  },
+
+  hookLabel(id) {
+    if (!id) return "Sans déclencheur";
+    return EffectBuilder?.registry?.()?.hooks?.[id]?.label || id;
+  },
+
+  entryBadge(file, ent, mode) {
+    const type = this.entryType(ent);
+    const cat = typeof ent?.categorie === "string" ? ent.categorie : "";
+    const hook = this.entryHook(ent);
+    if (file === "moves.json") {
+      if (mode === "categorie") return type;
+      if (mode === "type") return cat ? this.genreLabel(cat) : "";
+      return [type, cat ? this.genreLabel(cat) : ""].filter(Boolean).join(" · ");
+    }
+    if ((file === "creatures.json" || file === "dresseurs.json") && mode !== "type") return type;
+    if (file === "talents.json" && mode !== "hook" && hook) return this.hookLabel(hook);
+    return "";
+  },
+
+  entryHay(file, key, ent) {
+    const bits = [key, this.entryLabel(ent, key), this.entryType(ent)];
+    if (ent?.categorie) bits.push(ent.categorie, this.genreLabel(ent.categorie));
+    const hook = this.entryHook(ent);
+    if (hook) bits.push(hook, this.hookLabel(hook));
+    return this.foldText(bits.join(" "));
+  },
+
+  groupEntries(file, mode, keys, data) {
+    const buckets = new Map();
+    const add = (id, label, key) => {
+      if (!buckets.has(id)) buckets.set(id, { id, label, keys: [] });
+      buckets.get(id).keys.push(key);
+    };
+    for (const k of keys) {
+      const ent = data[k];
+      const label = this.entryLabel(ent, k);
+      if (mode === "type") {
+        const t = this.entryType(ent);
+        add(t || "_none", t || "Sans type", k);
+      } else if (mode === "categorie") {
+        const c = String(ent?.categorie || "");
+        add(c || "_autre", c ? this.genreLabel(c) : "Autre", k);
+      } else if (mode === "hook") {
+        const h = this.entryHook(ent);
+        add(h || "_none", this.hookLabel(h), k);
+      } else {
+        const letter = this.foldText(label).charAt(0).toUpperCase();
+        const id = /[A-Z]/.test(letter) ? letter : "#";
+        add(id, id, k);
+      }
+    }
+    const typeOrder = (Assets.DEFAULT_TYPES || []).slice();
+    const genreOrder = this.GENRES.map(g => g[0]);
+    const hookOrder = Object.keys(EffectBuilder?.registry?.()?.hooks || {});
+    const rank = (id) => {
+      if (mode === "type") {
+        if (id === "_none") return 10000;
+        const i = typeOrder.indexOf(id);
+        return i < 0 ? 5000 : i;
+      }
+      if (mode === "categorie") {
+        if (id === "_autre") return 10000;
+        const i = genreOrder.indexOf(id);
+        return i < 0 ? 5000 : i;
+      }
+      if (mode === "hook") {
+        if (id === "_none") return 10000;
+        const i = hookOrder.indexOf(id);
+        return i < 0 ? 5000 : i;
+      }
+      if (id === "#") return 10000;
+      return id.charCodeAt(0);
+    };
+    const groups = [...buckets.values()].sort((a, b) => rank(a.id) - rank(b.id) || this.foldText(a.label).localeCompare(this.foldText(b.label), "fr"));
+    for (const g of groups) {
+      g.keys.sort((a, b) => {
+        const la = this.foldText(this.entryLabel(data[a], a));
+        const lb = this.foldText(this.entryLabel(data[b], b));
+        return la.localeCompare(lb, "fr") || a.localeCompare(b);
+      });
+    }
+    return groups;
+  },
+
   setStatus(t, ok) {
     const s = document.getElementById("statut");
     s.textContent = t;
@@ -655,6 +837,7 @@ const UI = {
     document.getElementById("view-rooms").classList.add("hidden");
     document.getElementById("view-formule")?.classList.add("hidden");
     document.getElementById("view-registre")?.classList.add("hidden");
+    document.getElementById("view-evolution")?.classList.add("hidden");
     document.getElementById("view-data").classList.remove("hidden");
     Core.dataFile = file;
     Core.dataEntry = key;
@@ -699,10 +882,11 @@ const UI = {
   collectPalette(q) {
     const out = [];
     const query = q.trim().toLowerCase();
+    const folded = this.foldText(query);
     for (const g of Core.NAV) {
       for (const it of g.items) {
-        const hay = (g.grp + " " + it.label + " " + it.id).toLowerCase();
-        if (query && !hay.includes(query)) continue;
+        const hay = this.foldText(g.grp + " " + it.label + " " + it.id);
+        if (folded && !hay.includes(folded)) continue;
         out.push({ kind: "view", id: it.id, label: (it.icon ? it.icon + " " : "") + it.label, hint: g.grp });
       }
     }
@@ -714,11 +898,11 @@ const UI = {
         const ent = data[key];
         if (!ent || typeof ent !== "object") continue;
         const nom = this.entryLabel(ent, key);
-        const hay = (file + " " + key + " " + nom).toLowerCase();
-        if (!hay.includes(query)) continue;
+        const meta = this.entryBadge(file, ent, "alpha");
+        if (!this.entryHay(file, key, ent).includes(folded)) continue;
         out.push({
           kind: "entry", file, id: key, label: nom,
-          hint: file.replace(".json", "") + (nom !== key ? " · " + key : ""),
+          hint: file.replace(".json", "") + (meta ? " · " + meta : "") + (nom !== key ? " · " + key : ""),
         });
         if (out.length >= 60) return out;
       }
@@ -799,10 +983,12 @@ const UI = {
     this.setPlace(id);
     const formule = id === "formule";
     const registre = id === "registre";
+    const evolution = id === "evolution";
     document.getElementById("view-rooms").classList.toggle("hidden", id !== "rooms");
     document.getElementById("view-formule")?.classList.toggle("hidden", !formule);
     document.getElementById("view-registre")?.classList.toggle("hidden", !registre);
-    document.getElementById("view-data").classList.toggle("hidden", id === "rooms" || formule || registre);
+    document.getElementById("view-evolution")?.classList.toggle("hidden", !evolution);
+    document.getElementById("view-data").classList.toggle("hidden", id === "rooms" || formule || registre || evolution);
 
     if (formule) {
       FormuleStudio.render();
@@ -812,6 +998,12 @@ const UI = {
 
     if (registre) {
       RegistreStudio.render();
+      this.updateHistoryUI();
+      return;
+    }
+
+    if (evolution) {
+      EvolutionStudio.render();
       this.updateHistoryUI();
       return;
     }
@@ -842,7 +1034,8 @@ const UI = {
 
     Core.dataFile = id;
     const keys = Object.keys(Core.files[id]?.data || {});
-    Core.dataEntry = keys[0];
+    if (!keys.includes(Core.dataEntry)) Core.dataEntry = keys[0];
+    this._jumpEntry = true;
     const ent = Core.files[id]?.data?.[Core.dataEntry];
     if (ent) this.setPlace(id, this.entryLabel(ent, Core.dataEntry));
     UI.renderEntryList();
@@ -852,23 +1045,40 @@ const UI = {
 
   renderEntryList() {
     const list = document.getElementById("entry-list");
-    const data = Core.files[Core.dataFile]?.data || {};
+    const file = Core.dataFile;
+    const data = Core.files[file]?.data || {};
     const prev = document.getElementById("entry-q");
     const keep = document.activeElement === prev;
     const qv = prev?.value || "";
+    const jump = this._jumpEntry;
+    this._jumpEntry = false;
+    const scrollY = list.scrollTop;
     const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-    list.innerHTML = `<div class="entry-tools"><input placeholder="Filtrer la liste" id="entry-q" autocomplete="off" spellcheck="false"><span class="nav-count" id="entry-count"></span></div><button type="button" class="sec block" id="entry-new">+ Nouvelle entrée</button>`;
+    const modes = this.listModesFor(file);
+    const ph = modes.length > 1 ? "Nom, id, type, genre…" : "Filtrer la liste";
+    list.innerHTML = `<div class="entry-tools"><input placeholder="${ph}" id="entry-q" autocomplete="off" spellcheck="false"><span class="nav-count" id="entry-count"></span><div class="entry-modes" id="entry-modes"></div></div><button type="button" class="sec block" id="entry-new">+ Nouvelle entrée</button>`;
     document.getElementById("entry-new").onclick = () => Core.newEntry();
     const q = document.getElementById("entry-q");
     q.value = qv;
+    const modeBox = document.getElementById("entry-modes");
+    if (modes.length > 1) {
+      for (const m of modes) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "entry-mode" + (m.id === this.listMode(file) ? " on" : "");
+        b.textContent = m.label;
+        b.onclick = () => {
+          this.setListMode(file, m.id);
+          this.renderEntryList();
+        };
+        modeBox.appendChild(b);
+      }
+    }
     const render = () => {
-      list.querySelectorAll(".entry, .nav-empty").forEach(e => e.remove());
-      const keys = Object.keys(data).filter(k => {
-        const query = (q.value || "").toLowerCase();
-        if (!query) return true;
-        const label = UI.entryLabel(data[k], k);
-        return k.toLowerCase().includes(query) || String(label).toLowerCase().includes(query);
-      }).sort();
+      list.querySelectorAll(".entry, .entry-grp, .nav-empty").forEach(e => e.remove());
+      const query = q.value || "";
+      const filtering = this.foldText(query) !== "";
+      const keys = Object.keys(data).filter(k => !filtering || this.entryHay(file, k, data[k]).includes(this.foldText(query)));
       const count = document.getElementById("entry-count");
       if (count) count.textContent = keys.length + "/" + Object.keys(data).length;
       if (!keys.length) {
@@ -878,21 +1088,42 @@ const UI = {
         list.appendChild(empty);
         return;
       }
-      for (const k of keys) {
-        const d = document.createElement("div");
-        d.className = "entry" + (k === Core.dataEntry ? " on" : "");
-        const label = UI.entryLabel(data[k], k);
-        const sub = (label !== k) ? k : "";
-        d.innerHTML = `<b>${esc(label)}</b>${sub ? `<br><small style="color:var(--mut);font-size:11px">${esc(sub)}</small>` : ""}`;
-        d.onclick = () => {
-          Core.dataEntry = k;
-          UI.setPlace(Core.dataFile, label);
-          UI.renderEntryList();
-          Core.renderDataForm();
+      const mode = this.listMode(file);
+      const groups = this.groupEntries(file, mode, keys, data);
+      for (const g of groups) {
+        const gkey = file + "|" + mode + "|" + g.id;
+        const shut = !filtering && this.closedGroups.has(gkey);
+        const head = document.createElement("button");
+        head.type = "button";
+        head.className = "entry-grp" + (shut ? " shut" : "");
+        head.innerHTML = `<span>${shut ? "▸" : "▾"} ${esc(g.label)}</span><span>${g.keys.length}</span>`;
+        head.onclick = () => {
+          if (this.closedGroups.has(gkey)) this.closedGroups.delete(gkey);
+          else this.closedGroups.add(gkey);
+          render();
         };
-        list.appendChild(d);
+        list.appendChild(head);
+        if (shut) continue;
+        for (const k of g.keys) {
+          const ent = data[k];
+          const d = document.createElement("div");
+          d.className = "entry" + (k === Core.dataEntry ? " on" : "");
+          const label = this.entryLabel(ent, k);
+          const sub = (label !== k) ? k : "";
+          const badge = this.entryBadge(file, ent, mode);
+          d.innerHTML = `<b>${esc(label)}</b>${badge ? `<span class="entry-badge">${esc(badge)}</span>` : ""}${sub ? `<small>${esc(sub)}</small>` : ""}`;
+          d.onclick = () => {
+            Core.dataEntry = k;
+            UI.setPlace(file, label);
+            UI.renderEntryList();
+            Core.renderDataForm();
+          };
+          list.appendChild(d);
+        }
       }
-      if (keep) list.querySelector(".entry.on")?.scrollIntoView({ block: "nearest" });
+      const tools = list.querySelector(".entry-tools");
+      const top = tools ? Math.max(0, tools.offsetHeight - 10) : 0;
+      list.querySelectorAll(".entry-grp").forEach(h => { h.style.top = top + "px"; });
     };
     q.oninput = render;
     q.onkeydown = (e) => {
@@ -906,6 +1137,8 @@ const UI = {
       all[i].click();
     };
     render();
+    if (jump || keep) list.querySelector(".entry.on")?.scrollIntoView({ block: "nearest" });
+    else list.scrollTop = scrollY;
     if (keep) {
       q.focus();
       const len = q.value.length;

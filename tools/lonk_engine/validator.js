@@ -14,7 +14,23 @@ const Validator = {
     for (const [k, c] of Object.entries(creatures)) {
       for (const m of c.moves || []) if (!moves[m]) push("err", "creatures.json", k, `move inconnu « ${m} »`);
       if (!isNone(c.talent) && !talents[c.talent]) push("err", "creatures.json", k, `talent inconnu « ${c.talent} »`);
+      if (c.evolution?.methode === "niveau") {
+        if (!c.evolution.vers) push("warn", "creatures.json", k, "évolution par niveau sans espèce d'arrivée");
+        else if (!creatures[c.evolution.vers]) push("err", "creatures.json", k, `évolution vers une créature inconnue « ${c.evolution.vers} »`);
+      }
       if (!c.stats) push("warn", "creatures.json", k, "pas de stats");
+      const courbes = ["rapide", "moyenne", "moyenne_rapide", "moyenne_lente", "lente", "erratique", "fluctuante"];
+      if (c.courbe_xp && !courbes.includes(c.courbe_xp)) push("warn", "creatures.json", k, `courbe d'XP inconnue « ${c.courbe_xp} »`);
+      for (const [i, row] of (c.apprentissage || []).entries()) {
+        if (!row || typeof row !== "object") {
+          push("warn", "creatures.json", k, `apprentissage ${i + 1} illisible`);
+          continue;
+        }
+        if (row.methode !== "niveau" && row.methode !== "objet") push("warn", "creatures.json", k, `apprentissage ${i + 1} : méthode « ${row.methode ?? ""} » inconnue`);
+        if (!row.move || !moves[row.move]) push("err", "creatures.json", k, `apprentissage ${i + 1} : move inconnu « ${row.move ?? ""} »`);
+        if (row.methode === "niveau" && !(Number(row.niveau) > 0)) push("warn", "creatures.json", k, `apprentissage ${i + 1} : niveau manquant`);
+        if (row.methode === "objet" && !String(row.objet || "").trim()) push("warn", "creatures.json", k, `apprentissage ${i + 1} : objet manquant`);
+      }
     }
     for (const [k, d] of Object.entries(dresseurs)) {
       for (const m of d.moves || []) if (!moves[m]) push("err", "dresseurs.json", k, `move inconnu « ${m} »`);

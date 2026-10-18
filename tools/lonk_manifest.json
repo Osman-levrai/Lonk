@@ -181,7 +181,9 @@
     "AFTER_ATTACK",
     "ON_HIT_DEALT",
     "ON_KO_DEALT",
-    "ON_DAMAGE_DEALT"
+    "ON_DAMAGE_DEALT",
+    "ON_BOOST",
+    "ON_MOVE"
   ],
   "move_effect_ids": [
     "resurrection_enfer",

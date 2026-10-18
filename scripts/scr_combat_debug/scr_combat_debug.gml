@@ -223,6 +223,8 @@ function combat_debug_log_hook(_hook, _source, _ctx) {
         case COMBAT_HOOK.ON_HIT_DEALT: _hook_name = "ON_HIT_DEALT"; break;
         case COMBAT_HOOK.ON_KO_DEALT: _hook_name = "ON_KO_DEALT"; break;
         case COMBAT_HOOK.ON_DAMAGE_DEALT: _hook_name = "ON_DAMAGE_DEALT"; break;
+        case COMBAT_HOOK.ON_BOOST: _hook_name = "ON_BOOST"; break;
+        case COMBAT_HOOK.ON_MOVE: _hook_name = "ON_MOVE"; break;
         default: _hook_name = "HOOK_" + string(_hook);
     }
     var _src = combat_debug_actor_name(_source);

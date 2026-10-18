@@ -17,11 +17,13 @@ Script : `scr_combat_analyse`. Dessin en Draw GUI End de `obj_combat`. Entrée d
 | **Échap** depuis les spécifications | Revient à la fiche. |
 | **Échap** depuis la fiche, ou la ligne **Fermer** | Ferme. |
 
+La fiche d'une créature commence par son évolution, ses PT et ses PE. Le niveau et la nature sont sur la ligne du nom, avec le talent. L'XP est celle du dresseur : elle apparaît quand on consulte le dresseur, pas la créature. Voir [19-progression.md](19-progression.md).
+
 L'ordre est celui du terrain : dans un camp, de la gauche vers la droite, et sur une même colonne de haut en bas. **Droite** (E, RT, flèche droite) avance. **Gauche** (A, LT, flèche gauche) recule. Au dernier vivant du camp dans ce sens, le pas suivant entre dans l'autre camp par le bord le plus proche : après le bas du camp ennemi, la droite arrive en haut du camp joueur ; après le haut du camp ennemi, la gauche arrive en bas du camp joueur. L'inverse depuis le camp joueur. S'il n'y a personne en face, on boucle dans le camp.
 
 La touche **A** est aussi un alias de Gauche (`INPUT_VERB.LEFT` = flèche, A, Q). La frame où elle ouvre l'analyse, elle ne fait pas un pas de plus. Une fois la fiche ouverte, A et E ne ferment plus : Échap ferme. Le bouton **A de la manette** reste Valider : fiche d'abord, puis une ligne.
 
-Ça ne s'ouvre pas pendant le choix d'ordre (`ORDRE_EGALITE`) ni sur l'écran de fin. **A** ou **E** annulent une visée en cours sans valider le coup. Un clic ou un survol, eux, ne le font pas : pendant un sous-menu (`menu_page` non vide) ou pendant la visée (`menu_ciblage` actif), `combat_analyse_souris_au_menu` laisse le clic à la souris de visée. La fiche ne s'ouvre pas, et le clic n'est pas mangé.
+Ça ne s'ouvre pas pendant le choix d'ordre (`ORDRE_EGALITE`) ni sur l'écran de fin. **A** ou **E** annulent une visée en cours sans valider le coup. Un clic ou un survol, eux, ne le font pas : pendant un sous-menu (`menu_page` non vide) ou pendant la visée (`menu_ciblage` actif), `combat_analyse_souris_au_menu` laisse le clic à la souris de visée. La fiche ne s'ouvre pas, et le clic n'est pas mangé. Le clic qui confirme la cible pose `global.combat_clic_vise` : la même frame, une fois la visée fermée, l'analyse ignore ce clic et n'ouvre pas la fiche de l'ennemi visé.
 
 La frame où l'analyse mange une touche ou un clic, le menu ne la reprend pas (`combat_analyse_a_mange`). Échap ne recule pas non plus d'une page et n'annule pas l'action en cours.
 

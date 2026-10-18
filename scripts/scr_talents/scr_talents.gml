@@ -56,6 +56,8 @@ function talent_hook_from_string(_str) {
         case "ON_HIT_DEALT":                return COMBAT_HOOK.ON_HIT_DEALT;
         case "ON_KO_DEALT":                 return COMBAT_HOOK.ON_KO_DEALT;
         case "ON_DAMAGE_DEALT":             return COMBAT_HOOK.ON_DAMAGE_DEALT;
+        case "ON_BOOST":                    return COMBAT_HOOK.ON_BOOST;
+        case "ON_MOVE":                     return COMBAT_HOOK.ON_MOVE;
     }
     return -1;
 }
@@ -102,7 +104,11 @@ function __talent_on_hook(_hook, _acteur, _ctx) {
         case COMBAT_HOOK.ON_HIT_DEALT:
         case COMBAT_HOOK.ON_KO_DEALT:
         case COMBAT_HOOK.ON_DAMAGE_DEALT:
+        case COMBAT_HOOK.ON_MOVE:
             if (_ctx.acteur != owner) return;
+            break;
+        case COMBAT_HOOK.ON_BOOST:
+            if (_ctx[$ "receveur"] != owner) return;
             break;
     }
     if (owner == noone || !instance_exists(owner)) return;

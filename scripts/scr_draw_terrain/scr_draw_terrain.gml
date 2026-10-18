@@ -115,9 +115,11 @@ function combat_draw_acteur_terrain(_info, _surlignage, _gw, _gh, _ctrl) {
 
     if (spr_ok && !aventure_combat_sur_place()) {
         var _flip = sign(acteur.image_xscale == 0 ? 1 : acteur.image_xscale);
-        var _xs = _flip * abs(acteur.image_xscale) * _spr_scale;
-        var _ys = abs(acteur.image_yscale) * _spr_scale;
+        var _evo = progression_evo_echelle(acteur);
+        var _xs = _flip * abs(acteur.image_xscale) * _spr_scale * _evo;
+        var _ys = abs(acteur.image_yscale) * _spr_scale * _evo;
         draw_sprite_ext(_draw_spr, _draw_sub, pos.x, pos.y, _xs, _ys, acteur.image_angle, c_white, acteur.image_alpha);
+        progression_evo_dessiner(acteur, pos.x, pos.y);
     }
 
     var demi_h = spr_ok ? sprite_get_height(_draw_spr) * abs(acteur.image_yscale) * _spr_scale / 2 : 16;
@@ -125,7 +127,9 @@ function combat_draw_acteur_terrain(_info, _surlignage, _gw, _gh, _ctrl) {
     combat_hud_barre_hp(pos.x, _bar_y, acteur.hp, acteur.hp_max, 84);
     draw_set_halign(fa_center);
     draw_set_color(couleur_surligna != -1 ? couleur_surligna : c_white);
-    draw_text(pos.x, _bar_y + 12, acteur.name[$ global.langue]);
+    var _nom_barre = acteur.name[$ global.langue];
+    if (variable_instance_exists(acteur, "niveau")) _nom_barre += "  Nv." + string(acteur.niveau);
+    draw_text(pos.x, _bar_y + 12, _nom_barre);
     draw_set_color(make_color_rgb(170, 170, 190));
     draw_text(pos.x, _bar_y + 26, string(acteur.hp) + " / " + string(acteur.hp_max));
 

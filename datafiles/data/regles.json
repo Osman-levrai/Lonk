@@ -53,5 +53,26 @@
       "PHYSIQUE": "(lanceur.attaque * puissance * lanceur.zone.attaque * affinite) / (diviseur * receveur.defense * receveur.zone.defense)",
       "SPECIAL": "(lanceur.attaque_spe * puissance * lanceur.zone.attaque_spe * affinite) / (diviseur * receveur.defense_spe * receveur.zone.defense_spe)"
     }
+  },
+  "progression": {
+    "niveau_min": 1,
+    "niveau_max": 100,
+    "niveau_defaut": 1,
+    "pt_max": 15,
+    "pe_max": 15,
+    "nature_bonus": 1.1,
+    "nature_malus": 0.9,
+    "xp_ko": 80,
+    "xp_base_defaut": 64,
+    "xp_gain": { "diviseur": 7, "bonus_dresseur": 1.5, "ecart": true },
+    "xp_courbes": { "rapide": 0.8, "moyenne": 1, "moyenne_rapide": 1, "moyenne_lente": 1.2, "lente": 1.25 },
+    "natures": [
+      { "id": "neutre", "nom": { "fr": "Neutre", "eng": "Neutral", "jap": "まじめ" }, "plus": "", "moins": "" },
+      { "id": "fonceuse", "nom": { "fr": "Fonceuse", "eng": "Bold", "jap": "ゆうかん" }, "plus": "attaque", "moins": "vitesse" },
+      { "id": "calme", "nom": { "fr": "Calme", "eng": "Calm", "jap": "おだやか" }, "plus": "defense", "moins": "attaque" },
+      { "id": "vive", "nom": { "fr": "Vive", "eng": "Quick", "jap": "ようき" }, "plus": "vitesse", "moins": "defense" },
+      { "id": "specialiste", "nom": { "fr": "Spécialiste", "eng": "Modest", "jap": "ひかえめ" }, "plus": "attaque_spe", "moins": "attaque" },
+      { "id": "gardienne", "nom": { "fr": "Gardienne", "eng": "Careful", "jap": "しんちょう" }, "plus": "defense_spe", "moins": "attaque_spe" }
+    ]
   }
 }

@@ -1,4 +1,5 @@
 /// @description Patches de terrain rectangulaires sur la grille 6×3 (colonnes × lignes).
+// Règles data (terrain.json → regles[]) : voir docs/02-data-json.md.
 
 function combat_terrain_init() {
     if (!instance_exists(obj_combat)) return;
@@ -335,6 +336,7 @@ function combat_terrain_placer_direct(_terrain_id, _case0, _slot0, _w, _h, _tour
     });
     var _nom = combat_terrain_nom(_terrain_id);
     combat_statut_popup(_source, _nom + " posé");
+    combat_terrain_presence_tous();
 }
 
 function combat_acteur_est_type_ocean(_acteur) {
@@ -394,4 +396,221 @@ function combat_terrain_modifie_degats_ocean(_attaquant, _cible, _move, _degats)
         _reduc = _def.resist_reduction;
     }
     return max(0, floor(_degats * (1 - _reduc)));
+}
+
+function combat_acteur_a_type(_acteur, _nom) {
+    if (!instance_exists(_acteur) || !is_string(_nom) || _nom == "") return false;
+    var _voulu = data_type_from_string(_nom);
+    var _types = combat_get_defender_types(_acteur);
+    for (var i = 0; i < array_length(_types); i++) {
+        if (_types[i] == _voulu) return true;
+    }
+    return false;
+}
+
+function combat_terrain_type_dans(_type_enum, _liste) {
+    if (!is_array(_liste)) return false;
+    for (var i = 0; i < array_length(_liste); i++) {
+        if (data_type_from_string(_liste[i]) == _type_enum) return true;
+    }
+    return false;
+}
+
+function combat_terrain_regles(_id) {
+    var _def = combat_terrain_def(_id);
+    if (_def == undefined || !variable_struct_exists(_def, "regles") || !is_array(_def.regles)) return [];
+    return _def.regles;
+}
+
+function combat_terrain_ids_sous(_acteur) {
+    var _out = [];
+    if (!instance_exists(_acteur) || !instance_exists(obj_combat)) return _out;
+    combat_terrain_init();
+    var _pos = combat_acteur_case_slot(_acteur);
+    for (var i = 0; i < array_length(obj_combat.combat_terrain_patches); i++) {
+        var _p = obj_combat.combat_terrain_patches[i];
+        if (combat_terrain_cell_couvre(_p, _pos.case_, _pos.slot)) array_push(_out, _p.id);
+    }
+    return _out;
+}
+
+function combat_terrain_regle_mult(_regle) {
+    if (variable_struct_exists(_regle, "div") && is_real(_regle.div) && _regle.div != 0) return 1 / _regle.div;
+    if (variable_struct_exists(_regle, "mult") && is_real(_regle.mult)) return _regle.mult;
+    return 1;
+}
+
+function combat_terrain_appliquer_mult(_degats, _mult) {
+    if (_mult == 1) return _degats;
+    if (_mult < 1) return max(0, floor(_degats * _mult));
+    return max(0, ceil(_degats * _mult));
+}
+
+/// @description Affinité après les règles de la zone sous le défenseur.
+function combat_terrain_affinite(_move_type, _defender, _mult) {
+    if (!instance_exists(_defender)) return _mult;
+    var _ids = combat_terrain_ids_sous(_defender);
+    var _i, _k, _regles, _r;
+    for (var _passe = 0; _passe < 3; _passe++) {
+        for (_i = 0; _i < array_length(_ids); _i++) {
+            _regles = combat_terrain_regles(_ids[_i]);
+            for (_k = 0; _k < array_length(_regles); _k++) {
+                _r = _regles[_k];
+                if (_passe == 0 && _r[$ "type"] == "immunite_types") {
+                    var _si = string(_r[$ "si_type"] ?? "");
+                    if (_si != "" && !combat_acteur_a_type(_defender, _si)) continue;
+                    if (combat_terrain_type_dans(_move_type, _r[$ "types"])) _mult = 0;
+                }
+                if (_passe == 1 && _r[$ "type"] == "annule_faiblesses" && _mult > 1) {
+                    var _sf = string(_r[$ "si_type"] ?? "");
+                    if (_sf == "" || combat_acteur_a_type(_defender, _sf)) _mult = 1;
+                }
+                if (_passe == 2 && _r[$ "type"] == "annule_immunites" && _mult == 0) _mult = 1;
+            }
+        }
+    }
+    return _mult;
+}
+
+function combat_terrain_annule_immunites(_acteur) {
+    var _ids = combat_terrain_ids_sous(_acteur);
+    for (var i = 0; i < array_length(_ids); i++) {
+        var _regles = combat_terrain_regles(_ids[i]);
+        for (var k = 0; k < array_length(_regles); k++) {
+            if (_regles[k][$ "type"] == "annule_immunites") return true;
+        }
+    }
+    return false;
+}
+
+function combat_terrain_modifie_degats(_attaquant, _cible, _move, _degats) {
+    _degats = combat_terrain_modifie_degats_ocean(_attaquant, _cible, _move, _degats);
+    if (_degats <= 0 || !instance_exists(_move)) return _degats;
+    var _ids = combat_terrain_ids_sous(_attaquant);
+    var _cibles = combat_terrain_ids_sous(_cible);
+    for (var c = 0; c < array_length(_cibles); c++) {
+        if (!array_contains(_ids, _cibles[c])) array_push(_ids, _cibles[c]);
+    }
+    for (var i = 0; i < array_length(_ids); i++) {
+        var _id = _ids[i];
+        var _sur_att = combat_acteur_dans_terrain_id(_attaquant, _id);
+        var _sur_cib = combat_acteur_dans_terrain_id(_cible, _id);
+        var _regles = combat_terrain_regles(_id);
+        for (var k = 0; k < array_length(_regles); k++) {
+            var _r = _regles[k];
+            var _typ = _r[$ "type"];
+            if (_typ == "degats_type_move" && (_sur_att || _sur_cib) && combat_terrain_type_dans(_move.type, _r[$ "types"])) {
+                _degats = combat_terrain_appliquer_mult(_degats, combat_terrain_regle_mult(_r));
+            }
+            if (_typ == "degats_attaquant_type" && _sur_att) {
+                var _liste = _r[$ "types"];
+                var _ok = false;
+                if (is_array(_liste)) {
+                    for (var t = 0; t < array_length(_liste); t++) {
+                        if (combat_acteur_a_type(_attaquant, _liste[t])) { _ok = true; break; }
+                    }
+                }
+                if (_ok) _degats = combat_terrain_appliquer_mult(_degats, combat_terrain_regle_mult(_r));
+            }
+        }
+    }
+    return max(0, _degats);
+}
+
+function combat_terrain_modifie_stat(_acteur, _stat_name, _val) {
+    var _ids = combat_terrain_ids_sous(_acteur);
+    for (var i = 0; i < array_length(_ids); i++) {
+        var _regles = combat_terrain_regles(_ids[i]);
+        for (var k = 0; k < array_length(_regles); k++) {
+            var _r = _regles[k];
+            if (_r[$ "type"] != "stat" || string(_r[$ "stat"] ?? "") != _stat_name) continue;
+            var _si = string(_r[$ "si_type"] ?? "");
+            var _sauf = string(_r[$ "sauf_type"] ?? "");
+            if (_si != "" && !combat_acteur_a_type(_acteur, _si)) continue;
+            if (_sauf != "" && combat_acteur_a_type(_acteur, _sauf)) continue;
+            _val *= combat_terrain_regle_mult(_r);
+        }
+    }
+    return _val;
+}
+
+function combat_terrain_presence(_acteur) {
+    if (!instance_exists(_acteur) || _acteur.hp <= 0) return;
+    var _ids = combat_terrain_ids_sous(_acteur);
+    var _soigne = false;
+    var _poison = false;
+    for (var i = 0; i < array_length(_ids); i++) {
+        var _regles = combat_terrain_regles(_ids[i]);
+        for (var k = 0; k < array_length(_regles); k++) {
+            var _typ = _regles[k][$ "type"];
+            if (_typ == "soigne_poison") _soigne = true;
+            if (_typ == "empoisonne") _poison = true;
+        }
+    }
+    if (_soigne) combat_statut_remove(_acteur, "empoisonne");
+    if (_poison) {
+        if (combat_statut_stacks(_acteur, "empoisonne") <= 0) {
+            combat_statut_apply(_acteur, "empoisonne", 2, _acteur, "Terrain");
+        } else {
+            combat_statut_ensure_acteur(_acteur);
+            for (var j = 0; j < array_length(_acteur.combat_statuts); j++) {
+                var _st = _acteur.combat_statuts[j];
+                if (_st.id != "empoisonne") continue;
+                if (_st.tours >= 0 && _st.tours < 2) _st.tours = 2;
+            }
+        }
+    }
+}
+
+function combat_terrain_presence_tous() {
+    if (!instance_exists(obj_combat)) return;
+    var _tous = get_tous_acteurs();
+    for (var i = 0; i < array_length(_tous); i++) combat_terrain_presence(_tous[i].acteur);
+}
+
+function combat_terrain_soins(_acteur) {
+    if (!instance_exists(_acteur) || _acteur.hp <= 0) return;
+    var _ids = combat_terrain_ids_sous(_acteur);
+    var _soin = 0;
+    for (var i = 0; i < array_length(_ids); i++) {
+        var _regles = combat_terrain_regles(_ids[i]);
+        for (var k = 0; k < array_length(_regles); k++) {
+            var _r = _regles[k];
+            var _typ = _r[$ "type"];
+            var _si = string(_r[$ "si_type"] ?? "");
+            var _sauf = string(_r[$ "sauf_type"] ?? "");
+            if (_si != "" && !combat_acteur_a_type(_acteur, _si)) continue;
+            if (_sauf != "" && combat_acteur_a_type(_acteur, _sauf)) continue;
+            if (_typ == "fin_tour_soin_pct") _soin += ceil(_acteur.hp_max * (_r[$ "pct"] ?? 0) / 100);
+            if (_typ == "fin_tour_soin_plat") _soin += (_r[$ "plat"] ?? 0);
+        }
+    }
+    if (_soin <= 0) return;
+    var _av = _acteur.hp;
+    _acteur.hp = min(_acteur.hp_max, _acteur.hp + _soin);
+    if (_acteur.hp > _av) combat_statut_popup(_acteur, "+" + string(_acteur.hp - _av));
+}
+
+function combat_terrain_poser_pour(_acteur) {
+    if (!instance_exists(_acteur) || _acteur.hp <= 0) return;
+    if (!variable_global_exists("data_terrain") || !is_struct(global.data_terrain)) return;
+    var _ids = variable_struct_get_names(global.data_terrain);
+    var _pos = combat_acteur_case_slot(_acteur);
+    for (var i = 0; i < array_length(_ids); i++) {
+        if (combat_terrain_existe(_ids[i])) continue;
+        var _regles = combat_terrain_regles(_ids[i]);
+        for (var k = 0; k < array_length(_regles); k++) {
+            var _r = _regles[k];
+            if (_r[$ "type"] != "poser_si_type") continue;
+            if (!combat_acteur_a_type(_acteur, string(_r[$ "type_creature"] ?? ""))) continue;
+            combat_terrain_placer_direct(_ids[i], _pos.case_, _pos.slot, _r[$ "w"] ?? 2, _r[$ "h"] ?? 2, _r[$ "tours"] ?? -1, _acteur);
+            break;
+        }
+    }
+}
+
+function combat_terrain_poser_entrees() {
+    if (!instance_exists(obj_combat)) return;
+    var _tous = get_tous_acteurs();
+    for (var i = 0; i < array_length(_tous); i++) combat_terrain_poser_pour(_tous[i].acteur);
 }

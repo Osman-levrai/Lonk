@@ -48,6 +48,14 @@ const EffectBuilder = {
     return String(tpl || item.type).replace(/\{(\w+)\}/g, (_, k) => {
       const v = item[k];
       if (k === "qui") return reg.qui?.[v] || v || "le porteur";
+      if (k === "signe") {
+        if (v === "negatif") return "négatifs";
+        if (v === "tous") return "positifs et négatifs";
+        return "positifs";
+      }
+      if (k === "tours" && (v === -1 || v === "-1")) return "∞";
+      if (k === "stat" && v === "plus_haut") return "le plus haut palier positif";
+      if (k === "stat" && (v === undefined || v === "" || v === "toutes")) return "toutes les stats";
       return v === undefined || v === "" ? "?" : String(v);
     });
   },
@@ -120,6 +128,10 @@ const EffectBuilder = {
         return this._sel(p.options || [], value, set);
       case "stat":
         return this._sel(reg.stats || ["attaque"], value, set);
+      case "stat_toute":
+        return this._sel([{ v: "toutes", l: "toutes" }, ...(reg.stats || []).map(s => ({ v: s, l: s }))], value || "toutes", set);
+      case "stat_vol":
+        return this._sel([{ v: "plus_haut", l: "le plus haut" }, ...(reg.stats || []).map(s => ({ v: s, l: s }))], value || "plus_haut", set);
       case "type":
         return this._sel(["", ...this._types()], value, set);
       case "ref":

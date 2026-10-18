@@ -177,8 +177,8 @@
     {"$GMIncludedFile":"","%Name":"status.json","CopyToMask":-1,"filePath":"datafiles/data","name":"status.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"talents.json","CopyToMask":-1,"filePath":"datafiles/data","name":"talents.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"terrain.json","CopyToMask":-1,"filePath":"datafiles/data","name":"terrain.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
-    {"$GMIncludedFile":"","%Name":"types.json","CopyToMask":-1,"filePath":"datafiles/data","name":"types.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"tilesets_inclus.json","CopyToMask":-1,"filePath":"datafiles/data","name":"tilesets_inclus.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"types.json","CopyToMask":-1,"filePath":"datafiles/data","name":"types.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"zones.json","CopyToMask":-1,"filePath":"datafiles/data","name":"zones.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"gamecontrollerdb.txt","CopyToMask":-1,"filePath":"datafiles","name":"gamecontrollerdb.txt","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"input_license.txt","CopyToMask":-1,"filePath":"datafiles","name":"input_license.txt","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
@@ -205,7 +205,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.2.213",
+    "IDEVersion":"2024.14.0.207",
   },
   "name":"test",
   "resources":[
@@ -672,6 +672,7 @@
     {"id":{"name":"scr_overworld_data","path":"scripts/scr_overworld_data/scr_overworld_data.yy",},},
     {"id":{"name":"scr_pause_tactical","path":"scripts/scr_pause_tactical/scr_pause_tactical.yy",},},
     {"id":{"name":"scr_point_ennemie_defensive","path":"scripts/scr_point_ennemie_defensive/scr_point_ennemie_defensive.yy",},},
+    {"id":{"name":"scr_progression","path":"scripts/scr_progression/scr_progression.yy",},},
     {"id":{"name":"scr_save_png","path":"scripts/scr_save_png/scr_save_png.yy",},},
     {"id":{"name":"scr_scenarios","path":"scripts/scr_scenarios/scr_scenarios.yy",},},
     {"id":{"name":"scr_start_combat","path":"scripts/scr_start_combat/scr_start_combat.yy",},},

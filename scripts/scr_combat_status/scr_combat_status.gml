@@ -1,5 +1,6 @@
 // ============================================================
 // scr_combat_status — Statuts de combat + attaques non offensives
+// voir docs/14-effets.md — un statut peut porter annule_degats ou contre
 // ============================================================
 
 function combat_move_is_non_offensif(_move) {
@@ -201,6 +202,56 @@ function combat_reset_hits_resolution() {
     }
 }
 
+/// @description Vrai si un statut du porteur annule les dégâts (champ annule_degats).
+function combat_statut_annule_degats(_acteur) {
+    if (!instance_exists(_acteur)) return false;
+    combat_statut_ensure_acteur(_acteur);
+    for (var i = 0; i < array_length(_acteur.combat_statuts); i++) {
+        var _def = combat_statut_def(_acteur.combat_statuts[i].id);
+        if (_def != undefined && _def[$ "annule_degats"] == true) return true;
+    }
+    return false;
+}
+
+/// @description Riposte : un statut contre renvoie les dégâts reçus. Un contre n'en déclenche pas un autre.
+function combat_appliquer_contre(_defenseur, _attaquant, _degats) {
+    if (_degats <= 0) return;
+    if (!instance_exists(_defenseur) || _defenseur.hp <= 0) return;
+    if (!instance_exists(_attaquant) || _attaquant.hp <= 0) return;
+    if (_defenseur == _attaquant) return;
+    combat_statut_ensure_acteur(_defenseur);
+    var _pct = 0;
+    var _trouve = false;
+    for (var i = 0; i < array_length(_defenseur.combat_statuts); i++) {
+        var _def = combat_statut_def(_defenseur.combat_statuts[i].id);
+        if (_def == undefined || _def[$ "contre"] != true) continue;
+        _trouve = true;
+        var _p = _def[$ "contre_pct"];
+        if (!is_real(_p)) _p = 1;
+        if (_p > _pct) _pct = _p;
+    }
+    if (!_trouve || _pct <= 0) return;
+    var _rip = ceil(_degats * _pct);
+    if (_rip <= 0) return;
+    var _ctx = {
+        acteur: _defenseur,
+        attaquant: _defenseur,
+        cible: _attaquant,
+        damage: _rip,
+        est_contre: true
+    };
+    emit_combat_hook(COMBAT_HOOK.ON_DAMAGE_DEALT, _defenseur, _ctx);
+    _rip = max(0, _ctx.damage);
+    if (_rip <= 0 || !instance_exists(_attaquant) || _attaquant.hp <= 0) return;
+    _attaquant.hp = max(0, _attaquant.hp - _rip);
+    combat_acteur_apply_damage_vfx(_attaquant, _rip);
+    combat_statut_popup(_defenseur, "Contre " + string(_rip));
+    if (_attaquant.hp <= 0) {
+        notify_death_hooks(_attaquant, _defenseur, undefined);
+        progression_gain_ko(_defenseur, _attaquant);
+    }
+}
+
 function combat_statut_modify_stat(_acteur, _stat_name, _val) {
     combat_statut_ensure_acteur(_acteur);
     for (var i = 0; i < array_length(_acteur.combat_statuts); i++) {
@@ -375,6 +426,7 @@ function combat_apply_move_self_effects(_move, _source) {
 
 /// @description Fin de tour : poison, décompte des durées.
 function combat_statuts_fin_tour() {
+    combat_terrain_presence_tous();
     var _tous = get_tous_acteurs();
     for (var i = 0; i < array_length(_tous); i++) {
         var _acteur = _tous[i].acteur;
@@ -382,7 +434,7 @@ function combat_statuts_fin_tour() {
         combat_statut_ensure_acteur(_acteur);
 
         var _poison_st = combat_statut_stacks(_acteur, "empoisonne");
-        if (_poison_st > 0) {
+        if (_poison_st > 0 && !(combat_statut_annule_degats(_acteur) && !combat_terrain_annule_immunites(_acteur))) {
             var _def = combat_statut_def("empoisonne");
             var _pct = (_def != undefined && variable_struct_exists(_def, "fin_tour_hp_max_pct"))
                 ? _def.fin_tour_hp_max_pct : 0.1;
@@ -404,6 +456,8 @@ function combat_statuts_fin_tour() {
                 combat_statut_popup(_acteur, "Jouvence +" + string(_acteur.hp - _av_hp));
             }
         }
+
+        combat_terrain_soins(_acteur);
 
         for (var j = array_length(_acteur.combat_statuts) - 1; j >= 0; j--) {
             var _e = _acteur.combat_statuts[j];
