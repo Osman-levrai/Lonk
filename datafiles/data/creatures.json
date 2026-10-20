@@ -102,10 +102,9 @@
       "vitesse": 50
     },
     "moves": [
-      "Drainage_Stellaire",
-      "charge_duo",
-      "charge_radius",
-      "Intimidationn"
+      "Intimidationn",
+      "Çyâma",
+      "Çyâva"
     ],
     "talent": "rage",
     "taux_capture": 0.25,
@@ -1185,7 +1184,11 @@
       "defense_spe": 28,
       "vitesse": 18
     },
-    "moves": [],
+    "moves": [
+      "Aqua'drainage",
+      "Eau Bénite",
+      "Provoc"
+    ],
     "talent": "none",
     "taux_capture": 0.4,
     "type": "CELESTE"
