@@ -1655,7 +1655,10 @@
     "contre": {
       "pct": 1,
       "tours": 1,
-      "categories": ["PHYSIQUE", "SPECIAL"]
+      "categories": [
+        "PHYSIQUE",
+        "SPECIAL"
+      ]
     }
   },
   "bousculade": {
@@ -1685,5 +1688,59 @@
       "sens": "push",
       "blocs": 1
     }
+  },
+  "Bénédiction": {
+    "nom": {
+      "fr": "Bénédiction",
+      "eng": "Blessing",
+      "jap": ""
+    },
+    "description": {
+      "fr": "augmente l'attaque spécial de la cible ×1.3.",
+      "eng": "Increases the target's Special Attack by 1.3×",
+      "jap": ""
+    },
+    "type": "CELESTE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 2,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [
+      {
+        "stat": "attaque_spe",
+        "delta": 3,
+        "chance": 1
+      }
+    ],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "Lumière sacrée": {
+    "nom": {
+      "fr": "Lumière sacrée",
+      "eng": "Sacred Light",
+      "jap": ""
+    },
+    "description": {
+      "fr": "applique ensorcelé à la cible.",
+      "eng": "Applies Bewitched to the target.",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "categorie": "SPECIAL",
+    "attaque": 25,
+    "pp_max": 8,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
   }
 }
