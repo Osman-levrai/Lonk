@@ -7,6 +7,8 @@
    <property name="chance" type="float" value="1"/>
    <property name="creature" value="basilic"/>
    <property name="volant" type="float" value="0.05"/>
+   <property name="tilt_mode" value="flat"/>
+   <property name="arena_rule" value="keep"/>
   </properties>
   <animation>
    <frame tileid="9" duration="120"/>
@@ -27,6 +29,8 @@
    <property name="chance" type="float" value="0.2"/>
    <property name="creature" value="basilic"/>
    <property name="volant" type="float" value="0.05"/>
+   <property name="tilt_mode" value="flat"/>
+   <property name="arena_rule" value="keep"/>
   </properties>
   <animation>
    <frame tileid="21" duration="120"/>
@@ -42,6 +46,8 @@
  <tile id="2">
   <properties>
    <property name="volant" type="float" value="0.05"/>
+   <property name="tilt_mode" value="flat"/>
+   <property name="arena_rule" value="keep"/>
   </properties>
   <animation>
    <frame tileid="29" duration="120"/>
@@ -58,6 +64,8 @@
  <tile id="3">
   <properties>
    <property name="volant" type="float" value="0.05"/>
+   <property name="tilt_mode" value="flat"/>
+   <property name="arena_rule" value="keep"/>
   </properties>
   <animation>
    <frame tileid="38" duration="120"/>
@@ -75,6 +83,8 @@
  <tile id="4">
   <properties>
    <property name="volant" type="float" value="0.05"/>
+   <property name="tilt_mode" value="flat"/>
+   <property name="arena_rule" value="keep"/>
   </properties>
   <animation>
    <frame tileid="48" duration="120"/>
@@ -92,6 +102,8 @@
  <tile id="5">
   <properties>
    <property name="volant" type="float" value="0.05"/>
+   <property name="tilt_mode" value="flat"/>
+   <property name="arena_rule" value="keep"/>
   </properties>
   <animation>
    <frame tileid="58" duration="120"/>

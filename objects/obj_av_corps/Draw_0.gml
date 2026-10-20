@@ -1,4 +1,5 @@
-if (sprite_exists(sprite_index)) {
+var _horizon_corps = variable_global_exists("aventure_horizon") && global.aventure_horizon;
+if (sprite_exists(sprite_index) && !_horizon_corps) {
     var _scx = image_xscale;
     var _scy = image_yscale;
     var _ow = sprite_get_width(sprite_index);
@@ -17,7 +18,7 @@ if (sprite_exists(sprite_index)) {
     }
     aventure_ombre_sprite(sprite_index, image_index, 0, 0, _ow, _oh, _gauche, _haut, _lw, _lh, image_xscale < 0);
     draw_self();
-} else {
+} else if (!_horizon_corps) {
     draw_set_color(c_white);
     draw_circle(av_x, av_y - 14, 8, false);
 }

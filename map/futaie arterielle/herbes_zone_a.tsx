@@ -4,12 +4,13 @@
  <tile id="0">
   <properties>
    <property name="agite" type="int" value="67"/>
+   <property name="arena_rule" value="hide"/>
    <property name="chance" type="float" value="1"/>
    <property name="creature" value="basilic"/>
-   <property name="volant" type="float" value="0.05"/>
+   <property name="tilt_angle" type="float" value="90"/>
+   <property name="tilt_mode" value="billboard"/>
   </properties>
   <animation>
-   <frame tileid="9" duration="120"/>
    <frame tileid="10" duration="120"/>
    <frame tileid="11" duration="120"/>
    <frame tileid="12" duration="120"/>
@@ -18,15 +19,20 @@
    <frame tileid="15" duration="120"/>
    <frame tileid="16" duration="120"/>
    <frame tileid="17" duration="120"/>
+   <frame tileid="20" duration="120"/>
+   <frame tileid="18" duration="120"/>
    <frame tileid="19" duration="120"/>
+   <frame tileid="20" duration="120"/>
   </animation>
  </tile>
  <tile id="1">
   <properties>
    <property name="agite" type="int" value="67"/>
+   <property name="arena_rule" value="hide"/>
    <property name="chance" type="float" value="0.2"/>
    <property name="creature" value="basilic"/>
-   <property name="volant" type="float" value="0.05"/>
+   <property name="tilt_angle" type="float" value="90"/>
+   <property name="tilt_mode" value="billboard"/>
   </properties>
   <animation>
    <frame tileid="21" duration="120"/>
@@ -41,7 +47,9 @@
  </tile>
  <tile id="2">
   <properties>
-   <property name="volant" type="float" value="0.05"/>
+   <property name="arena_rule" value="hide"/>
+   <property name="tilt_angle" type="float" value="90"/>
+   <property name="tilt_mode" value="billboard"/>
   </properties>
   <animation>
    <frame tileid="29" duration="120"/>
@@ -57,7 +65,9 @@
  </tile>
  <tile id="3">
   <properties>
-   <property name="volant" type="float" value="0.05"/>
+   <property name="arena_rule" value="hide"/>
+   <property name="tilt_angle" type="float" value="90"/>
+   <property name="tilt_mode" value="billboard"/>
   </properties>
   <animation>
    <frame tileid="38" duration="120"/>
@@ -74,7 +84,9 @@
  </tile>
  <tile id="4">
   <properties>
-   <property name="volant" type="float" value="0.05"/>
+   <property name="arena_rule" value="hide"/>
+   <property name="tilt_angle" type="float" value="90"/>
+   <property name="tilt_mode" value="billboard"/>
   </properties>
   <animation>
    <frame tileid="48" duration="120"/>
@@ -91,7 +103,9 @@
  </tile>
  <tile id="5">
   <properties>
-   <property name="volant" type="float" value="0.05"/>
+   <property name="arena_rule" value="hide"/>
+   <property name="tilt_angle" type="float" value="90"/>
+   <property name="tilt_mode" value="billboard"/>
   </properties>
   <animation>
    <frame tileid="58" duration="120"/>
@@ -106,6 +120,11 @@
   </animation>
  </tile>
  <tile id="67">
+  <properties>
+   <property name="arena_rule" value="hide"/>
+   <property name="tilt_angle" type="float" value="50"/>
+   <property name="tilt_mode" value="billboard"/>
+  </properties>
   <animation>
    <frame tileid="67" duration="120"/>
    <frame tileid="68" duration="120"/>

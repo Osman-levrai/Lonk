@@ -1,6 +1,7 @@
 // Terrain dessiné ici. Le menu est scr_combat_menu (pas le Draw de menu_parent).
 // voir docs/15-points-action-read.md
 
+aventure_gui_ortho();
 if (!variable_instance_exists(id, "equipe_joueur")) exit;
 if (equipe_joueur == noone || equipe_ennemi == noone) exit;
 

@@ -1,5 +1,6 @@
 /// @description Patches de terrain rectangulaires sur la grille 6×3 (colonnes × lignes).
 // Règles data (terrain.json → regles[]) : voir docs/02-data-json.md.
+// Horizon : les quatre coins monde sont projetés, le trait suit le sol. Les combats plats gardent le rectangle rempli.
 
 function combat_terrain_init() {
     if (!instance_exists(obj_combat)) return;
@@ -103,6 +104,35 @@ function combat_terrain_clamp_anchor(_case0, _slot0, _w, _h) {
     };
 }
 
+/// @description Rectangle monde qui entoure les cases du patch. Le carré est plus large que les points d'ancrage.
+function aventure_zone_rect(_case0, _slot0, _w, _h) {
+    var _x0 = 1000000;
+    var _y0 = 1000000;
+    var _x1 = -1000000;
+    var _y1 = -1000000;
+    var _n = 0;
+    var _wc = max(1, _w);
+    var _hc = max(1, _h);
+    for (var _c = _case0; _c < _case0 + _wc; _c++) {
+        for (var _s = _slot0; _s < _slot0 + _hc; _s++) {
+            var _p = aventure_grille_monde(_c, _s);
+            _x0 = min(_x0, _p.x);
+            _y0 = min(_y0, _p.y);
+            _x1 = max(_x1, _p.x);
+            _y1 = max(_y1, _p.y);
+            _n++;
+        }
+    }
+    if (_n < 1) return undefined;
+    var _dx = 56;
+    var _dy = 40;
+    if (instance_exists(obj_aventure) && variable_instance_exists(obj_aventure, "vue_w") && obj_aventure.vue_w > 1) {
+        _dx = obj_aventure.vue_w * 0.055;
+        _dy = obj_aventure.vue_h * 0.08;
+    }
+    return { x0: _x0 - _dx, y0: _y0 - _dy, x1: _x1 + _dx, y1: _y1 + _dy };
+}
+
 function combat_terrain_draw_patch(_case0, _slot0, _w, _h, _terrain_id, _alpha_mult, _label_suffix) {
     var _def = combat_terrain_def(_terrain_id);
     if (_def == undefined) return;
@@ -122,15 +152,42 @@ function combat_terrain_draw_patch(_case0, _slot0, _w, _h, _terrain_id, _alpha_m
     if (variable_struct_exists(_def, "alpha")) _alpha = _def.alpha;
     _alpha = clamp(_alpha * _alpha_mult, 0.1, 1);
 
+    if (variable_global_exists("aventure_horizon") && global.aventure_horizon) {
+        var _zone = aventure_zone_rect(_case0, _slot0, _w, _h);
+        if (is_struct(_zone)) {
+            var _coins = [
+                aventure_monde_gui(_zone.x0, _zone.y0),
+                aventure_monde_gui(_zone.x1, _zone.y0),
+                aventure_monde_gui(_zone.x1, _zone.y1),
+                aventure_monde_gui(_zone.x0, _zone.y1)
+            ];
+            draw_set_alpha(1);
+            draw_set_color(make_color_rgb(_bc[0], _bc[1], _bc[2]));
+            draw_line_width(_coins[0].x, _coins[0].y, _coins[1].x, _coins[1].y, 3);
+            draw_line_width(_coins[1].x, _coins[1].y, _coins[2].x, _coins[2].y, 3);
+            draw_line_width(_coins[2].x, _coins[2].y, _coins[3].x, _coins[3].y, 3);
+            draw_line_width(_coins[3].x, _coins[3].y, _coins[0].x, _coins[0].y, 3);
+            var _mid = aventure_monde_gui((_zone.x0 + _zone.x1) * 0.5, (_zone.y0 + _zone.y1) * 0.5);
+            draw_set_halign(fa_center);
+            draw_set_font(fnt_base);
+            draw_set_color(c_white);
+            draw_text(_mid.x, _mid.y - 18, combat_terrain_nom(_terrain_id) + _label_suffix);
+            draw_set_halign(fa_left);
+        }
+        return;
+    }
+
     var _x0 = 9999; var _y0 = 9999; var _x1 = -9999; var _y1 = -9999;
     for (var _c = _case0; _c < _case0 + _w; _c++) {
         for (var _s = _slot0; _s < _slot0 + _h; _s++) {
             var _pos = get_pos_terrain_case(_c, _s, _gw, _gh);
             var _xf = combat_cam_transform_pos(_pos.x, _pos.y);
-            _x0 = min(_x0, _xf.x - 40);
-            _y0 = min(_y0, _xf.y - 30);
-            _x1 = max(_x1, _xf.x + 40);
-            _y1 = max(_y1, _xf.y + 30);
+            var _sc = variable_struct_exists(_xf, "scale") ? _xf.scale : 1;
+            if (_sc < 0.35) _sc = 0.35;
+            _x0 = min(_x0, _xf.x - 40 * _sc);
+            _y0 = min(_y0, _xf.y - 30 * _sc);
+            _x1 = max(_x1, _xf.x + 40 * _sc);
+            _y1 = max(_y1, _xf.y + 30 * _sc);
         }
     }
 

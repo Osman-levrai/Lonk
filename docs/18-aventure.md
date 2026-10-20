@@ -45,7 +45,7 @@ Les autres corps (guide, rencontres) passent par `creature_ow_appliquer` : idle,
 
 ## Caméra
 
-Vue 0, image 1366×768. La room du hub a les vues coupées, et changer `room_width` au chargement remet la vue à zéro : la caméra est donc recréée **après** ce changement, puis rebranchée à chaque fin de step et encore juste avant de dessiner le sol (`aventure_camera_poser`). La taille n'est reposée que lorsqu'elle change : rappeler `camera_set_view_size` à chaque image fige le défilement. La vue de marche (`aventure_vue_suivi`) reste dans la room. Elle laisse environ 200 px de course pour suivre le joueur, et montre le reste : c'est le dézoom. Même proportion, jamais au-delà de 1366×768. Le suivi se cale sur les pieds. L'image est agrandie pour remplir l'écran. On ne laisse pas de bande hors de la room : ce bandeau gardait l'image précédente. En combat, le plan zoom 1 est le plus grand rectangle de même proportion qui tient dans la room (`aventure_cadre_taille_pour`), centré sur le terrain (`aventure_cadre_1v1`), pas un cadrage serré du groupe. Les zooms le resserrent via `combat_cam_vue_monde`, puis la vue est ramenée dans la room (`aventure_cam_gui_bornes`). Le gros plan près du bord montre les tuiles qui y sont. La marche reprend ensuite sa taille.
+Vue 0, image 1366×768. La room du hub a les vues coupées, et changer `room_width` au chargement remet la vue à zéro : la caméra est donc recréée **après** ce changement, puis rebranchée à chaque fin de step et encore juste avant de dessiner le sol (`aventure_camera_poser`). La taille n'est reposée que lorsqu'elle change : rappeler `camera_set_view_size` à chaque image fige le défilement. La vue de marche (`aventure_vue_suivi`) reste dans la room. Elle laisse environ 200 px de course pour suivre le joueur, et montre le reste : c'est le dézoom. Même proportion, jamais au-delà de 1366×768. Le suivi se cale sur les pieds. L'image est agrandie pour remplir l'écran. On ne laisse pas de bande hors de la room : ce bandeau gardait l'image précédente. En combat, le plan zoom 1 est le plus grand rectangle de même proportion qui tient dans la room (`aventure_cadre_taille_pour`), centré sur le terrain (`aventure_cadre_1v1`), pas un cadrage serré du groupe. Les zooms le resserrent via `combat_cam_vue_monde`. Tant que le livre est fermé, la vue est ramenée dans la room (`aventure_cam_gui_bornes`). Livre ouvert, le regard du défilement, du gros plan et du coup n'est pas ramené au centre : la perspective montre déjà au-delà du cadre. La marche reprend ensuite sa taille, et elle reste bornée.
 
 1. La cible est les pieds du joueur, plus un regard de **20 px** dans la direction du déplacement. Ce regard est lissé (lerp 0,22) pour ne pas sauter quand on tourne.
 2. La cible est bornée pour que la vue ne sorte pas de la carte. Si la carte était plus petite que la vue, la caméra resterait au centre.
@@ -57,7 +57,7 @@ Le HUD est en Draw GUI : il ne bouge pas avec la carte.
 
 ## Fond
 
-Tant que `carte.room` est rempli, GameMaker dessine la room. Le test ne pose pas de sol par-dessus.
+Tant que `carte.room` est rempli, GameMaker dessine l'intérieur de la room. Le sol peint dans Tiled prolonge cette pièce, et la marche s'arrête sur ces tuiles.
 
 Si `carte.room` est vide, le sol reprend `spr_proto_room_floor` (`carte.fond`), ou le TMX de `carte.tmx`. Une lumière légère suit alors l'aventurier. Les combats de test et les autres rooms ne changent pas.
 
@@ -66,6 +66,14 @@ Si `carte.room` est vide, le sol reprend `spr_proto_room_floor` (`carte.fond`), 
 Tu construis le terrain dans l'éditeur de room. `carte.room` vaut `test` : **Test aventure** ouvre cette room. Les tuiles et les sprites du projet (`futaie_arterielle`, `spr_futaie_arterielle`, `tree_zone_1_Sheet`, `racine_sol_Sheet`, `spr_tuile_*`) se posent comme dans n'importe quelle room. La room `test` crée `obj_aventure` toute seule. Une autre room doit contenir une instance de `obj_aventure`.
 
 Stop, puis Play, après un changement de room ou de script. F5 relit le JSON, pas la room.
+
+### Lien Tiled
+
+La carte éditée est `map/futaie arterielle/a.tmx`. Elle peut être infinie : les chunks, y compris en coordonnées négatives, sont recousus. La zone marchable est le sol peint, pas les chunks vides. La caméra part de cette origine.
+
+Le sol déjà peint dans la room n'est pas réécrit. L'export `rooms/test/test.tmj` ne pose des tuiles que là où cette room ne couvre pas, avec le même tileset. La marche s'arrête sur le sol peint : un chunk vide ne se traverse pas. Les herbes, les feuilles et les murs animés viennent de la feuille du projet (`herbes_zone_a`, pas une bande d'images séparées). La marche est à plat. Au combat, ce calque de tuiles est redessiné vers l'horizon. Un enregistrement du `.tmx` seul est repris si le `.tmj` n'a pas changé. L'export `.yy` met à jour la room de l'éditeur.
+
+Rien n'est fabriqué pour toute la carte au lancement. Le sol hors de la vue n'est pas redessiné à la main. Les feuilles, l'herbe et les murs deviennent des instances autour du joueur, quatre par image, et disparaissent dès qu'ils sortent de la vue. F5 ne relit pas ces fichiers : la room ouverte le fait toute seule.
 
 | Dans la room | En jeu |
 |--------------|--------|
@@ -85,7 +93,26 @@ Les masques dessinés dans l'éditeur de collision de Tiled ne sont pas dans `te
 
 Une tuile volante reprend les feuilles du premier prototype. Elle l'est si son nom, son calque, son sprite ou sa classe contient `volant`, ou si la tuile Tiled a une propriété `volant` (un nombre). Ce nombre est le poids. Le vent est irrégulier : une houle lente, plus un frisson. Une tuile légère (`0.2`) suit avec du retard et dépasse un peu. Une tuile lourde (`1`) bouge peu et revient vite. Seul le personnage joué la plie : tant qu'il marche dedans, elle s'incline dans son sens et froisse. L'équipe qui suit ne la touche pas. Le calque d'où elle vient est masqué, pour ne pas laisser le dessin figé en dessous. Le pivot est le bas, au centre. Sa profondeur est le pixel visible le plus bas, après l'inclinaison, comme les autres objets. Sur un calque solide elle bloque encore. Ailleurs on la traverse.
 
-Une tuile qui a une animation dans le tileset (`<animation>`, durée de chaque image) joue cette suite. Le dessin change de case dans la feuille, à la cadence indiquée.
+### Livre pop-up
+
+Au début d'un combat sur la carte, la caméra descend jusqu'à 20° au-dessus de l'horizon. C'est une vraie perspective GameMaker (`matrix_build_lookat`, `matrix_build_projection_perspective_fov`, 50° de champ vertical). Le ciel occupe le haut de l'écran, le sol proche est grand, les tuiles du fond rapetissent jusqu'à la ligne d'horizon. Les deux camps restent à gauche et à droite : la profondeur va du premier plan vers le haut de la carte. Le calque de tuiles est redessiné case par case sur le plan du sol, avec l'image d'animation en cours, et il couvre la vue jusqu'à l'horizon. L'herbe reste à plat. Les arbres et les murs proches se dressent autour de leur pied, à l'angle écrit sur la tuile. Les créatures, les dresseurs et le personnage sont les mêmes sprites qu'en 2D (animation, sens, taille en pixels du monde), debout sur leur case. Le zoom déplace la caméra : ils restent collés au sol, et celui du fond rapetisse avec les tuiles. Les menus restent en 2D d'écran : une caméra orthographique de la taille du GUI, sinon l'interface tourne. La visée clique le rectangle du sprite debout. Les boutons de l'ancien menu de config (spr_hud_config_test) ne sont pas dessinés sur le sol. Les zooms du combat — défilement, gros plan, coup, analyse — déplacent cette caméra, y compris à zoom 1. Une zone de terrain posée est un carré au sol autour de ses cases (`combat_terrain_draw_patch`), avec son nom en HUD. Les tests plat gardent le rectangle rempli. La visée lit les mêmes points à l'écran. La lumière suit le soleil (F2) après cette inclinaison : le midi éclaire, la nuit assombrit, le sol et les faces tournées ne prennent pas la même teinte. Les barres, les cercles de déplacement, le ciblage et les menus lisent la même projection, et leur taille suit la profondeur. Les combats du hub, du test rapide et du test libre restent en 2D plate. La marche reste à plat. À la fin, le sol de la room revient. Les collisions ne changent pas.
+
+Les propriétés se posent sur la tuile du tileset. Chaque instance en hérite. Un objet Tiled au même endroit (à 12 px près) peut en surcharger une partie, et une propriété sur le graphisme de la room aussi.
+
+| Propriété | Rôle |
+|-----------|------|
+| `tilt_mode` | `flat` reste au sol. `billboard` se dresse face à la vue (arbre, buisson). `wall` est un plan rigide (mur, falaise). Sans mode, l'objet ne se dresse pas. |
+| `pivot` | Ancre `x,y`. Une valeur entre 0 et 1 est une fraction du sprite. Sinon ce sont des pixels de la tuile. Sans pivot, l'ancre est le pixel opaque le plus bas, au milieu. |
+| `tilt_angle` | Angle final, en degrés. Sans angle, un `billboard` ou un `wall` prend 28°. Un dessin 3/4 tient autour de 20 à 35°. |
+| `height` | Hauteur logique. Sans valeur, c'est la hauteur du sprite. |
+| `arena_rule` | Dans la zone de combat : `keep` reste, `fade` s'estompe, `hide` disparaît. Sans valeur, c'est `hide`. |
+| `delay` | Retard en secondes, ajouté au retard de la vague. |
+
+L'arène est le rectangle des colonnes de combat, élargi de 64 px. Dedans, la règle s'applique et rien ne se dresse. Dehors, dans une marge de 220 px, les `billboard` et les `wall` montent de 0° à `tilt_angle`. Le retard suit la distance au centre, donc l'arène se construit en vagues. À la fin du combat, la vague repart à l'envers. Plus loin, tout reste immobile.
+
+Les arbres de `tm_trees_zone_a.tsx` sont en `billboard` (32° et 28°) et `hide` : près de l'arène ils se dressent, dedans ils disparaissent. L'herbe de `herbes_zone_a.tsx` (tuiles 0 à 5) est `flat` et `keep` : elle suit le sol en perspective. Sans `height`, la hauteur est celle du sprite. F5 ne relit pas le `.tsx` : il faut ressortir de la room.
+
+Une tuile qui a une animation dans le tileset (`<animation>`, durée de chaque image) joue cette suite. Le dessin change de case dans la feuille, à la cadence indiquée. Au combat, cette case est le rectangle de texture du quad 3D : l'image ne quitte pas sa tuile.
 
 ### Coût
 
@@ -93,7 +120,7 @@ Le dessin ne change pas. Ce qui change, c'est ce qu'on recalcule.
 
 La silhouette (ombre et bas des pixels) est lue **une fois par case** de la feuille, pas à chaque image. Le sprite d'ombre est déjà teinté `(8, 12, 22)` : plus de brouillard GPU par tuile. Le soleil, le joueur et le rectangle de la vue sont lus une fois par image (`obj_aventure`, début de step). Les quatre coins de l'ombre sont un tableau réutilisé.
 
-Une tuile dont le rectangle, ombre comprise (140 px sur les côtés, 200 px en bas), est hors de la vue ne se dessine pas et ne refait pas sa profondeur. Le vent d'une tuile volante continue hors vue, pour qu'elle ne saute pas en rentrant. Une tuile immobile fige sa profondeur après la première lecture. L'herbe la refait seulement quand le joueur entre ou sort de la touffe. Une tuile volante la refait à chaque image, par les quatre coins après l'inclinaison, sans relire les pixels.
+Une tuile dont le rectangle, ombre comprise (140 px sur les côtés, 200 px en bas), est hors de la vue ne se dessine pas, ne s'anime pas et ne refait pas sa profondeur. Une tuile trop loin est détruite. Une tuile immobile fige sa profondeur après la première lecture, et seulement une fois qu'elle est entrée dans la vue. L'herbe la refait seulement quand le joueur entre ou sort de la touffe. Une tuile volante la refait à chaque image, par les quatre coins après l'inclinaison, sans relire les pixels.
 
 Les murs sont rangés dans une grille de 64 px (`murs_idx`). Le pas du joueur et le placement de l'équipe n'interrogent que les cases sous les pieds. Les tests de collision sans cette grille gardent le parcours complet. L'équipe ne recopie plus la liste des murs.
 
@@ -233,7 +260,7 @@ Marcher dans cette créature lance la **mise en place**, sur la carte, sans fond
 
 Sur le côté joueur, seules les deux créatures du terrain se placent, avec le dresseur au milieu. Le banc ne vient pas sur la carte. Haut, dresseur et bas restent l'un au-dessus de l'autre, sur la colonne du milieu (`[1, 1, 1]`). Le sauvage est en face (`[4, 4, 4]`). `aventure_grille_chercher` pose ce groupe dans une zone libre. Si le milieu est bouché, la grille glisse par pas de 16 px.
 
-On les voit marcher jusqu'à ces cases (`AVENTURE_MISE_VIT`). Le terrain est toujours orienté comme un 1vs1 : joueur à gauche, ennemi à droite, même si l'approche vient d'un autre côté. Les cases tombent sur les mêmes fractions d'écran que les combats de test (8 % … 92 % en largeur, 25 % / 50 % / 75 % en hauteur) quand la vue 1366×768 est centrée dessus. Les zooms (décision, analyse, coup, repos) cadrent donc le même point d'écran. Le sol et les sprites suivent ce zoom. Les noms, les PV et le menu restent en HUD. Hors combat, le défilement suit de nouveau l'aventurier, à la taille de marche. Le rectangle fixe `combat_hud_fond_terrain` ne sert qu'aux combats de test, dans `rm_test_tbRPG`.
+On les voit courir jusqu'à ces cases (`AVENTURE_MISE_VIT`, en `AVENTURE_MISE_FRAMES` images, environ une demi-seconde). La caméra part du groupe et rejoint le terrain pendant cette course. Dès que l'horizon est ouvert, ces corps sont des sprites debout sur leur pied (`aventure_mise_dessiner`), pas le dessin à plat. Le terrain est toujours orienté comme un 1vs1 : joueur à gauche, ennemi à droite, même si l'approche vient d'un autre côté. Les cases tombent sur les mêmes fractions d'écran que les combats de test (8 % … 92 % en largeur, 25 % / 50 % / 75 % en hauteur) quand la vue 1366×768 est centrée dessus. Les zooms (décision, analyse, coup, repos) cadrent donc le même point d'écran. Le sol et les sprites suivent ce zoom. Les noms, les PV et le menu restent en HUD. Hors combat, le défilement suit de nouveau l'aventurier, à la taille de marche. Le rectangle fixe `combat_hud_fond_terrain` ne sert qu'aux combats de test, dans `rm_test_tbRPG`.
 
 L'équipe envoyée au combat reste celle de l'emplacement, banc compris pour un changement en cours de tour (`global.ow_equipe`, puis l'équipe d'avant est rendue). Sur la carte, on ne voit que les deux du terrain. **Continuer** retire le combat et rend la carte, sans écran d'attente. Au retour, ces deux-là remarchent derrière l'aventurier.
 

@@ -1,4 +1,5 @@
 // obj_turnBasedController — Draw 64 Event
+aventure_gui_ortho();
 
 // --- Écran de fin (voir docs/03-combat.md) ---
 if (etat_combat == "FIN") {
@@ -46,7 +47,9 @@ for (var i = 0; i < array_length(_all_fx); i++) {
     var _p = get_pos_terrain_case(_info.case_, _info.slot, display_get_gui_width(), display_get_gui_height());
     var _off_x = variable_instance_exists(_a, "x_offset") ? _a.x_offset : 0;
     var _off_y = variable_instance_exists(_a, "y_offset") ? _a.y_offset : 0;
-    draw_sprite_ext(_spr, _frame, _p.x + _off_x, _p.y + _off_y - 42, 1, 1, 0, c_white, 1);
+    var _tf = combat_cam_transform_pos(_p.x + _off_x, _p.y + _off_y);
+    var _sc = variable_struct_exists(_tf, "scale") ? _tf.scale : 1;
+    draw_sprite_ext(_spr, _frame, _tf.x, _tf.y - 42 * _sc, _sc, _sc, 0, c_white, 1);
 }
 
 combat_ordre_egalite_draw(id);

@@ -133,7 +133,7 @@ const Inspector = {
           { key: "attaque", type: "number", label: "Puissance", min: 0, max: 300 },
           { key: "pp_max", type: "number", label: "PP max", min: 1, max: 40 },
           { key: "priorite", type: "number", label: "Priorité", min: -7, max: 7 },
-          { key: "range", type: "enum", label: "Portée", options: ["solo", "double", "zone", "double_colle", "ennemies", "all"] },
+          { key: "range", type: "enum", label: "Portée", options: ["solo", "soi", "double", "zone", "double_colle", "ennemies", "all"] },
           { key: "radius", type: "number", label: "Rayon (zone)", min: 0, max: 5, optional: true },
         ]},
         { label: "Effets sur cible", fields: [
@@ -151,6 +151,12 @@ const Inspector = {
         ]},
         { label: "Terrain", fields: [
           { key: "terrain", type: "move_terrain", label: "Patch terrain", optional: true },
+        ]},
+        { label: "Contre", fields: [
+          { key: "contre", type: "move_contre", label: "Attaque prioritaire qui renvoie une part des dégâts reçus", optional: true },
+        ]},
+        { label: "Forçage", fields: [
+          { key: "forcage", type: "move_forcage", label: "Pousse ou tire la cible d'un nombre de cases", optional: true },
         ]},
         { label: "Effets avancés (langage d'effets)", fields: [
           { key: "effets", type: "effects_dsl", porteur: "move", label: "Quand / si / alors — le porteur est le lanceur (docs/14-effets.md)" },
@@ -805,6 +811,12 @@ const Inspector = {
       case "move_terrain":
         wrap.appendChild(this._moveTerrain(f));
         return wrap;
+      case "move_contre":
+        wrap.appendChild(this._moveContre(f));
+        return wrap;
+      case "move_forcage":
+        wrap.appendChild(this._moveForcage(f));
+        return wrap;
       case "trigger_activation":
         wrap.appendChild(this._triggerActivation(f));
         return wrap;
@@ -1180,6 +1192,97 @@ const Inspector = {
     inp.value = this._target.effets_dispel.chance ?? 0.5;
     inp.oninput = () => { this._target.effets_dispel.chance = +inp.value; this._onChange?.(); };
     w.append(Object.assign(document.createElement("label"), { textContent: "Chance dispel", style: "font-size:10px;display:block" }), inp);
+    return w;
+  },
+
+  _moveContre() {
+    const w = document.createElement("div");
+    const on = !!(this._target.contre && typeof this._target.contre === "object");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = on;
+    const lb = document.createElement("label");
+    lb.style.display = "block";
+    lb.append(cb, " Activer le contre");
+    const body = document.createElement("div");
+    const draw = () => {
+      body.innerHTML = "";
+      if (!this._target.contre || typeof this._target.contre !== "object") return;
+      const c = this._target.contre;
+      if (!Array.isArray(c.categories) || c.categories.length === 0) c.categories = ["PHYSIQUE", "SPECIAL"];
+      const pct = document.createElement("input");
+      pct.type = "number"; pct.step = "0.05"; pct.min = "0"; pct.max = "4";
+      pct.value = c.pct ?? 1; pct.style.width = "80px";
+      pct.oninput = () => { c.pct = +pct.value; this._onChange?.(); };
+      const tours = document.createElement("input");
+      tours.type = "number"; tours.step = "1"; tours.min = "1"; tours.max = "8";
+      tours.value = c.tours ?? 1; tours.style.width = "80px";
+      tours.oninput = () => { c.tours = +tours.value; this._onChange?.(); };
+      const cats = document.createElement("div");
+      for (const nom of ["PHYSIQUE", "SPECIAL"]) {
+        const row = document.createElement("label");
+        row.style.cssText = "display:block;margin-top:4px";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = c.categories.includes(nom);
+        box.onchange = () => {
+          const set = new Set(c.categories);
+          if (box.checked) set.add(nom); else set.delete(nom);
+          c.categories = [...set];
+          this._onChange?.();
+        };
+        row.append(box, " ", nom === "PHYSIQUE" ? "Physique" : "Spécial");
+        cats.appendChild(row);
+      }
+      const lab = (t) => Object.assign(document.createElement("label"), { textContent: t, style: "font-size:10px;display:block;margin-top:6px" });
+      body.append(lab("Part renvoyée (1 = 100 %)"), pct, lab("Tours"), tours, lab("Catégories reçues"), cats);
+    };
+    cb.onchange = () => {
+      this._historyTick();
+      if (cb.checked) this._target.contre = { pct: 1, tours: 1, categories: ["PHYSIQUE", "SPECIAL"] };
+      else delete this._target.contre;
+      this._onChange?.();
+      draw();
+    };
+    draw();
+    w.append(lb, body);
+    return w;
+  },
+
+  _moveForcage() {
+    const w = document.createElement("div");
+    const on = !!(this._target.forcage && typeof this._target.forcage === "object");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = on;
+    const lb = document.createElement("label");
+    lb.style.display = "block";
+    lb.append(cb, " Forcer le déplacement");
+    const body = document.createElement("div");
+    const draw = () => {
+      body.innerHTML = "";
+      if (!this._target.forcage || typeof this._target.forcage !== "object") return;
+      const f = this._target.forcage;
+      const sel = document.createElement("select");
+      const sens = f.sens === "pull" ? "pull" : "push";
+      sel.innerHTML = `<option value="push" ${sens === "push" ? "selected" : ""}>Pousser</option><option value="pull" ${sens === "pull" ? "selected" : ""}>Tirer</option>`;
+      sel.onchange = () => { f.sens = sel.value; this._onChange?.(); };
+      const n = document.createElement("input");
+      n.type = "number"; n.min = "1"; n.max = "5"; n.step = "1";
+      n.value = f.blocs ?? 1; n.style.width = "80px";
+      n.oninput = () => { f.blocs = Math.max(1, Math.min(5, Math.floor(+n.value || 1))); this._onChange?.(); };
+      const lab = (t) => Object.assign(document.createElement("label"), { textContent: t, style: "font-size:10px;display:block;margin-top:6px" });
+      body.append(lab("Sens"), sel, lab("Cases"), n);
+    };
+    cb.onchange = () => {
+      this._historyTick();
+      if (cb.checked) this._target.forcage = { sens: "push", blocs: 1 };
+      else delete this._target.forcage;
+      this._onChange?.();
+      draw();
+    };
+    draw();
+    w.append(lb, body);
     return w;
   },
 

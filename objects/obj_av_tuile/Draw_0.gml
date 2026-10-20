@@ -1,4 +1,13 @@
+if (variable_global_exists("aventure_horizon") && global.aventure_horizon) {
+    aventure_horizon_tuile_dessiner();
+} else {
+var _pop_a = tuile_popup_alpha;
+if (tuile_popup_pres && _pop_a <= 0.02) exit;
+var _pop_tourne = tuile_popup_pres && !tuile_popup_dedans && tuile_popup_p > 0.02 && aventure_dresse_tourne(tuile_dresse);
+if (_pop_tourne && aventure_popup_dessiner(_pop_a)) {
+} else {
 var _ang = tuile_volant ? tuile_angle : 0;
+if (_pop_a < 0.999) draw_set_alpha(_pop_a);
 var _uv = aventure_tuile_uv();
 var _uu = _uv.u;
 var _vv = _uv.v;
@@ -43,6 +52,9 @@ if (tuile_mode == "tile") {
     } else {
         draw_sprite_part_ext(tuile_spr, 0, _uu, _vv, tuile_sw, tuile_sh, x, y, tuile_dw / tuile_sw, tuile_dh / tuile_sh, tuile_blend, 1);
     }
+}
+if (_pop_a < 0.999) draw_set_alpha(1);
+}
 }
 if (variable_global_exists("aventure_debug_col") && global.aventure_debug_col && is_array(cols)) {
     draw_set_alpha(0.35);

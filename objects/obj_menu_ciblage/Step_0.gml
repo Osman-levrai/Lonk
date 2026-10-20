@@ -107,7 +107,7 @@ var _range_zone = (move.range == "zone" || move.range == "double_colle" || move.
 // ---------------------------------------------------------------
 //  Navigation clavier
 // ---------------------------------------------------------------
-if (move.range != "all" && move.range != "ennemies") {
+if (move.range != "all" && move.range != "ennemies" && move.range != "soi") {
 
     if (nav_gauche || nav_droite || nav_haut || nav_bas) {
         ciblage_nav_cooldown = 4;
@@ -132,7 +132,9 @@ if (move.range != "all" && move.range != "ennemies") {
 // ---------------------------------------------------------------
 //  Souris — zone/ligne : survol = viser, clic = confirmer
 // ---------------------------------------------------------------
-if (move.range != "all" && move.range != "ennemies" && !(nav_gauche || nav_droite || nav_haut || nav_bas)) {
+if (move.range == "all" || move.range == "ennemies" || move.range == "soi") {
+    if (souris_clic) confirmer = true;
+} else if (!(nav_gauche || nav_droite || nav_haut || nav_bas)) {
 
     if (_range_zone && _souris_ok) {
         var _survol = ciblage_souris_survol_zone(mx, my, gw, gh, move.range);
@@ -145,11 +147,29 @@ if (move.range != "all" && move.range != "ennemies" && !(nav_gauche || nav_droit
             var info = acteurs_terrain[i];
             if (info.acteur == noone) continue;
 
-            var pos = get_pos_terrain_case(info.case_, info.slot, gw, gh);
-            var hw  = sprite_get_width(info.acteur.sprite_index)  * abs(info.acteur.image_xscale) * 0.5;
-            var hh  = sprite_get_height(info.acteur.sprite_index) * abs(info.acteur.image_yscale) * 0.5;
+            var _vise_x1 = 0;
+            var _vise_y1 = 0;
+            var _vise_x2 = 0;
+            var _vise_y2 = 0;
+            if (variable_global_exists("aventure_horizon") && global.aventure_horizon) {
+                var _wm = aventure_acteur_monde(info.acteur, info.case_, info.slot);
+                var _rr = aventure_acteur_ecran_rect(info.acteur, _wm.x, _wm.y, _wm.scx, _wm.scy);
+                _vise_x1 = _rr.x1;
+                _vise_y1 = _rr.y1;
+                _vise_x2 = _rr.x2;
+                _vise_y2 = _rr.y2;
+            } else {
+                var pos = combat_cam_transform_pos_struct(get_pos_terrain_case(info.case_, info.slot, gw, gh));
+                var _sc = variable_struct_exists(pos, "scale") ? pos.scale : 1;
+                var hw  = sprite_get_width(info.acteur.sprite_index)  * abs(info.acteur.image_xscale) * 0.5 * _sc;
+                var hh  = sprite_get_height(info.acteur.sprite_index) * abs(info.acteur.image_yscale) * 0.5 * _sc;
+                _vise_x1 = pos.x - hw;
+                _vise_y1 = pos.y - hh;
+                _vise_x2 = pos.x + hw;
+                _vise_y2 = pos.y + hh;
+            }
 
-            if (point_in_rectangle(mx, my, pos.x - hw, pos.y - hh, pos.x + hw, pos.y + hh)) {
+            if (point_in_rectangle(mx, my, _vise_x1, _vise_y1, _vise_x2, _vise_y2)) {
                 ciblage_depuis_acteur(info);
                 if (souris_clic) confirmer = true;
             }
@@ -171,6 +191,10 @@ if (confirmer) {
         ? action_retarget.acteur : get_acteur_actuel().acteur;
 
     switch (move.range) {
+
+        case "soi":
+            if (combat_acteur_est_vivant(acteur_actuel_ref)) fin_ciblage([acteur_actuel_ref]);
+            break;
 
         case "all":
             var cibles_all = [];

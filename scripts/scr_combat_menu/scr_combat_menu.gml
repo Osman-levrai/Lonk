@@ -1,6 +1,6 @@
 // ================================================
 // scr_combat_menu — menu de planification (une seule UI)
-// voir docs/15-points-action-read.md
+// voir docs/15-points-action-read.md — la fiche d'un coup montre la description et les effets (statut, terrain), docs/03-combat.md
 //
 // Deux colonnes qui ne se recouvrent pas, collées à la créature du tour
 // (joueur : à gauche du sprite, ennemi : à droite) :
@@ -900,6 +900,59 @@ function combat_menu_ligne(_x, _y, _label, _val) {
     return _y + 22;
 }
 
+/// @description Lignes d'effet lisibles (statuts, terrain, abri) pour la fiche du coup.
+function combat_menu_effets_texte(_move) {
+    var _lignes = [];
+    var _listes = [
+        ["effets_self_statuts", "Sur soi : "],
+        ["effets_statuts", "Cible : "]
+    ];
+    for (var _L = 0; _L < array_length(_listes); _L++) {
+        var _arr = combat_menu_champ(_move, _listes[_L][0], []);
+        if (!is_array(_arr)) continue;
+        for (var _i = 0; _i < array_length(_arr); _i++) {
+            var _ef = _arr[_i];
+            if (!is_struct(_ef) || !variable_struct_exists(_ef, "statut")) continue;
+            var _sid = string(_ef.statut);
+            if (_sid == "") continue;
+            var _tours = variable_struct_exists(_ef, "tours") ? _ef.tours : 0;
+            array_push(_lignes, _listes[_L][1] + combat_statut_nom(_sid) + " (" + string(_tours) + " tour(s))");
+        }
+    }
+    var _tid = combat_menu_champ(_move, "terrain_id", "");
+    if (is_string(_tid) && _tid != "") {
+        var _tw = combat_menu_champ(_move, "terrain_w", 1);
+        var _th = combat_menu_champ(_move, "terrain_h", 1);
+        var _tt = combat_menu_champ(_move, "terrain_tours", 3);
+        array_push(_lignes, "Terrain : " + _tid + " " + string(_tw) + "×" + string(_th) + ", " + string(_tt) + " tours");
+    }
+    var _effets = combat_menu_champ(_move, "effets", []);
+    if (is_array(_effets)) {
+        for (var _e = 0; _e < array_length(_effets); _e++) {
+            var _bloc = _effets[_e];
+            if (!is_struct(_bloc) || !variable_struct_exists(_bloc, "actions") || !is_array(_bloc.actions)) continue;
+            var _qui = "Effet : ";
+            if ((_bloc[$ "cibles"] ?? "") == "owner") _qui = "Sur soi : ";
+            else if (variable_struct_exists(_bloc, "cibles")) _qui = "Cible : ";
+            for (var _a = 0; _a < array_length(_bloc.actions); _a++) {
+                var _ac = _bloc.actions[_a];
+                if (!is_struct(_ac)) continue;
+                var _ty = string(_ac[$ "type"] ?? "");
+                if (_ty == "appliquer_statut") {
+                    var _s2 = string(_ac[$ "statut"] ?? "");
+                    if (_s2 == "") continue;
+                    array_push(_lignes, _qui + combat_statut_nom(_s2) + " (" + string(_ac[$ "tours"] ?? 0) + " tour(s))");
+                } else if (_ty == "poser_terrain") {
+                    array_push(_lignes, "Terrain : " + string(_ac[$ "terrain"] ?? ""));
+                } else if (_ty == "annuler_coup") {
+                    array_push(_lignes, "Échoue si le coup précédent est le même");
+                }
+            }
+        }
+    }
+    return _lignes;
+}
+
 function combat_menu_draw_move(_combat, _move, _act, _x, _y, _x2, _y2) {
     combat_hud_panel(_x, _y, _x2, _y2, make_color_rgb(100, 120, 180));
     var _tx = _x + 16;
@@ -908,12 +961,17 @@ function combat_menu_draw_move(_combat, _move, _act, _x, _y, _x2, _y2) {
     draw_text(_tx, _ty, combat_menu_texte(combat_menu_champ(_move, "nom", "?")));
     draw_set_color(make_color_rgb(190, 195, 215));
     var _desc = combat_menu_texte(combat_menu_champ(_move, "description", ""));
+    var _eff_lignes = combat_menu_effets_texte(_move);
+    if (_desc == "" && array_length(_eff_lignes) > 0) {
+        _desc = _eff_lignes[0];
+        for (var _di = 1; _di < array_length(_eff_lignes); _di++) _desc += " " + _eff_lignes[_di];
+    }
     draw_text_ext(_tx, _ty + 28, _desc, -1, max(40, _x2 - _tx - 16));
     var _yy = _ty + 96;
     combat_hud_titre_section(_tx, _yy, "Propriétés");
     _yy += 22;
-    _yy = combat_menu_ligne(_tx, _yy, "Type", combat_menu_champ(_move, "type", "?"));
-    _yy = combat_menu_ligne(_tx, _yy, "Catégorie", combat_menu_champ(_move, "categorie", "?"));
+    _yy = combat_menu_ligne(_tx, _yy, "Type", combat_analyse_type_nom(combat_menu_champ(_move, "type", -1)));
+    _yy = combat_menu_ligne(_tx, _yy, "Catégorie", combat_analyse_categorie_nom(combat_menu_champ(_move, "categorie", -1)));
     _yy = combat_menu_ligne(_tx, _yy, "Attaque", combat_menu_champ(_move, "attaque", 0));
     var _acc = combat_menu_champ(_move, "accuracy", 0);
     _yy = combat_menu_ligne(_tx, _yy, "Précision", string(_acc * 100) + "%");
@@ -957,6 +1015,11 @@ function combat_menu_draw_move(_combat, _move, _act, _x, _y, _x2, _y2) {
             _yy += 22;
             _any = true;
         }
+    }
+    for (var _el = 0; _el < array_length(_eff_lignes); _el++) {
+        draw_text(_tx, _yy, _eff_lignes[_el]);
+        _yy += 22;
+        _any = true;
     }
     if (!_any) draw_text(_tx, _yy, "—");
     draw_set_color(c_white);
@@ -1298,10 +1361,15 @@ function combat_menu_deplacement_zones(_combat) {
         if (_items[i].id != "case") continue;
         var _pos = get_pos_terrain_case(_items[i].extra, _slot, _gw, _gh);
         var _tf = combat_cam_transform_pos(_pos.x, _pos.y);
+        var _echelle = 1;
+        if (variable_struct_exists(_tf, "scale")) _echelle = _tf.scale;
+        else if (variable_struct_exists(_pos, "scale")) _echelle = _pos.scale;
+        if (_echelle < 0.35) _echelle = 0.35;
         array_push(_zones, {
             index: i,
             x: _tf.x,
-            y: _tf.y + 18,
+            y: _tf.y + 18 * _echelle,
+            scale: _echelle,
             label: combat_menu_label_case(_items[i].extra)
         });
     }
@@ -1316,7 +1384,9 @@ function combat_menu_deplacement_step(_combat) {
     var _my = device_mouse_y_to_gui(0);
     var _hit = -1;
     for (var z = 0; z < array_length(_zones); z++) {
-        if (point_distance(_mx, _my, _zones[z].x, _zones[z].y) <= 40) {
+        var _rayon = 40;
+        if (variable_struct_exists(_zones[z], "scale")) _rayon = 40 * _zones[z].scale;
+        if (point_distance(_mx, _my, _zones[z].x, _zones[z].y) <= _rayon) {
             _hit = _zones[z].index;
             break;
         }
@@ -1376,11 +1446,12 @@ function combat_menu_deplacement_draw(_combat) {
     for (var i = 0; i < array_length(_zones); i++) {
         var _z = _zones[i];
         var _on = (_z.index == _sel);
+        var _sc = variable_struct_exists(_z, "scale") ? _z.scale : 1;
         draw_set_alpha(_on ? 0.95 : 0.45);
         draw_set_color(_on ? make_color_rgb(255, 196, 64) : make_color_rgb(255, 230, 170));
-        draw_circle(_z.x, _z.y, _on ? 28 : 22, true);
-        if (_on) draw_circle(_z.x, _z.y, 20, true);
-        draw_text(_z.x, _z.y + 34, _z.label);
+        draw_circle(_z.x, _z.y, (_on ? 28 : 22) * _sc, true);
+        if (_on) draw_circle(_z.x, _z.y, 20 * _sc, true);
+        draw_text(_z.x, _z.y + 34 * _sc, _z.label);
     }
     draw_set_alpha(1);
     draw_set_halign(fa_left);
@@ -1514,6 +1585,7 @@ function combat_menu_draw_file(_combat, _x, _y) {
 
 /// @description Dessine le menu. À appeler après le terrain, hors ciblage.
 function combat_menu_draw(_combat) {
+    aventure_gui_ortho();
     if (!instance_exists(_combat) || !_combat.actif) return;
     if (!variable_instance_exists(_combat, "menu_page")) return;
     if (_combat.equipe_joueur == noone || _combat.equipe_ennemi == noone) return;

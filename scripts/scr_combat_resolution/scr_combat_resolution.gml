@@ -1,6 +1,6 @@
 // Résolution des actions. Formule des dégâts : docs/16-formule.md
 // Dernier coup reçu (panneau d'analyse) : docs/17-analyse.md
-// Effets avant le coup, immunité, contre, déplacement miroir : docs/14-effets.md
+// Effets avant le coup, immunité, contre, forçage : docs/14-effets.md
 /// @function get_type_multiplier(_att, _def)
 function get_type_multiplier(_att, _def) {
     if (_att == TYPE.NOTHING || _def == TYPE.NOTHING) return 1.0;
@@ -1087,7 +1087,7 @@ function apply_action_logic(_action) {
 
         move = _ctx_before_attack.move;
         cibles = _ctx_before_attack.cibles;
-        cibles = combat_appliquer_taunt_cibles(move, cibles);
+        cibles = combat_appliquer_taunt_cibles(move, cibles, acteur);
         cibles = combat_appliquer_redirection_cibles(move, cibles);
         cibles = combat_appliquer_reprise_volee(move, cibles, acteur);
         _ctx_before_attack.move = move;
@@ -1116,6 +1116,7 @@ function apply_action_logic(_action) {
                 combat_debug_log("Capacité non offensive (stats / statuts)", COMBAT_DBG_CAT_ACTION);
             }
             combat_apply_non_offensif(move, acteur, cibles);
+            combat_move_poser_contre(move, acteur);
             handle_custom_move_effects(move, acteur, cibles);
             var _ctx_after_no = { action: _action, acteur: acteur, move: move, cibles: cibles };
             emit_combat_hook(COMBAT_HOOK.AFTER_ATTACK, acteur, _ctx_after_no);
@@ -1299,7 +1300,7 @@ function apply_action_logic(_action) {
 
             combat_apply_vampirisme(move, acteur, degats);
 
-            if (cible.hp > 0) combat_appliquer_contre(cible, acteur, degats);
+            if (cible.hp > 0) combat_appliquer_contre(cible, acteur, degats, move);
 
             combat_statut_recoil_attaque(acteur, degats);
 
@@ -1333,11 +1334,13 @@ function apply_action_logic(_action) {
             combat_apply_move_status_effects(move, acteur, cible);
             combat_apply_move_stat_effects(move, acteur, cible);
             combat_apply_move_dispel_one(move, acteur, cible);
+            if (cible.hp > 0) combat_forcage_appliquer(move, acteur, cible);
             combat_trigger_poser_apres_degats(move, acteur, cible);
             combat_combo_heroique_register_hit(acteur, _move_eff, cible);
         }
         
         combat_apply_move_self_effects(move, acteur);
+        combat_move_poser_contre(move, acteur);
         
         // --- EFFETS DE MOVES SPÉCIAUX ---
         handle_custom_move_effects(move, acteur, cibles);

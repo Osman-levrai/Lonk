@@ -116,7 +116,7 @@ function combat_preparer_cibles_action(_action) {
 
     _action.data.cibles = combat_filtrer_cibles_vivantes(_action.data.cibles);
     var _move = _action.data.move;
-    _action.data.cibles = combat_appliquer_taunt_cibles(_move, _action.data.cibles);
+    _action.data.cibles = combat_appliquer_taunt_cibles(_move, _action.data.cibles, _action.acteur);
     _action.data.cibles = combat_appliquer_redirection_cibles(_move, _action.data.cibles);
     if (!combat_move_besoin_cible_vivante(_move)) return true;
     if (array_length(_action.data.cibles) > 0) return true;
@@ -227,6 +227,12 @@ function combat_ligne_y(_slot, _gh) {
 // _slot   : 0=creature0, 1=dresseur, 2=creature1 (ligne verticale)
 // _gw/_gh : dimensions GUI
 function get_pos_terrain_case(_case, _slot, _gw, _gh) {
+    if (aventure_combat_sur_place()) {
+        var _cell = aventure_grille_monde(_case, _slot);
+        // L'horizon garde le plan large ici. L'écran vient de combat_cam_transform_pos.
+        if (variable_global_exists("aventure_horizon") && global.aventure_horizon) return aventure_plan_gui(_cell.x, _cell.y);
+        return aventure_monde_gui(_cell.x, _cell.y);
+    }
     return { x: combat_colonne_x(_case, _gw), y: combat_ligne_y(_slot, _gh) };
 }
 
@@ -401,7 +407,13 @@ function get_acteur_actuel(_combat_inst = noone) {
     };
 }
 
+/// @description Portée soi : le coup part sur l'utilisateur, sans écran de visée.
+function combat_move_range_soi(_move) {
+    return instance_exists(_move) && variable_instance_exists(_move, "range") && string(_move.range) == "soi";
+}
+
 function peut_se_cibler_soi(_move, _acteur_actuel, _cible) {
+    if (combat_move_range_soi(_move)) return (_cible == _acteur_actuel);
     if (variable_instance_exists(_move, "effect_id") && _move.effect_id == "redirection_poseidon") {
         if (_cible == _acteur_actuel) return false;
         return get_actor_team(_cible) == get_actor_team(_acteur_actuel);

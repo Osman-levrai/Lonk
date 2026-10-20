@@ -618,16 +618,16 @@
       "jap": ""
     },
     "description": {
-      "fr": "L'utilisateur provoc ses adversaires.",
-      "eng": "The user taunts their opponents.",
-      "jap": ""
+      "fr": "Provoque toute l'équipe adverse : leurs attaques physiques et spéciales ciblent l'utilisateur.",
+      "eng": "Taunts the whole opposing team: their physical and special attacks target the user.",
+      "jap": "相手全員の物理・特殊攻撃を自分に引きつける。"
     },
     "type": "TELLURIQUE",
     "categorie": "NON_OFFENSIF",
     "attaque": 0,
     "pp_max": 8,
     "priorite": 1,
-    "range": "solo",
+    "range": "soi",
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
@@ -729,16 +729,16 @@
   "Brise des sables": {
     "nom": {
       "fr": "Brise des sables",
-      "eng": "",
-      "jap": ""
+      "eng": "Sand Breeze",
+      "jap": "すなのあらし"
     },
     "description": {
-      "fr": "",
-      "eng": "",
-      "jap": ""
+      "fr": "Pose le terrain Désert, 3×3 pendant 3 tours. Hors Tellurique : vitesse +15 %. Attaques Océan : ×0,75.",
+      "eng": "Places the Desert terrain, 3×3 for 3 turns. Non-Telluric: speed +15%. Ocean attacks: ×0.75.",
+      "jap": "砂漠を3×3、3ターン設置する。地以外は素早さ+15%。水の攻撃は×0.75。"
     },
     "type": "TELLURIQUE",
-    "categorie": "NON_OFFENSIF",
+    "categorie": "TERRAIN",
     "attaque": 0,
     "pp_max": 10,
     "priorite": 0,
@@ -1266,16 +1266,16 @@
       "jap": ""
     },
     "description": {
-      "fr": "L'utilisateur ne subit aucun dégât jusqu'à la fin du tour. Échoue si le coup précédent était déjà celui-ci.",
-      "eng": "The user takes no damage until the end of the turn. Fails if the previous move was this one.",
-      "jap": ""
+      "fr": "Abri à priorité maximale. Aucun dégât jusqu'à la fin du tour. Échoue s'il est répété.",
+      "eng": "Full-priority shelter. No damage until the end of the turn. Fails if repeated.",
+      "jap": "最優先の守り。ターン終了までダメージを受けない。連続では失敗する。"
     },
     "type": "HEROIQUE",
     "categorie": "NON_OFFENSIF",
     "attaque": 0,
     "pp_max": 3,
-    "priorite": 0,
-    "range": "all",
+    "priorite": 5,
+    "range": "soi",
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
@@ -1628,5 +1628,62 @@
         ]
       }
     ]
+  },
+  "parade": {
+    "nom": {
+      "fr": "Parade",
+      "eng": "Parry",
+      "jap": "受け流し"
+    },
+    "description": {
+      "fr": "Prioritaire. Jusqu'à la fin du tour, renvoie les dégâts physiques et spéciaux reçus.",
+      "eng": "Priority. Until the end of the turn, returns physical and special damage taken.",
+      "jap": "優先。ターンの終わりまで、受けた物理と特殊のダメージを返す。"
+    },
+    "type": "HEROIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 3,
+    "range": "soi",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "contre": {
+      "pct": 1,
+      "tours": 1,
+      "categories": ["PHYSIQUE", "SPECIAL"]
+    }
+  },
+  "bousculade": {
+    "nom": {
+      "fr": "Bousculade",
+      "eng": "Shove",
+      "jap": "突き放し"
+    },
+    "description": {
+      "fr": "Inflige des dégâts et pousse la cible d'une case.",
+      "eng": "Deals damage and pushes the target back one space.",
+      "jap": "ダメージを与え、対象を1マス押し出す。"
+    },
+    "type": "HEROIQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 25,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "forcage": {
+      "sens": "push",
+      "blocs": 1
+    }
   }
 }

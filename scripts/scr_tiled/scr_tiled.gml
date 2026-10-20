@@ -4,7 +4,8 @@
 //
 // La carte nommée par aventure.json (carte.tmx) remplace le sol de la zone.
 // C'est le TMX édité dans Tiled. Un calque solide bloque. Un objet player ou spawn place le départ.
-// TMX : CSV, JSON, zlib. Le dessin utilise les sprites du projet, une image par tuile.
+// TMX : CSV, JSON, zlib, carte infinie (chunks recousus, origine négative possible).
+// Le dessin utilise les sprites du projet, une image par tuile. Un tileset du projet (même nom) est posé tel quel.
 // ============================================================
 
 function tiled_trim(_s) {
@@ -964,9 +965,31 @@ function tiled_charger_morceaux(_prefixe, _nombre, _oy) {
     return _liste;
 }
 
+/// @description Feuille du projet (herbes_zone_a, tm_futaie arterielle…). Les tirets du .tsx deviennent des soulignés.
+function tiled_sprite_projet_nom(_nom) {
+    if (!is_string(_nom) || _nom == "") return -1;
+    var _base = _nom;
+    var _pt = string_last_pos(".", _base);
+    if (_pt > 1) _base = string_copy(_base, 1, _pt - 1);
+    var _sous = string_replace_all(_base, "-", "_");
+    var _essais = [ _base, _sous, string_replace_all(_sous, "_", " "), string_replace_all(_base, "_", " ") ];
+    for (var i = 0; i < array_length(_essais); i++) {
+        var _id = asset_get_index(_essais[i]);
+        if (_id != -1 && sprite_exists(_id)) return _id;
+    }
+    return -1;
+}
+
 function tiled_sprite_feuille(_ts) {
     _ts.bande = false;
     _ts.externe = true;
+    var _feuille = tiled_sprite_projet_nom(tiled_nom_fichier(_ts.image));
+    if (_feuille == -1 && variable_struct_exists(_ts, "nom")) _feuille = tiled_sprite_projet_nom(_ts.nom);
+    if (_feuille != -1 && sprite_get_width(_feuille) >= _ts.tuile_l && sprite_get_height(_feuille) >= _ts.tuile_h) {
+        _ts.externe = false;
+        show_debug_message("[TILED] Feuille " + sprite_get_name(_feuille));
+        return _feuille;
+    }
     var _nom = string_lower(tiled_nom_fichier(_ts.image));
     var _fichier = "";
     var _prefixe = "";
@@ -1080,8 +1103,10 @@ function tiled_tileset_xml(_tag, _inner, _dossier, _chemin_tsx) {
         marge: _marge,
         espace: _espace,
         image: _chemin_img,
+        nom: tiled_nom_fichier(_source != "" ? _source : _img),
         sprite: -1,
-        externe: true
+        externe: true,
+        gm: -1
     };
 }
 
@@ -1122,8 +1147,10 @@ function tiled_tileset_json(_ts, _dossier) {
         marge: _marge,
         espace: _espace,
         image: tiled_joindre(_base, _img),
+        nom: tiled_nom_fichier(_source != "" ? _source : _img),
         sprite: -1,
-        externe: true
+        externe: true,
+        gm: -1
     };
 }
 
@@ -1142,7 +1169,9 @@ function tiled_carte_vide() {
         murs: [],
         collision: false,
         joueur: undefined,
-        pnj: undefined
+        pnj: undefined,
+        origine_x: 0,
+        origine_y: 0
     };
 }
 
@@ -1270,6 +1299,25 @@ function tiled_poser_collision(_carte, _gids) {
     }
 }
 
+/// @description Tileset du projet dont le nom reprend le fichier Tiled (espaces et tirets deviennent des soulignés).
+function tiled_tileset_projet(_nom) {
+    if (!is_string(_nom) || _nom == "") return -1;
+    var _base = _nom;
+    var _pt = string_last_pos(".", _base);
+    if (_pt > 1) _base = string_copy(_base, 1, _pt - 1);
+    var _u = string_replace_all(string_replace_all(_base, " ", "_"), "-", "_");
+    var _id = asset_get_index(_u);
+    if (_id == -1) return -1;
+    var _nom_ts = "";
+    try {
+        _nom_ts = tileset_get_name(_id);
+    } catch (_e) {
+        return -1;
+    }
+    if (!is_string(_nom_ts) || string_lower(_nom_ts) != string_lower(_u)) return -1;
+    return _id;
+}
+
 function tiled_finir(_carte) {
     if (_carte.colonnes <= 0 || _carte.lignes <= 0) return undefined;
     if (_carte.colonnes * _carte.lignes > 1000000) {
@@ -1285,6 +1333,9 @@ function tiled_finir(_carte) {
     for (var t = 0; t < array_length(_carte.tilesets); t++) {
         var _ts = _carte.tilesets[t];
         _ts.sprite = tiled_sprite_feuille(_ts);
+        var _nom_ts = variable_struct_exists(_ts, "nom") ? _ts.nom : tiled_nom_fichier(_ts.image);
+        _ts.gm = tiled_tileset_projet(_nom_ts);
+        if (_ts.gm == -1) _ts.gm = tiled_tileset_projet(tiled_nom_fichier(_ts.image));
     }
     _carte.ok = true;
     show_debug_message("[TILED] " + _carte.fichier
@@ -1293,13 +1344,244 @@ function tiled_finir(_carte) {
     return _carte;
 }
 
+function tiled_bornes_pixel(_b, _x, _y, _w, _h) {
+    var _x2 = _x + _w;
+    var _y2 = _y + _h;
+    if (!variable_struct_exists(_b, "ok") || !_b.ok) {
+        _b.ok = true;
+        _b.minx = _x;
+        _b.miny = _y;
+        _b.maxx = _x2;
+        _b.maxy = _y2;
+        return;
+    }
+    if (_x < _b.minx) _b.minx = _x;
+    if (_y < _b.miny) _b.miny = _y;
+    if (_x2 > _b.maxx) _b.maxx = _x2;
+    if (_y2 > _b.maxy) _b.maxy = _y2;
+}
+
+function tiled_gids_ecrire(_gids, _cols, _ox, _oy, _cx, _cy, _cw, _ch, _data) {
+    if (!is_array(_data)) return;
+    var _n = min(array_length(_data), _cw * _ch);
+    for (var i = 0; i < _n; i++) {
+        var _g = _data[i];
+        if (_g < 0) _g += 4294967296;
+        if ((_g & 536870911) == 0) continue;
+        var _tx = _cx + (i mod _cw);
+        var _ty = _cy + (i div _cw);
+        var _gi = (_tx - _ox) + (_ty - _oy) * _cols;
+        if (_gi < 0 || _gi >= array_length(_gids)) continue;
+        _gids[_gi] = _g;
+    }
+}
+
+function tiled_origine_murs(_carte) {
+    var _ox = _carte.origine_x;
+    var _oy = _carte.origine_y;
+    if (_ox == 0 && _oy == 0) return;
+    for (var i = 0; i < array_length(_carte.murs); i++) {
+        var _m = _carte.murs[i];
+        _m.l += _ox;
+        _m.t += _oy;
+        _m.r += _ox;
+        _m.b += _oy;
+    }
+}
+
+function tiled_infini_bornes(_layers, _b, _prof) {
+    if (!is_array(_layers) || _prof > 8) return;
+    for (var i = 0; i < array_length(_layers); i++) {
+        var _layer = _layers[i];
+        if (!is_struct(_layer)) continue;
+        var _type = variable_struct_exists(_layer, "type") ? string(_layer.type) : "";
+        if (_type == "group" && variable_struct_exists(_layer, "layers")) {
+            tiled_infini_bornes(_layer.layers, _b, _prof + 1);
+            continue;
+        }
+        if (!variable_struct_exists(_layer, "chunks") || !is_array(_layer.chunks)) continue;
+        var _chunks = _layer.chunks;
+        for (var c = 0; c < array_length(_chunks); c++) {
+            var _ch = _chunks[c];
+            if (!is_struct(_ch)) continue;
+            var _cx = variable_struct_exists(_ch, "x") ? floor(_ch.x) : 0;
+            var _cy = variable_struct_exists(_ch, "y") ? floor(_ch.y) : 0;
+            var _cw = variable_struct_exists(_ch, "width") ? floor(_ch.width) : 0;
+            var _chh = variable_struct_exists(_ch, "height") ? floor(_ch.height) : 0;
+            if (_cw < 1 || _chh < 1) continue;
+            tiled_bornes_pixel(_b, _cx, _cy, _cw, _chh);
+        }
+    }
+}
+
+function tiled_infini_calques(_layers, _carte, _ox, _oy, _prof) {
+    if (!is_array(_layers) || _prof > 8) return;
+    var _n = _carte.colonnes * _carte.lignes;
+    for (var i = 0; i < array_length(_layers); i++) {
+        var _layer = _layers[i];
+        if (!is_struct(_layer)) continue;
+        var _nom = variable_struct_exists(_layer, "name") ? string(_layer.name) : "";
+        var _type = variable_struct_exists(_layer, "type") ? string(_layer.type) : "";
+        var _cache = variable_struct_exists(_layer, "visible") && !_layer.visible;
+        if (_type == "group" && variable_struct_exists(_layer, "layers")) {
+            tiled_infini_calques(_layer.layers, _carte, _ox, _oy, _prof + 1);
+            continue;
+        }
+        if (!variable_struct_exists(_layer, "chunks") || !is_array(_layer.chunks)) continue;
+        var _bn = tiled_nom_bas(_nom);
+        var _jeu = (string_pos("volant", _bn) > 0) || _bn == "herbu" || _bn == "herbe" || string_pos("herbu_", _bn) == 1 || string_pos("herbe_", _bn) == 1;
+        if (_cache && !tiled_est_collision(_nom) && !_jeu) continue;
+        var _gids = array_create(_n, 0);
+        var _chunks = _layer.chunks;
+        for (var c = 0; c < array_length(_chunks); c++) {
+            var _ch = _chunks[c];
+            if (!is_struct(_ch) || !variable_struct_exists(_ch, "data")) continue;
+            var _cx = variable_struct_exists(_ch, "x") ? floor(_ch.x) : 0;
+            var _cy = variable_struct_exists(_ch, "y") ? floor(_ch.y) : 0;
+            var _cw = variable_struct_exists(_ch, "width") ? floor(_ch.width) : 0;
+            var _chh = variable_struct_exists(_ch, "height") ? floor(_ch.height) : 0;
+            if (_cw < 1 || _chh < 1) continue;
+            tiled_gids_ecrire(_gids, _carte.colonnes, _ox, _oy, _cx, _cy, _cw, _chh, _ch.data);
+        }
+        if (tiled_est_collision(_nom)) tiled_poser_collision(_carte, _gids);
+        var _special = _jeu || tiled_est_collision(_nom);
+        if (!_cache) array_push(_carte.calques, { nom: _nom, gids: _gids, hors_salle: false, jeu: _special });
+        else if (_jeu) array_push(_carte.calques, { nom: _nom, gids: _gids, hors_salle: true, jeu: true });
+    }
+}
+
+function tiled_infini_preparer(_carte, _b) {
+    if (!variable_struct_exists(_b, "ok") || !_b.ok) return false;
+    _carte.colonnes = _b.maxx - _b.minx;
+    _carte.lignes = _b.maxy - _b.miny;
+    if (_carte.colonnes < 1 || _carte.lignes < 1) return false;
+    if (_carte.colonnes * _carte.lignes > 1000000) {
+        show_debug_message("[TILED] Carte trop grande.");
+        return false;
+    }
+    _carte.origine_x = _b.minx * _carte.tuile_l;
+    _carte.origine_y = _b.miny * _carte.tuile_h;
+    return true;
+}
+
+function tiled_infini_json(_racine, _chemin) {
+    var _carte = tiled_carte_vide();
+    _carte.fichier = _chemin;
+    _carte.tuile_l = variable_struct_exists(_racine, "tilewidth") ? floor(_racine.tilewidth) : 16;
+    _carte.tuile_h = variable_struct_exists(_racine, "tileheight") ? floor(_racine.tileheight) : 16;
+    var _dossier = tiled_dossier(_chemin);
+    if (variable_struct_exists(_racine, "tilesets") && is_array(_racine.tilesets)) {
+        for (var t = 0; t < array_length(_racine.tilesets); t++) {
+            var _def = tiled_tileset_json(_racine.tilesets[t], _dossier);
+            if (_def != undefined) array_push(_carte.tilesets, _def);
+        }
+    }
+    var _b = { ok: false };
+    if (variable_struct_exists(_racine, "layers")) tiled_infini_bornes(_racine.layers, _b, 0);
+    if (!tiled_infini_preparer(_carte, _b)) return undefined;
+    if (variable_struct_exists(_racine, "layers")) tiled_infini_calques(_racine.layers, _carte, _b.minx, _b.miny, 0);
+    var _fait = tiled_finir(_carte);
+    if (!is_struct(_fait)) return undefined;
+    tiled_origine_murs(_fait);
+    if (variable_struct_exists(_racine, "layers")) tiled_json_couches(_racine.layers, _fait, _fait.colonnes * _fait.lignes, 0);
+    show_debug_message("[TILED] origine " + string(_fait.origine_x) + "," + string(_fait.origine_y));
+    return _fait;
+}
+
+function tiled_infini_xml_chunks(_data_inner, _b, _carte, _gids, _ox, _oy) {
+    var _p = 1;
+    var _garde = 0;
+    while (_garde < 4096) {
+        _garde++;
+        var _ch = tiled_balise(_data_inner, "chunk", _p);
+        if (_ch == undefined) break;
+        _p = _ch.suite;
+        var _cx = floor(tiled_attr_reel(_ch.tag, "x", 0));
+        var _cy = floor(tiled_attr_reel(_ch.tag, "y", 0));
+        var _cw = floor(tiled_attr_reel(_ch.tag, "width", 0));
+        var _chh = floor(tiled_attr_reel(_ch.tag, "height", 0));
+        if (_cw < 1 || _chh < 1) continue;
+        if (is_struct(_b)) tiled_bornes_pixel(_b, _cx, _cy, _cw, _chh);
+        if (is_array(_gids)) {
+            var _data = tiled_gids_csv(_ch.inner, _cw * _chh);
+            tiled_gids_ecrire(_gids, _carte.colonnes, _ox, _oy, _cx, _cy, _cw, _chh, _data);
+        }
+    }
+}
+
+function tiled_infini_xml(_map, _chemin) {
+    var _carte = tiled_carte_vide();
+    _carte.fichier = _chemin;
+    _carte.tuile_l = floor(tiled_attr_reel(_map.tag, "tilewidth", 16));
+    _carte.tuile_h = floor(tiled_attr_reel(_map.tag, "tileheight", 16));
+    var _dossier = tiled_dossier(_chemin);
+    var _p = 1;
+    var _garde = 0;
+    while (_garde < 64) {
+        _garde++;
+        var _ts = tiled_balise(_map.inner, "tileset", _p);
+        if (_ts == undefined) break;
+        _p = _ts.suite;
+        var _def = tiled_tileset_xml(_ts.tag, _ts.inner, _dossier, "");
+        if (_def != undefined) array_push(_carte.tilesets, _def);
+    }
+    var _b = { ok: false };
+    var _lp = 1;
+    var _lg = 0;
+    while (_lg < 64) {
+        _lg++;
+        var _layer = tiled_balise(_map.inner, "layer", _lp);
+        if (_layer == undefined) break;
+        _lp = _layer.suite;
+        var _data = tiled_balise(_layer.inner, "data", 1);
+        if (_data == undefined) continue;
+        tiled_infini_xml_chunks(_data.inner, _b, _carte, undefined, 0, 0);
+    }
+    if (!tiled_infini_preparer(_carte, _b)) return undefined;
+    _lp = 1;
+    _lg = 0;
+    while (_lg < 64) {
+        _lg++;
+        var _layer2 = tiled_balise(_map.inner, "layer", _lp);
+        if (_layer2 == undefined) break;
+        _lp = _layer2.suite;
+        var _nom = tiled_attr(_layer2.tag, "name");
+        var _cache = (tiled_attr(_layer2.tag, "visible") == "0");
+        var _bn = tiled_nom_bas(_nom);
+        var _jeu = (string_pos("volant", _bn) > 0) || _bn == "herbu" || _bn == "herbe" || string_pos("herbu_", _bn) == 1 || string_pos("herbe_", _bn) == 1;
+        if (_cache && !tiled_est_collision(_nom) && !_jeu) continue;
+        var _data2 = tiled_balise(_layer2.inner, "data", 1);
+        if (_data2 == undefined) continue;
+        var _gids = array_create(_carte.colonnes * _carte.lignes, 0);
+        tiled_infini_xml_chunks(_data2.inner, undefined, _carte, _gids, _b.minx, _b.miny);
+        if (tiled_est_collision(_nom)) tiled_poser_collision(_carte, _gids);
+        var _special = _jeu || tiled_est_collision(_nom);
+        if (!_cache) array_push(_carte.calques, { nom: _nom, gids: _gids, hors_salle: false, jeu: _special });
+        else if (_jeu) array_push(_carte.calques, { nom: _nom, gids: _gids, hors_salle: true, jeu: true });
+    }
+    var _fait = tiled_finir(_carte);
+    if (!is_struct(_fait)) return undefined;
+    tiled_origine_murs(_fait);
+    var _op = 1;
+    var _og = 0;
+    while (_og < 32) {
+        _og++;
+        var _ogrp = tiled_balise(_map.inner, "objectgroup", _op);
+        if (_ogrp == undefined) break;
+        _op = _ogrp.suite;
+        var _on = tiled_attr(_ogrp.tag, "name");
+        var _col = tiled_est_collision(_on);
+        if (tiled_attr(_ogrp.tag, "visible") == "0" && !_col) continue;
+        tiled_lire_objets_xml(_ogrp.inner, _col, _fait, _on);
+    }
+    show_debug_message("[TILED] origine " + string(_fait.origine_x) + "," + string(_fait.origine_y));
+    return _fait;
+}
+
 function tiled_depuis_xml(_xml, _chemin) {
     var _map = tiled_balise(_xml, "map", 1);
     if (_map == undefined) return undefined;
-    if (tiled_attr(_map.tag, "infinite") == "1") {
-        show_debug_message("[TILED] Carte infinie non lue. Découper une carte finie.");
-        return undefined;
-    }
+    if (tiled_attr(_map.tag, "infinite") == "1") return tiled_infini_xml(_map, _chemin);
     var _carte = tiled_carte_vide();
     _carte.fichier = _chemin;
     _carte.colonnes = floor(tiled_attr_reel(_map.tag, "width", 0));
@@ -1363,10 +1645,7 @@ function tiled_gids_json(_data, _nombre) {
 
 function tiled_depuis_json(_racine, _chemin) {
     if (!is_struct(_racine)) return undefined;
-    if (variable_struct_exists(_racine, "infinite") && _racine.infinite) {
-        show_debug_message("[TILED] Carte infinie non lue.");
-        return undefined;
-    }
+    if (variable_struct_exists(_racine, "infinite") && _racine.infinite) return tiled_infini_json(_racine, _chemin);
     var _carte = tiled_carte_vide();
     _carte.fichier = _chemin;
     _carte.colonnes = variable_struct_exists(_racine, "width") ? floor(_racine.width) : 0;
@@ -1532,7 +1811,8 @@ function tiled_jeu(_carte, _gid) {
     }
     if (_best == undefined) return undefined;
     var _morceaux = variable_struct_exists(_best, "morceaux") && is_array(_best.morceaux);
-    if (!_morceaux && (_best.sprite == -1 || !sprite_exists(_best.sprite))) return undefined;
+    var _gm = (variable_struct_exists(_best, "gm") && _best.gm != -1) ? _best.gm : -1;
+    if (_gm == -1 && !_morceaux && (_best.sprite == -1 || !sprite_exists(_best.sprite))) return undefined;
     var _id = _nu - _best.premier;
     var _col = _id mod _best.colonnes;
     var _row = _id div _best.colonnes;
@@ -1543,6 +1823,7 @@ function tiled_jeu(_carte, _gid) {
         sw: _best.tuile_l,
         sh: _best.tuile_h,
         indice: _id,
+        gm: _gm,
         bande: variable_struct_exists(_best, "bande") && _best.bande,
         morceaux: _morceaux ? _best.morceaux : undefined
     };
@@ -1631,27 +1912,30 @@ function tiled_dessiner(_carte, _vx, _vy, _vw, _vh) {
     var _th = _carte.tuile_h;
     if (_tw < 1) _tw = 16;
     if (_th < 1) _th = 16;
-    var _x0 = 0;
-    var _y0 = 0;
-    var _x1 = _carte.colonnes - 1;
-    var _y1 = _carte.lignes - 1;
-    if (_carte.colonnes * _carte.lignes > 8000) {
-        var _maxl = _tw;
-        var _maxh = _th;
-        for (var ms = 0; ms < array_length(_carte.tilesets); ms++) {
-            if (_carte.tilesets[ms].tuile_l > _maxl) _maxl = _carte.tilesets[ms].tuile_l;
-            if (_carte.tilesets[ms].tuile_h > _maxh) _maxh = _carte.tilesets[ms].tuile_h;
-        }
-        _x0 = max(0, floor((_vx - _maxl) / _tw) - 1);
-        _y0 = max(0, floor((_vy - _maxh) / _th) - 1);
-        _x1 = min(_carte.colonnes - 1, floor((_vx + _vw) / _tw));
-        _y1 = min(_carte.lignes - 1, floor((_vy + _vh + _maxh) / _th));
+    var _ox = variable_struct_exists(_carte, "origine_x") ? _carte.origine_x : 0;
+    var _oy = variable_struct_exists(_carte, "origine_y") ? _carte.origine_y : 0;
+    var _salle = variable_struct_exists(_carte, "salle_r");
+    var _maxl = _tw;
+    var _maxh = _th;
+    for (var ms = 0; ms < array_length(_carte.tilesets); ms++) {
+        if (_carte.tilesets[ms].tuile_l > _maxl) _maxl = _carte.tilesets[ms].tuile_l;
+        if (_carte.tilesets[ms].tuile_h > _maxh) _maxh = _carte.tilesets[ms].tuile_h;
     }
+    var _x0 = max(0, floor((_vx - _ox - _maxl) / _tw) - 1);
+    var _y0 = max(0, floor((_vy - _oy - _maxh) / _th) - 1);
+    var _x1 = min(_carte.colonnes - 1, floor((_vx + _vw - _ox) / _tw));
+    var _y1 = min(_carte.lignes - 1, floor((_vy + _vh - _oy + _maxh) / _th));
+    if (_x1 < _x0 || _y1 < _y0) return;
     draw_set_alpha(1);
     draw_set_color(c_white);
     gpu_set_blendenable(true);
     for (var c = 0; c < array_length(_carte.calques); c++) {
-        var _gids = _carte.calques[c].gids;
+        var _calque = _carte.calques[c];
+        var _hors = variable_struct_exists(_calque, "hors_salle") && _calque.hors_salle;
+        var _plein = variable_struct_exists(_carte, "plein") && _carte.plein;
+        if (_hors && !_salle && !_plein) continue;
+        if (_plein && variable_struct_exists(_calque, "jeu") && _calque.jeu) continue;
+        var _gids = _calque.gids;
         for (var ty = _y0; ty <= _y1; ty++) {
             var _ligne = ty * _carte.colonnes;
             for (var tx = _x0; tx <= _x1; tx++) {
@@ -1659,12 +1943,23 @@ function tiled_dessiner(_carte, _vx, _vy, _vw, _vh) {
                 if (_i < 0 || _i >= array_length(_gids)) continue;
                 var _gid = _gids[_i];
                 if (_gid == 0) continue;
+                var _wx = _ox + tx * _tw;
+                var _wy = _oy + ty * _th;
+                if (_salle && _wx >= _carte.salle_l && _wy >= _carte.salle_t && _wx + _tw <= _carte.salle_r && _wy + _th <= _carte.salle_b) continue;
+                if (variable_struct_exists(_carte, "prises") && variable_struct_exists(_carte.prises, _calque.nom + "|" + string(floor(_wx / _tw)) + ":" + string(floor(_wy / _th)))) continue;
                 var _tuile = tiled_jeu(_carte, _gid);
                 if (_tuile == undefined) continue;
                 var _g = _gid;
                 if (_g < 0) _g += 4294967296;
                 var _fh = (_g & 2147483648) != 0;
                 var _fv = (_g & 1073741824) != 0;
+                if (variable_struct_exists(_tuile, "gm") && _tuile.gm != -1) {
+                    var _data = tile_set_index(0, _tuile.indice);
+                    if (_fh) _data = tile_set_mirror(_data, true);
+                    if (_fv) _data = tile_set_flip(_data, true);
+                    draw_tile(_tuile.gm, _data, 0, _wx, _wy);
+                    continue;
+                }
                 var _sp = _tuile.sprite;
                 var _img = 0;
                 if (is_array(_tuile.morceaux)) {
@@ -1673,8 +1968,8 @@ function tiled_dessiner(_carte, _vx, _vy, _vw, _vh) {
                 } else if (_tuile.bande) {
                     _img = _tuile.indice;
                 } else {
-                    var _py = (ty + 1) * _th - _tuile.sh;
-                    var _px = tx * _tw;
+                    var _py = _oy + (ty + 1) * _th - _tuile.sh;
+                    var _px = _ox + tx * _tw;
                     var _scx2 = 1;
                     if (_fh) {
                         _scx2 = -1;
@@ -1685,8 +1980,8 @@ function tiled_dessiner(_carte, _vx, _vy, _vw, _vh) {
                 }
                 if (_sp == -1 || !sprite_exists(_sp)) continue;
                 if (_img < 0 || _img >= sprite_get_number(_sp)) continue;
-                var _dx = tx * _tw;
-                var _dy = (ty + 1) * _th;
+                var _dx = _ox + tx * _tw;
+                var _dy = _oy + (ty + 1) * _th;
                 var _scx = 1;
                 var _scy = 1;
                 if (_fh) {

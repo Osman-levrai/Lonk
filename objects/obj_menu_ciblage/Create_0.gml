@@ -49,7 +49,7 @@ ciblage_souris_terrain = function(_mx, _my, _gw, _gh) {
     for (var sl = 0; sl < 3; sl++) {
         if (sl == 1 && obj_combat.type_combat == "sauvage") continue;
         for (var c = 0; c < 6; c++) {
-            var pos_g = get_pos_terrain_case(c, sl, _gw, _gh);
+            var pos_g = combat_cam_transform_pos_struct(get_pos_terrain_case(c, sl, _gw, _gh));
             var d_g = point_distance(_mx, _my, pos_g.x, pos_g.y);
             if (d_g < _best_dist) {
                 _best_dist = d_g;
@@ -171,7 +171,7 @@ ciblage_souris_survol_zone = function(_mx, _my, _gw, _gh, _range) {
         var _best_dist = infinity;
         for (var s = 0; s < 3; s++) {
             if (s == 1 && obj_combat.type_combat == "sauvage" && _adv == "ennemi") continue;
-            var pos = get_pos_terrain_case(_col_ref, s, _gw, _gh);
+            var pos = combat_cam_transform_pos_struct(get_pos_terrain_case(_col_ref, s, _gw, _gh));
             var d = abs(_my - pos.y);
             if (d < _best_dist) {
                 _best_dist = d;
@@ -191,7 +191,7 @@ ciblage_souris_survol_zone = function(_mx, _my, _gw, _gh, _range) {
     for (var sl = 0; sl < 3; sl++) {
         if (sl == 1 && obj_combat.type_combat == "sauvage") continue;
         for (var c = 0; c < 6; c++) {
-            var pos_g = get_pos_terrain_case(c, sl, _gw, _gh);
+            var pos_g = combat_cam_transform_pos_struct(get_pos_terrain_case(c, sl, _gw, _gh));
             var d_g = point_distance(_mx, _my, pos_g.x, pos_g.y);
             if (d_g < _best_dist) {
                 _best_dist = d_g;
@@ -228,6 +228,20 @@ _acteur_du_curseur = function() {
 };
 
 function ouvrir(_move) {
+    // Portée soi : le coup part tout de suite sur l'utilisateur (abri, provocation).
+    if (combat_move_range_soi(_move)) {
+        var _soi = noone;
+        if (instance_exists(obj_combat)) _soi = obj_combat.combat_get_acteur_planification();
+        if (!instance_exists(_soi)) {
+            var _info_soi = get_acteur_actuel();
+            if (is_struct(_info_soi)) _soi = _info_soi.acteur;
+        }
+        if (instance_exists(_soi) && instance_exists(obj_combat)) {
+            obj_combat.confirmer_action("capacite", { move: _move, cibles: [_soi] });
+            return;
+        }
+    }
+
     move_ref             = _move;
     cibles_selectionnees = [];
     mode_ciblage         = "planning";

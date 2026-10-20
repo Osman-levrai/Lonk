@@ -435,6 +435,12 @@ function move_create(_move_id, _layer = "Instances") {
     if (variable_struct_exists(_data, "terrain_h")) _move.terrain_h = _data.terrain_h;
     if (variable_struct_exists(_data, "terrain_tours")) _move.terrain_tours = _data.terrain_tours;
     if (variable_struct_exists(_data, "vampirisme_pct")) _move.vampirisme_pct = _data.vampirisme_pct;
+    if (variable_struct_exists(_data, "contre") && is_struct(_data.contre)) {
+        _move.contre = json_parse(json_stringify(_data.contre));
+    }
+    if (variable_struct_exists(_data, "forcage") && is_struct(_data.forcage)) {
+        _move.forcage = json_parse(json_stringify(_data.forcage));
+    }
     if (variable_struct_exists(_data, "effets_dispel")) _move.effets_dispel = _data.effets_dispel;
     _move.effets = (variable_struct_exists(_data, "effets") && is_array(_data.effets)) ? _data.effets : [];
 

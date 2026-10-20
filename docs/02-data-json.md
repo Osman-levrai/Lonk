@@ -57,9 +57,11 @@ Champs importants :
 | Champ | Rôle |
 |-------|------|
 | `type` | Type élémentaire |
-| `categorie` | `PHYSIQUE`, `SPECIAL`, `NON_OFFENSIF`, … |
+| `categorie` | `PHYSIQUE`, `SPECIAL`, `NON_OFFENSIF`, `TERRAIN` (pose le bloc `terrain` : `id`, `w`, `h`, `tours`) |
 | `attaque` | Puissance (ou 0 si utilitaire). Entre dans la formule — [16-formule.md](16-formule.md) |
-| `pp_max`, `priorite`, `range` | `solo`, multi-cases, etc. |
+| `pp_max`, `priorite`, `range` | Priorité d'un coup : −5…+5. `solo`, `soi` (l'utilisateur, sans visée), `all`, `ennemies`, multi-cases. |
+| `contre` | Optionnel. `{ pct, tours, categories }`. Le coup pose le statut Contre sur le lanceur. `pct` 1 renvoie 100 % des dégâts reçus. `categories` : `PHYSIQUE`, `SPECIAL`, ou les deux. La priorité du coup est le champ `priorite`. |
+| `forcage` | Optionnel. `{ sens, blocs }`. `sens` vaut `push` (éloigne) ou `pull` (rapproche). `blocs` est le nombre de cases (1–5), sur la colonne, si la case d'arrivée est libre. |
 | `effect_id` | Branche `scr_move_effects` |
 | `effets_statuts` | Application statuts |
 | `effets_triggers` | Marqueurs persistants (voir combat) |

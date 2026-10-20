@@ -26,6 +26,11 @@
   </objectgroup>
  </tile>
  <tile id="4">
+  <properties>
+   <property name="arena_rule" value="hide"/>
+   <property name="tilt_angle" type="float" value="90"/>
+   <property name="tilt_mode" value="billboard"/>
+  </properties>
   <objectgroup draworder="index" id="2">
    <object id="1" x="9" y="53" width="48" height="41"/>
   </objectgroup>
@@ -72,6 +77,11 @@
   </objectgroup>
  </tile>
  <tile id="13">
+  <properties>
+   <property name="arena_rule" value="hide"/>
+   <property name="tilt_angle" type="float" value="90"/>
+   <property name="tilt_mode" value="billboard"/>
+  </properties>
   <objectgroup draworder="index" id="3">
    <object id="2" x="7.48355" y="49.1776" width="52.6521" height="39.2887"/>
   </objectgroup>
