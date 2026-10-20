@@ -94,7 +94,9 @@
       }
     ],
     "effets_self_stats": [],
-    "effets_self_statuts": []
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
   },
   "foudre_vive": {
     "nom": {
@@ -186,7 +188,8 @@
         "chance": 1
       }
     ],
-    "effets_triggers": []
+    "effets_triggers": [],
+    "effets": []
   },
   "Test Reckless": {
     "nom": {
@@ -221,7 +224,8 @@
     ],
     "effets_self_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": []
+    "effets_triggers": [],
+    "effets": []
   },
   "deferlement_chaotique": {
     "nom": {
@@ -272,7 +276,9 @@
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
-    "effets_self_statuts": []
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
   },
   "antre_chaos_large": {
     "nom": {
@@ -1384,7 +1390,8 @@
             "statut": "benediction",
             "tours": -1
           }
-        ]
+        ],
+        "conditions": []
       }
     ]
   },
@@ -1625,7 +1632,8 @@
           {
             "type": "retirer_tous_statuts"
           }
-        ]
+        ],
+        "conditions": []
       }
     ]
   },
@@ -1742,5 +1750,61 @@
     "effets_self_statuts": [],
     "effets_triggers": [],
     "effets": []
+  },
+  "Ouragan": {
+    "nom": {
+      "fr": "Ouragan",
+      "eng": "Hurrycane",
+      "jap": ""
+    },
+    "description": {
+      "fr": "fait reculer d'un rang la créature visée.",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "CHAOS",
+    "categorie": "PHYSIQUE",
+    "attaque": 17,
+    "pp_max": 8,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "forcage": {
+      "sens": "push",
+      "blocs": 1
+    }
+  },
+  "Cyclone": {
+    "nom": {
+      "fr": "Cyclone",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "attire d'un rang la créature visée.",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "CHAOS",
+    "categorie": "SPECIAL",
+    "attaque": 15,
+    "pp_max": 7,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "forcage": {
+      "sens": "pull",
+      "blocs": 1
+    }
   }
 }
