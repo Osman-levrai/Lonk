@@ -371,6 +371,7 @@ function combat_libre_appliquer_mode(_cfg) {
 /// @description Construit un combat depuis global.combat_libre.
 function combat_construire_libre(_layer = "Instances") {
     data_init();
+    progression_files_vider();
     var _cfg = global.combat_libre;
     combat_libre_appliquer_mode(_cfg);
 
@@ -403,6 +404,8 @@ function combat_construire_libre(_layer = "Instances") {
         return undefined;
     }
 
+    progression_arrimer(_dr_j, _eq_j.creatures, "joueur");
+    progression_arrimer(_dr_e, _eq_e.creatures, "ennemi");
     return {
         type             : "dresseur",
         equipe_joueur    : _eq_j,

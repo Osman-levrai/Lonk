@@ -52,6 +52,15 @@ def hover(index, hit, moved, nav_souris, bloque_par_racine):
     return index, nav_souris
 
 
+def points_a_stacker(data):
+    if not data or data.get("reussie") is not True:
+        return 0
+    n = data.get("potentiel_restant", 0)
+    if not isinstance(n, (int, float)) or n <= 0:
+        return 0
+    return int(n)
+
+
 def read_resoudre(actions):
     """Port de combat_read_resoudre (acteur comparable par identité, comme en GML)."""
     for a in actions:
@@ -60,7 +69,7 @@ def read_resoudre(actions):
         cible = a["data"]["cible"]
         reel = "rien"
         for b in actions:
-            if b["acteur"] == cible and b["type_action"] not in ("read", "passer"):
+            if b["acteur"] == cible and b["type_action"] != "read":
                 reel = b["type_action"]
                 break
         a["data"]["reussie"] = reel == a["data"]["prediction"]
@@ -169,13 +178,23 @@ def test_read():
     check(data2["reussie"] is False, "read fausse")
     check([a["type_action"] for a in out2] == ["capacite"], "bonus annulé")
 
-    # Aucune action de la cible → ratée. Un « passer » ne compte pas.
+    # Prédire un déplacement alors que la cible passe : raté. Prédire le skip : réussi.
     data3 = {"cible": foe, "prediction": "deplacement", "reussie": None}
     out3 = read_resoudre([
         {"acteur": ally, "type_action": "read", "data": data3},
         {"acteur": foe, "type_action": "passer", "data": {}},
     ])
-    check(data3["reussie"] is False and out3 == [], "passer ≠ action lue")
+    check(data3["reussie"] is False and out3 == [], "un skip n'est pas un déplacement")
+
+    data_skip = {"cible": foe, "prediction": "passer", "reussie": None, "potentiel_restant": 2}
+    read_resoudre([
+        {"acteur": ally, "type_action": "read", "data": data_skip},
+        {"acteur": foe, "type_action": "passer", "data": {}},
+    ])
+    check(data_skip["reussie"] is True, "on peut lire un skip")
+    check(points_a_stacker(data_skip) == 2, "terminer empile le reste si la read est juste")
+    data_skip["reussie"] = False
+    check(points_a_stacker(data_skip) == 0, "une read ratée n'empile rien")
 
     # Deux cibles : la read de A ne prend pas l'action de B
     a, b = "mobA", "mobB"
@@ -506,6 +525,12 @@ def test_regles():
     dbg = open(os.path.join(ROOT, "scripts", "scr_combat_debug", "scr_combat_debug.gml"), encoding="utf-8").read()
     check("function formule_eval" in res and "formule_expr_pour(" in res, "le combat evalue l'expression")
     check("formule_eval" in dbg, "le debug evalue la meme expression")
+    prog = r["progression"]
+    check(prog["pt_max"] == 15 and prog["pe_max"] == 15, "plafonds PT et PE")
+    check(prog["niveau_defaut"] == 1 and prog["niveau_max"] == 100, "niveau")
+    check(prog["xp_courbes"]["moyenne"] == 1, "courbe moyenne")
+    check(prog["xp_base_defaut"] == 64, "xp de base")
+    check(prog["xp_gain"]["diviseur"] == 7 and prog["xp_gain"]["bonus_dresseur"] == 1.5, "gain xp")
 
 
 def test_gml_contient_les_gardes():
@@ -1150,7 +1175,7 @@ def test_aventure_sources():
     check("AVENTURE_BOX_HW 14" in gml and "AVENTURE_BOX_H 18" in gml, "taille de boite")
     check("aventure_collision_tests()" in gml, "tests lances")
     check("creature_ow_appliquer" in gml, "sprites ow")
-    check("spr_c_adv_walk_" in gml and "spr_c_adv_attack1_d" in gml and "function aventure_hero_animer" in gml, "sprites aventurier")
+    check("spr_brys_iddle" in gml and "spr_brys_run_left" in gml and "function aventure_hero_animer" in gml, "sprites aventurier")
     check("function aventure_camera_step" in gml and "AVENTURE_CAM_AHEAD 56" in gml, "camera")
     check("function aventure_camera_poser" in gml and "view_camera[0]" in gml, "camera branchee sur la vue")
     check("function aventure_draw_fond" in gml and "spr_proto_room_floor" in gml, "fond tuile")
@@ -1219,6 +1244,129 @@ def test_souris_cooldown():
     check(out and not arm, "sortir du scope quitte")
 
 
+def prog_stat(base, niveau, pt, pe, nature, est_pv, niveau_min=1, niveau_max=100, pt_max=15, pe_max=15):
+    niv = min(niveau_max, max(niveau_min, int(niveau)))
+    ptv = min(pt_max, max(0, int(pt)))
+    pev = min(pe_max, max(0, int(pe)))
+    inner = (2 * base + ptv + pev // 4) * niv / 100
+    if est_pv:
+        return int(inner) + niv + 10
+    nat = nature if nature > 0 else 1
+    return int((int(inner) + 5) * nat)
+
+
+def xp_total(niveau, coeff):
+    n = int(niveau)
+    if n <= 1:
+        return 0
+    if isinstance(coeff, str):
+        n3 = n * n * n
+        if coeff == "rapide":
+            return (4 * n3) // 5
+        if coeff == "lente":
+            return (5 * n3) // 4
+        if coeff == "moyenne_lente":
+            return max(0, int((6 * n3) / 5 - 15 * n * n + 100 * n - 140))
+        if coeff == "erratique":
+            if n < 50:
+                return int(n3 * (100 - n) / 50)
+            if n < 68:
+                return int(n3 * (150 - n) / 100)
+            if n < 98:
+                return int(n3 * ((1911 - 10 * n) // 3) / 500)
+            return int(n3 * (160 - n) / 100)
+        if coeff == "fluctuante":
+            if n < 15:
+                return int(n3 * (((n + 1) // 3) + 24) / 50)
+            if n < 36:
+                return int(n3 * (n + 14) / 50)
+            return int(n3 * ((n // 2) + 32) / 50)
+        return n3
+    return int(coeff * n * n * n)
+
+
+def xp_montant(base, niveau_cible, niveau_vainqueur, bonus):
+    t = 1.5 if bonus else 1
+    brut = (base * niveau_cible * t) / 7
+    a = ((2 * niveau_cible + 10) / (niveau_cible + niveau_vainqueur + 10)) ** 2.5
+    return int(brut * a)
+
+
+def test_progression():
+    check(prog_stat(50, 50, 0, 0, 1, False) == 55, "stat niveau 50")
+    check(prog_stat(50, 50, 0, 0, 1, True) == 110, "pv niveau 50")
+    check(prog_stat(50, 100, 15, 15, 1.1, False) == 135, "stat PT PE nature")
+    check(xp_total(2, 1) - xp_total(1, 1) == 8, "xp 1 → 2")
+    check(xp_total(51, 1) - xp_total(50, 1) == 7651, "xp 50 → 51")
+    check(xp_total(100, "rapide") == 800000, "courbe rapide")
+    check(xp_total(100, "moyenne_rapide") == 1000000, "courbe moyenne rapide")
+    check(xp_total(100, "moyenne_lente") == 1059860, "courbe moyenne lente")
+    check(xp_total(100, "lente") == 1250000, "courbe lente")
+    check(xp_total(100, "erratique") == 600000, "courbe erratique")
+    check(xp_total(100, "fluctuante") == 1640000, "courbe fluctuante")
+    check(xp_montant(64, 5, 5, False) == 45, "xp sans ecart")
+    gml = open(os.path.join(ROOT, "scripts", "scr_progression", "scr_progression.gml"), encoding="utf-8").read()
+    check("function prog_stat" in gml and "(2 * _base + _ptv + floor(_pev / 4))" in gml, "formule gml")
+    check("function progression_generer" in gml and "progression_pt_stable" not in gml, "tirage par creature")
+    check("function progression_xp_montant" in gml and "function progression_xp_moyenne" in gml and "function progression_arrimer" in gml, "xp moyenne du dresseur")
+    check("pe: progression_jauge_copier" in gml and "pe: progression_jauge_tirer" not in gml, "pe a zero")
+    check("function progression_apprendre_objet" in gml and "function progression_apprendre_franchir" in gml, "coups par niveau ou objet")
+    check("function progression_evo_dessiner" in gml and "function progression_doit_evoluer" in gml, "animation et seuil")
+    av = open(os.path.join(ROOT, "scripts", "scr_aventure", "scr_aventure.gml"), encoding="utf-8").read()
+    check("function aventure_fiche_menu" in av and "function aventure_poser_generation" in av, "fiche equipe")
+    check("function aventure_individu_creer" in av and 'return "deja"' not in av, "plusieurs exemplaires")
+    check("function aventure_dresseur_panneau" in av and "admin_niveau" in av and "Équipe" in av, "xp du dresseur et admin")
+    an = open(os.path.join(ROOT, "scripts", "scr_combat_analyse", "scr_combat_analyse.gml"), encoding="utf-8").read()
+    check("XP dresseur" not in an and 'object_index == obj_dresseur' in an and "fiche_xp" in an, "xp sur le dresseur")
+    check("progression_file" in gml and "prog_uid" in gml, "file des individus")
+    evo = open(os.path.join(ROOT, "tools", "lonk_engine", "evolution-studio.js"), encoding="utf-8").read()
+    check("Tirer un exemple" in evo and "Relancer les PT" not in evo, "exemple sans ecrire l espece")
+    check("erratique" in evo and "fluctuante" in evo and "xp_base" in evo, "six courbes et xp de base")
+    check("Capacités apprises" in evo and "Ajouter un coup" in evo and "const pe =" in evo and "sac(this.peMax())" not in evo, "apprentissage et pe a zero")
+    ciblage = open(os.path.join(ROOT, "objects", "obj_menu_ciblage", "Step_0.gml"), encoding="utf-8").read()
+    check("combat_clic_vise" in ciblage and "combat_clic_vise" in an and "analyse_clic_vise" in an, "clic de visee sans analyse")
+    menu = open(os.path.join(ROOT, "scripts", "scr_combat_menu", "scr_combat_menu.gml"), encoding="utf-8").read()
+    check('combat_menu_ajouter(_items, "passer"' in menu and 'combat_read_terminer_bonus(_combat, true)' in menu, "passer pendant la read")
+    check("function resume_plein_ecran_dessiner" in menu and "function combat_menu_resume_pack" in menu and "function resume_jauge_lire" in menu, "resume plein ecran")
+    check('menu == "resume"' in av and "function aventure_resume_pack" in av and "function aventure_resume_step" in av, "resume aventure")
+    lien = open(os.path.join(ROOT, "scripts", "scr_combat_lien", "scr_combat_lien.gml"), encoding="utf-8").read()
+    check("function combat_read_points_a_stacker" in lien, "empile les points")
+    nav = open(os.path.join(ROOT, "tools", "lonk_engine", "core.js"), encoding="utf-8").read()
+    check('id: "evolution"' in nav and "EvolutionStudio.render" in nav, "page evolution")
+    check("scr_progression" in open(os.path.join(ROOT, "test.yyp"), encoding="utf-8").read(), "script dans le projet")
+    talents = open(os.path.join(ROOT, "datafiles", "data", "talents.json"), encoding="utf-8").read()
+    reg = open(os.path.join(ROOT, "datafiles", "data", "effects_registry.json"), encoding="utf-8").read()
+    fx = open(os.path.join(ROOT, "scripts", "scr_effects", "scr_effects.gml"), encoding="utf-8").read()
+    macros = open(os.path.join(ROOT, "scripts", "macros", "macros.gml"), encoding="utf-8").read()
+    tglm = open(os.path.join(ROOT, "scripts", "scr_talents", "scr_talents.gml"), encoding="utf-8").read()
+    res = open(os.path.join(ROOT, "scripts", "scr_combat_resolution", "scr_combat_resolution.gml"), encoding="utf-8").read()
+    check('"beni_des_dieux"' in talents and '"ON_BOOST"' in talents and '"multiplier_boost"' in talents, "talent beni des dieux")
+    check('"ON_BOOST"' in reg and '"multiplier_boost"' in reg and '"stat_toute"' in reg, "registre du palier")
+    check('case "multiplier_boost"' in fx, "action multiplier boost")
+    check("ON_BOOST" in macros and 'case "ON_BOOST"' in tglm and "COMBAT_HOOK.ON_BOOST" in res, "hook on boost")
+    eb = open(os.path.join(ROOT, "tools", "lonk_engine", "effect-builder.js"), encoding="utf-8").read()
+    check('case "stat_toute"' in eb, "choix toutes les stats")
+    check("entry-modes" in nav and "listMode" in nav and "groupEntries" in nav, "listes classees")
+    creatures = open(os.path.join(ROOT, "datafiles", "data", "creatures.json"), encoding="utf-8").read()
+    moves = open(os.path.join(ROOT, "datafiles", "data", "moves.json"), encoding="utf-8").read()
+    status = open(os.path.join(ROOT, "datafiles", "data", "status.json"), encoding="utf-8").read()
+    terrain = open(os.path.join(ROOT, "datafiles", "data", "terrain.json"), encoding="utf-8").read()
+    check('"gourmandise"' in creatures and '"ange"' in creatures and '"kraken"' in creatures and '"vampire_sylvain"' in creatures and '"poupee_vaudou"' in creatures, "cinq creatures de la fiche")
+    check('"beni_des_dieux"' in creatures and '"double_attaque"' in talents and '"hemophage"' in talents and '"vaudou"' in talents, "talents de la fiche")
+    check('"larcin"' in moves and '"festin_clos"' in moves and '"malefice"' in moves and '"benediction"' in moves and '"sceau_celeste"' in moves, "coups gourmandise et ange")
+    check('"etau"' in moves and '"purge"' in moves and '"seve"' in moves and '"riposte"' in moves and '"invocation_lunaire"' in moves and '"aiguille"' in moves, "coups kraken vampire poupee")
+    check('"ON_MOVE"' in reg and '"soin_sur_degats"' in reg and '"voler_boost"' in reg and '"annuler_coup"' in reg and '"coup_precedent"' in reg and '"en_face"' in reg and '"meme_deplacement"' in reg, "registre de la fiche")
+    check('case "soin_sur_degats"' in fx and 'case "voler_boost"' in fx and 'case "annuler_coup"' in fx and 'case "meme_deplacement"' in fx and "function effects_voler_palier" in fx, "actions de la fiche")
+    check("ON_MOVE" in macros and 'case "ON_MOVE"' in tglm and "COMBAT_HOOK.ON_MOVE" in res and "function combat_appliquer_contre" in open(os.path.join(ROOT, "scripts", "scr_combat_status", "scr_combat_status.gml"), encoding="utf-8").read(), "hook deplacement et contre")
+    check('"intouchable"' in status and '"annule_degats"' in status and '"contre_pct"' in status and '"benediction"' in status, "statuts intouchable contre benediction")
+    check('"Belialuin"' in moves and "annule_immunites" in terrain and "poser_si_type" in terrain and "immunite_types" in terrain, "terrains de la fiche")
+    check('"belialuine"' not in terrain and '"belialuine"' not in moves, "plus de zone vide belialuine")
+    zone = open(os.path.join(ROOT, "scripts", "scr_combat_terrain", "scr_combat_terrain.gml"), encoding="utf-8").read()
+    check("function combat_terrain_affinite" in zone and "function combat_terrain_poser_entrees" in zone and "function combat_terrain_soins" in zone, "regles de terrain")
+    check("terrain_regles" in open(os.path.join(ROOT, "tools", "lonk_engine", "inspector.js"), encoding="utf-8").read(), "formulaire terrain")
+    check('case "stat_vol"' in eb, "choix du palier vole")
+
+
 if __name__ == "__main__":
     test_rect()
     test_bascule_table()
@@ -1239,6 +1387,7 @@ if __name__ == "__main__":
     test_zoom_monde()
     test_placements_1v1()
     test_aventure_sources()
+    test_progression()
     if FAILS:
         print(f"{FAILS} test(s) failed")
         sys.exit(1)

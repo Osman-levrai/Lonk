@@ -1,6 +1,6 @@
 // ================================================
 // scr_combat_menu — menu de planification (une seule UI)
-// voir docs/15-points-action-read.md
+// voir docs/15-points-action-read.md — la fiche d'un coup montre la description et les effets (statut, terrain), docs/03-combat.md
 //
 // Deux colonnes qui ne se recouvrent pas, collées à la créature du tour
 // (joueur : à gauche du sprite, ennemi : à droite) :
@@ -8,6 +8,7 @@
 //   page   = équipe, résumé…
 // Page Capacités : seule la liste des coups + Retour (la colonne d'avant est masquée).
 // Page Déplacement : pas de boutons sur les cases. Cercles sur la grille, Annuler en bas.
+// Page Résumé : plein écran (talent, capacités, et leurs descriptions).
 // Le survol est recalculé chaque frame. Entrée valide la sélection clavier.
 // Un clic valide le bouton sous le curseur. Échap recule d'une page.
 // Le ciblage (obj_menu_ciblage) reste à part : visée sur la grille.
@@ -414,11 +415,13 @@ function combat_menu_items_racine(_combat) {
         combat_menu_ajouter(_items, "capacites",   { fr: "Capacités",   eng: "Abilities", jap: "わざ" }, _acteur, "", _cout_ok);
         combat_menu_ajouter(_items, "deplacement", { fr: "Déplacement", eng: "Move",      jap: "いどう" }, _acteur, "", _cout_ok);
         combat_menu_ajouter(_items, "changer",     { fr: "Changer",     eng: "Switch",    jap: "こうたい" }, _acteur, "", _cout_ok);
+        combat_menu_ajouter(_items, "passer",      { fr: "Passer",      eng: "Pass",      jap: "パス" }, _acteur, "", false);
         return _items;
     }
     if (_etat == "bonus") {
         combat_menu_ajouter(_items, "capacites",   { fr: "Capacités",   eng: "Abilities", jap: "わざ" }, _acteur, "capacite", _cout_ok);
         combat_menu_ajouter(_items, "deplacement", { fr: "Déplacement", eng: "Move",      jap: "いどう" }, _acteur, "deplacement", _cout_ok);
+        combat_menu_ajouter(_items, "passer",      { fr: "Passer",      eng: "Pass",      jap: "パス" }, _acteur, "passer", false);
         combat_menu_ajouter(_items, "terminer",    { fr: "Terminer",    eng: "Done",      jap: "おわり" }, _acteur, "", _cout_ok);
         return _items;
     }
@@ -596,7 +599,8 @@ function combat_menu_activer_id(_combat, _id, _extra = undefined) {
         combat_read_valider(_combat, _acteur, combat_menu_type_action(_id));
         return;
     }
-    if (_id == "terminer") { combat_read_terminer_bonus(_combat); return; }
+    if (_id == "terminer") { combat_read_terminer_bonus(_combat, false); return; }
+    if (_id == "passer" && _combat.read_etat == "bonus") { combat_read_terminer_bonus(_combat, true); return; }
     if (_id == "passer") { _combat.confirmer_action("passer", {}); return; }
 
     var _type = combat_menu_type_action(_id);
@@ -679,6 +683,7 @@ function combat_menu_activer_page(_combat, _index) {
         if (_eq != noone && _combat.menu_creature_index >= 0 && _combat.menu_creature_index < array_length(_eq.creatures)) {
             _combat.menu_resume_ref = _eq.creatures[_combat.menu_creature_index];
         }
+        _combat.menu_resume_scroll = 0;
         combat_menu_ouvrir(_combat, "resume");
         return;
     }
@@ -744,6 +749,10 @@ function combat_menu_step(_combat) {
 
     if (_combat.menu_page == "deplacement") {
         combat_menu_deplacement_step(_combat);
+        return;
+    }
+    if (_combat.menu_page == "resume") {
+        combat_menu_resume_step(_combat);
         return;
     }
 
@@ -891,6 +900,59 @@ function combat_menu_ligne(_x, _y, _label, _val) {
     return _y + 22;
 }
 
+/// @description Lignes d'effet lisibles (statuts, terrain, abri) pour la fiche du coup.
+function combat_menu_effets_texte(_move) {
+    var _lignes = [];
+    var _listes = [
+        ["effets_self_statuts", "Sur soi : "],
+        ["effets_statuts", "Cible : "]
+    ];
+    for (var _L = 0; _L < array_length(_listes); _L++) {
+        var _arr = combat_menu_champ(_move, _listes[_L][0], []);
+        if (!is_array(_arr)) continue;
+        for (var _i = 0; _i < array_length(_arr); _i++) {
+            var _ef = _arr[_i];
+            if (!is_struct(_ef) || !variable_struct_exists(_ef, "statut")) continue;
+            var _sid = string(_ef.statut);
+            if (_sid == "") continue;
+            var _tours = variable_struct_exists(_ef, "tours") ? _ef.tours : 0;
+            array_push(_lignes, _listes[_L][1] + combat_statut_nom(_sid) + " (" + string(_tours) + " tour(s))");
+        }
+    }
+    var _tid = combat_menu_champ(_move, "terrain_id", "");
+    if (is_string(_tid) && _tid != "") {
+        var _tw = combat_menu_champ(_move, "terrain_w", 1);
+        var _th = combat_menu_champ(_move, "terrain_h", 1);
+        var _tt = combat_menu_champ(_move, "terrain_tours", 3);
+        array_push(_lignes, "Terrain : " + _tid + " " + string(_tw) + "×" + string(_th) + ", " + string(_tt) + " tours");
+    }
+    var _effets = combat_menu_champ(_move, "effets", []);
+    if (is_array(_effets)) {
+        for (var _e = 0; _e < array_length(_effets); _e++) {
+            var _bloc = _effets[_e];
+            if (!is_struct(_bloc) || !variable_struct_exists(_bloc, "actions") || !is_array(_bloc.actions)) continue;
+            var _qui = "Effet : ";
+            if ((_bloc[$ "cibles"] ?? "") == "owner") _qui = "Sur soi : ";
+            else if (variable_struct_exists(_bloc, "cibles")) _qui = "Cible : ";
+            for (var _a = 0; _a < array_length(_bloc.actions); _a++) {
+                var _ac = _bloc.actions[_a];
+                if (!is_struct(_ac)) continue;
+                var _ty = string(_ac[$ "type"] ?? "");
+                if (_ty == "appliquer_statut") {
+                    var _s2 = string(_ac[$ "statut"] ?? "");
+                    if (_s2 == "") continue;
+                    array_push(_lignes, _qui + combat_statut_nom(_s2) + " (" + string(_ac[$ "tours"] ?? 0) + " tour(s))");
+                } else if (_ty == "poser_terrain") {
+                    array_push(_lignes, "Terrain : " + string(_ac[$ "terrain"] ?? ""));
+                } else if (_ty == "annuler_coup") {
+                    array_push(_lignes, "Échoue si le coup précédent est le même");
+                }
+            }
+        }
+    }
+    return _lignes;
+}
+
 function combat_menu_draw_move(_combat, _move, _act, _x, _y, _x2, _y2) {
     combat_hud_panel(_x, _y, _x2, _y2, make_color_rgb(100, 120, 180));
     var _tx = _x + 16;
@@ -899,12 +961,17 @@ function combat_menu_draw_move(_combat, _move, _act, _x, _y, _x2, _y2) {
     draw_text(_tx, _ty, combat_menu_texte(combat_menu_champ(_move, "nom", "?")));
     draw_set_color(make_color_rgb(190, 195, 215));
     var _desc = combat_menu_texte(combat_menu_champ(_move, "description", ""));
+    var _eff_lignes = combat_menu_effets_texte(_move);
+    if (_desc == "" && array_length(_eff_lignes) > 0) {
+        _desc = _eff_lignes[0];
+        for (var _di = 1; _di < array_length(_eff_lignes); _di++) _desc += " " + _eff_lignes[_di];
+    }
     draw_text_ext(_tx, _ty + 28, _desc, -1, max(40, _x2 - _tx - 16));
     var _yy = _ty + 96;
     combat_hud_titre_section(_tx, _yy, "Propriétés");
     _yy += 22;
-    _yy = combat_menu_ligne(_tx, _yy, "Type", combat_menu_champ(_move, "type", "?"));
-    _yy = combat_menu_ligne(_tx, _yy, "Catégorie", combat_menu_champ(_move, "categorie", "?"));
+    _yy = combat_menu_ligne(_tx, _yy, "Type", combat_analyse_type_nom(combat_menu_champ(_move, "type", -1)));
+    _yy = combat_menu_ligne(_tx, _yy, "Catégorie", combat_analyse_categorie_nom(combat_menu_champ(_move, "categorie", -1)));
     _yy = combat_menu_ligne(_tx, _yy, "Attaque", combat_menu_champ(_move, "attaque", 0));
     var _acc = combat_menu_champ(_move, "accuracy", 0);
     _yy = combat_menu_ligne(_tx, _yy, "Précision", string(_acc * 100) + "%");
@@ -949,44 +1016,310 @@ function combat_menu_draw_move(_combat, _move, _act, _x, _y, _x2, _y2) {
             _any = true;
         }
     }
+    for (var _el = 0; _el < array_length(_eff_lignes); _el++) {
+        draw_text(_tx, _yy, _eff_lignes[_el]);
+        _yy += 22;
+        _any = true;
+    }
     if (!_any) draw_text(_tx, _yy, "—");
     draw_set_color(c_white);
 }
 
-function combat_menu_draw_resume(_combat, _x, _y, _x2, _y2) {
-    var _c = _combat.menu_resume_ref;
-    combat_hud_panel(_x, _y, _x2, _y2, make_color_rgb(100, 120, 180));
-    if (!instance_exists(_c)) return;
-    var _tx = _x + 16;
-    var _ty = _y + 12;
-    draw_set_color(make_color_rgb(255, 230, 140));
-    draw_text(_tx, _ty, combat_menu_texte(combat_menu_champ(_c, "name", "?")));
-    draw_set_color(make_color_rgb(190, 195, 215));
-    draw_text_ext(_tx, _ty + 28, combat_menu_texte(combat_menu_champ(_c, "description", "")), -1, max(40, _x2 - _tx - 16));
-    var _yy = _ty + 88;
-    combat_hud_barre_hp(_tx + 80, _yy, combat_menu_champ(_c, "hp", 0), combat_menu_champ(_c, "hp_max", 1), 160);
-    _yy += 18;
-    _yy = combat_menu_ligne(_tx, _yy, "Niveau", combat_menu_champ(_c, "niveau", 1));
-    _yy = combat_menu_ligne(_tx, _yy, "HP", string(combat_menu_champ(_c, "hp", 0)) + " / " + string(combat_menu_champ(_c, "hp_max", 0)));
-    _yy = combat_menu_ligne(_tx, _yy, "Attaque", combat_menu_champ(_c, "attaque", 0));
-    _yy = combat_menu_ligne(_tx, _yy, "Défense", combat_menu_champ(_c, "defense", 0));
-    _yy = combat_menu_ligne(_tx, _yy, "Atk Spé", combat_menu_champ(_c, "attaque_spe", 0));
-    _yy = combat_menu_ligne(_tx, _yy, "Déf Spé", combat_menu_champ(_c, "defense_spe", 0));
-    _yy = combat_menu_ligne(_tx, _yy, "Vitesse", combat_menu_champ(_c, "vitesse", 0));
-    _yy += 8;
-    combat_hud_titre_section(_tx, _yy, "Moves");
-    _yy += 22;
-    draw_set_color(c_white);
-    if (variable_instance_exists(_c, "move_pool_act")) {
-        for (var i = 0; i < array_length(_c.move_pool_act); i++) {
-            var _mv = _c.move_pool_act[i];
-            var _ligne = combat_menu_texte(combat_menu_champ(_mv, "nom", "?"));
-            _ligne += "   " + string(combat_menu_champ(_mv, "type", ""));
-            _ligne += "   " + string(combat_menu_champ(_mv, "attaque", 0));
-            draw_text(_tx, _yy, _ligne);
-            _yy += 22;
+/// @description Cadre de la page Résumé. Le corps défile entre l'en-tête et Retour.
+function resume_plein_zones() {
+    var _gw = display_get_gui_width();
+    var _gh = display_get_gui_height();
+    var _x1 = 18;
+    var _y1 = 14;
+    var _x2 = _gw - 18;
+    var _y2 = _gh - 14;
+    var _body_y1 = _y1 + 78;
+    var _foot_y1 = _y2 - 58;
+    var _inner_x = _x1 + 22;
+    var _inner_r = _x2 - 22;
+    var _gap = 28;
+    var _dispo = max(200, _inner_r - _inner_x - _gap);
+    var _lw = floor(_dispo * 0.36);
+    if (_lw < 240) _lw = min(280, floor(_dispo * 0.42));
+    var _rx = _inner_x + _lw + _gap;
+    var _bw = 168;
+    return {
+        x1: _x1, y1: _y1, x2: _x2, y2: _y2,
+        body_y1: _body_y1, body_y2: _foot_y1 - 8,
+        gauche: { x: _inner_x, w: _lw },
+        droite: { x: _rx, w: max(120, _inner_r - _rx) },
+        retour: { x1: _x2 - 22 - _bw, y1: _foot_y1 + 8, x2: _x2 - 22, y2: _foot_y1 + 48 }
+    };
+}
+
+function resume_texte_h(_texte, _w) {
+    var _t = string(_texte);
+    if (_t == "") return 0;
+    return string_height_ext(_t, 18, max(40, _w));
+}
+
+function resume_poser_titre(_x, _y, _texte, _draw) {
+    if (_draw) {
+        draw_set_color(make_color_rgb(212, 168, 72));
+        draw_text(_x, _y, _texte);
+    }
+    return _y + 26;
+}
+
+function resume_poser_paragraphe(_x, _y, _w, _texte, _draw) {
+    var _t = string(_texte);
+    if (_t == "") return _y;
+    var _h = resume_texte_h(_t, _w);
+    if (_draw) {
+        draw_set_color(make_color_rgb(214, 220, 232));
+        draw_text_ext(_x, _y, _t, 18, max(40, _w));
+    }
+    return _y + _h;
+}
+
+function resume_poser_stats(_x, _y, _w, _stats, _draw) {
+    var _n = array_length(_stats);
+    for (var i = 0; i < _n; i++) {
+        if (_draw) {
+            if (i mod 2 == 0) {
+                draw_set_color(make_color_rgb(24, 32, 46));
+                draw_rectangle(_x - 6, _y - 2, _x + _w, _y + 18, false);
+            }
+            draw_set_color(make_color_rgb(160, 176, 198));
+            draw_text(_x, _y, _stats[i].label);
+            draw_set_color(c_white);
+            draw_text(_x + 64, _y, _stats[i].val);
+        }
+        _y += 22;
+    }
+    return _y;
+}
+
+function resume_poser_coup(_x, _y, _w, _coup, _draw) {
+    var _desc = string(_coup.desc);
+    var _dh = resume_texte_h(_desc, _w - 20);
+    var _h = 52 + _dh;
+    if (_desc == "") _h = 44;
+    if (_draw) {
+        draw_set_color(make_color_rgb(24, 32, 46));
+        draw_rectangle(_x, _y, _x + _w, _y + _h, false);
+        draw_set_color(make_color_rgb(70, 88, 120));
+        draw_rectangle(_x, _y, _x + _w, _y + _h, true);
+        draw_set_color(make_color_rgb(255, 230, 140));
+        draw_text(_x + 10, _y + 8, _coup.nom);
+        draw_set_color(make_color_rgb(160, 176, 198));
+        draw_text(_x + 10, _y + 28, _coup.meta);
+        if (_desc != "") {
+            draw_set_color(c_white);
+            draw_text_ext(_x + 10, _y + 48, _desc, 18, max(40, _w - 20));
         }
     }
+    return _y + _h + 8;
+}
+
+/// @description Colonne gauche : description, évolution, stats, talent et sa description.
+function resume_colonne_gauche(_x, _y, _w, _pack, _draw) {
+    _y = resume_poser_paragraphe(_x, _y, _w, _pack.desc, _draw);
+    if (string(_pack.desc) != "") _y += 14;
+    if (string(_pack.evo) != "") {
+        _y = resume_poser_titre(_x, _y, "Évolution", _draw);
+        if (_draw) {
+            draw_set_color(c_white);
+            draw_text(_x, _y, _pack.evo);
+        }
+        _y += 28;
+    }
+    _y = resume_poser_titre(_x, _y, "Stats", _draw);
+    _y = resume_poser_stats(_x, _y, _w, _pack.stats, _draw);
+    _y += 10;
+    _y = resume_poser_titre(_x, _y, "Talent", _draw);
+    if (_draw) {
+        draw_set_color(c_white);
+        draw_text(_x, _y, _pack.talent_nom);
+    }
+    _y += 24;
+    _y = resume_poser_paragraphe(_x, _y, _w, _pack.talent_desc, _draw);
+    return _y;
+}
+
+/// @description Colonne droite : chaque capacité avec sa description.
+function resume_colonne_droite(_x, _y, _w, _pack, _draw) {
+    _y = resume_poser_titre(_x, _y, "Capacités", _draw);
+    var _n = array_length(_pack.coups);
+    if (_n <= 0) {
+        if (_draw) {
+            draw_set_color(make_color_rgb(160, 176, 198));
+            draw_text(_x, _y, "Aucune capacité.");
+        }
+        return _y + 24;
+    }
+    for (var i = 0; i < _n; i++) {
+        _y = resume_poser_coup(_x, _y, _w, _pack.coups[i], _draw);
+    }
+    return _y;
+}
+
+/// @description Hauteur à défiler, et le rectangle du bouton Retour.
+function resume_plein_ecran_mesurer(_pack) {
+    draw_set_font(fnt_base);
+    var _z = resume_plein_zones();
+    var _bas_g = resume_colonne_gauche(_z.gauche.x, _z.body_y1, _z.gauche.w, _pack, false);
+    var _bas_d = resume_colonne_droite(_z.droite.x, _z.body_y1, _z.droite.w, _pack, false);
+    var _contenu = max(_bas_g, _bas_d) - _z.body_y1;
+    var _vue = max(1, _z.body_y2 - _z.body_y1);
+    return { max: max(0, _contenu - _vue), retour: _z.retour, zones: _z };
+}
+
+function resume_plein_ecran_regler(_scroll, _max) {
+    var _s = _scroll;
+    var _molette = mouse_wheel_up() - mouse_wheel_down();
+    if (_molette != 0) _s -= _molette * 40;
+    if (InputPressed(INPUT_VERB.UP)) _s -= 32;
+    if (InputPressed(INPUT_VERB.DOWN)) _s += 32;
+    return clamp(_s, 0, max(0, _max));
+}
+
+/// @description Page plein écran. Le talent et chaque capacité gardent leur description.
+function resume_plein_ecran_dessiner(_pack, _scroll) {
+    var _m = resume_plein_ecran_mesurer(_pack);
+    var _z = _m.zones;
+    var _s = clamp(_scroll, 0, _m.max);
+    var _gw = display_get_gui_width();
+    var _gh = display_get_gui_height();
+    draw_set_font(fnt_base);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_alpha(0.72);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, _gw, _gh, false);
+    draw_set_alpha(1);
+    draw_set_color(make_color_rgb(14, 20, 28));
+    draw_rectangle(_z.x1, _z.y1, _z.x2, _z.y2, false);
+    draw_set_color(make_color_rgb(212, 168, 72));
+    draw_rectangle(_z.x1, _z.y1, _z.x2, _z.y2, true);
+
+    var _y0 = _z.body_y1 - _s;
+    resume_colonne_gauche(_z.gauche.x, _y0, _z.gauche.w, _pack, true);
+    resume_colonne_droite(_z.droite.x, _y0, _z.droite.w, _pack, true);
+
+    draw_set_color(make_color_rgb(14, 20, 28));
+    draw_rectangle(_z.x1 + 2, _z.y1 + 2, _z.x2 - 2, _z.body_y1, false);
+    draw_rectangle(_z.x1 + 2, _z.body_y2, _z.x2 - 2, _z.y2 - 2, false);
+    draw_set_color(make_color_rgb(48, 58, 78));
+    draw_line(_z.x1 + 16, _z.body_y1, _z.x2 - 16, _z.body_y1);
+    draw_line(_z.x1 + 16, _z.body_y2, _z.x2 - 16, _z.body_y2);
+
+    draw_set_color(c_white);
+    draw_text(_z.gauche.x, _z.y1 + 16, _pack.nom);
+    draw_set_color(make_color_rgb(236, 208, 120));
+    draw_text(_z.gauche.x, _z.y1 + 40, _pack.sous);
+    draw_set_color(make_color_rgb(160, 176, 198));
+    draw_text(_z.gauche.x, _z.retour.y1 + 14, "Molette ou ↑↓    Échap retour");
+
+    var _mx = device_mouse_x_to_gui(0);
+    var _my = device_mouse_y_to_gui(0);
+    var _hot = jeu_souris_prete() && point_in_rectangle(_mx, _my, _z.retour.x1, _z.retour.y1, _z.retour.x2, _z.retour.y2);
+    combat_menu_draw_bouton(_z.retour, { fr: "Retour", eng: "Back", jap: "もどる" }, _hot, false, c_white, false);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_color(c_white);
+    return _m;
+}
+
+function resume_jauge_lire(_struct, _cle) {
+    if (!is_struct(_struct) || !variable_struct_exists(_struct, _cle)) return undefined;
+    return _struct[$ _cle];
+}
+
+function resume_stat_ligne(_label, _val, _pt, _pe) {
+    var _s = string(_val);
+    if (is_real(_pt)) _s += "     PT " + string(_pt);
+    if (is_real(_pe)) _s += "     PE " + string(_pe);
+    return { label: _label, val: _s };
+}
+
+function resume_coup_depuis_move(_move) {
+    var _nom = combat_menu_texte(combat_menu_champ(_move, "nom", "?"));
+    var _meta = string(combat_menu_champ(_move, "type", ""));
+    var _cat = string(combat_menu_champ(_move, "categorie", ""));
+    if (_cat != "") _meta += "    " + _cat;
+    _meta += "    " + string(combat_menu_champ(_move, "attaque", 0));
+    var _pp = combat_menu_champ(_move, "pp", combat_menu_champ(_move, "pp_max", 0));
+    var _pp_max = combat_menu_champ(_move, "pp_max", _pp);
+    _meta += "    PP " + string(_pp) + "/" + string(_pp_max);
+    return {
+        nom: _nom,
+        meta: _meta,
+        desc: combat_menu_texte(combat_menu_champ(_move, "description", ""))
+    };
+}
+
+function combat_menu_resume_pack(_combat) {
+    var _pack = {
+        nom: "Résumé",
+        sous: "",
+        desc: "",
+        evo: "",
+        stats: [],
+        talent_nom: "Aucun",
+        talent_desc: "",
+        coups: []
+    };
+    var _c = _combat.menu_resume_ref;
+    if (!instance_exists(_c)) return _pack;
+    _pack.nom = combat_menu_texte(combat_menu_champ(_c, "name", "?"));
+    var _sous = "Nv." + string(combat_menu_champ(_c, "niveau", 1));
+    if (variable_instance_exists(_c, "nature_id")) _sous += "    " + progression_nature_nom(string(_c.nature_id));
+    if (variable_instance_exists(_c, "data_id") && variable_struct_exists(global.data_creatures, _c.data_id)) {
+        var _types = data_creature_types_label(global.data_creatures[$ _c.data_id]);
+        if (_types != "") _sous += "    " + _types;
+        _pack.evo = progression_evolution_texte(global.data_creatures[$ _c.data_id]);
+    }
+    _pack.sous = _sous;
+    _pack.desc = combat_menu_texte(combat_menu_champ(_c, "description", ""));
+    var _pt = variable_instance_exists(_c, "pt") ? _c.pt : undefined;
+    var _pe = variable_instance_exists(_c, "pe") ? _c.pe : undefined;
+    array_push(_pack.stats, resume_stat_ligne("PV", string(combat_menu_champ(_c, "hp", 0)) + " / " + string(combat_menu_champ(_c, "hp_max", 0)), resume_jauge_lire(_pt, "hp"), resume_jauge_lire(_pe, "hp")));
+    array_push(_pack.stats, resume_stat_ligne("ATQ", combat_menu_champ(_c, "attaque", 0), resume_jauge_lire(_pt, "attaque"), resume_jauge_lire(_pe, "attaque")));
+    array_push(_pack.stats, resume_stat_ligne("DEF", combat_menu_champ(_c, "defense", 0), resume_jauge_lire(_pt, "defense"), resume_jauge_lire(_pe, "defense")));
+    array_push(_pack.stats, resume_stat_ligne("ASP", combat_menu_champ(_c, "attaque_spe", 0), resume_jauge_lire(_pt, "attaque_spe"), resume_jauge_lire(_pe, "attaque_spe")));
+    array_push(_pack.stats, resume_stat_ligne("DSP", combat_menu_champ(_c, "defense_spe", 0), resume_jauge_lire(_pt, "defense_spe"), resume_jauge_lire(_pe, "defense_spe")));
+    array_push(_pack.stats, resume_stat_ligne("VIT", combat_menu_champ(_c, "vitesse", 0), resume_jauge_lire(_pt, "vitesse"), resume_jauge_lire(_pe, "vitesse")));
+    var _tal = combat_menu_champ(_c, "talent", noone);
+    if (instance_exists(_tal)) {
+        _pack.talent_nom = combat_menu_texte(combat_menu_champ(_tal, "nom", "Talent"));
+        _pack.talent_desc = combat_menu_texte(combat_menu_champ(_tal, "description", ""));
+    }
+    if (variable_instance_exists(_c, "move_pool_act") && is_array(_c.move_pool_act)) {
+        for (var i = 0; i < array_length(_c.move_pool_act); i++) {
+            var _mv = _c.move_pool_act[i];
+            if (!instance_exists(_mv)) continue;
+            array_push(_pack.coups, resume_coup_depuis_move(_mv));
+        }
+    }
+    return _pack;
+}
+
+function combat_menu_resume_step(_combat) {
+    if (!variable_instance_exists(_combat, "menu_resume_scroll")) _combat.menu_resume_scroll = 0;
+    var _m = resume_plein_ecran_mesurer(combat_menu_resume_pack(_combat));
+    _combat.menu_resume_scroll = resume_plein_ecran_regler(_combat.menu_resume_scroll, _m.max);
+    if (InputPressed(INPUT_VERB.PAUSE)) {
+        combat_menu_appliquer_echap(_combat, "actions");
+        return;
+    }
+    jeu_souris_tick();
+    var _mx = device_mouse_x_to_gui(0);
+    var _my = device_mouse_y_to_gui(0);
+    var _sur = jeu_souris_prete() && point_in_rectangle(_mx, _my, _m.retour.x1, _m.retour.y1, _m.retour.x2, _m.retour.y2);
+    if ((mouse_check_button_pressed(mb_left) && _sur) || InputPressed(INPUT_VERB.ACCEPT)) {
+        combat_menu_appliquer_echap(_combat, "actions");
+    }
+}
+
+function combat_menu_draw_resume(_combat) {
+    if (!variable_instance_exists(_combat, "menu_resume_scroll")) _combat.menu_resume_scroll = 0;
+    resume_plein_ecran_dessiner(combat_menu_resume_pack(_combat), _combat.menu_resume_scroll);
 }
 
 /// @description Index de la case suivante. Annuler n'entre pas dans ↑↓.
@@ -1028,10 +1361,15 @@ function combat_menu_deplacement_zones(_combat) {
         if (_items[i].id != "case") continue;
         var _pos = get_pos_terrain_case(_items[i].extra, _slot, _gw, _gh);
         var _tf = combat_cam_transform_pos(_pos.x, _pos.y);
+        var _echelle = 1;
+        if (variable_struct_exists(_tf, "scale")) _echelle = _tf.scale;
+        else if (variable_struct_exists(_pos, "scale")) _echelle = _pos.scale;
+        if (_echelle < 0.35) _echelle = 0.35;
         array_push(_zones, {
             index: i,
             x: _tf.x,
-            y: _tf.y + 18,
+            y: _tf.y + 18 * _echelle,
+            scale: _echelle,
             label: combat_menu_label_case(_items[i].extra)
         });
     }
@@ -1046,7 +1384,9 @@ function combat_menu_deplacement_step(_combat) {
     var _my = device_mouse_y_to_gui(0);
     var _hit = -1;
     for (var z = 0; z < array_length(_zones); z++) {
-        if (point_distance(_mx, _my, _zones[z].x, _zones[z].y) <= 40) {
+        var _rayon = 40;
+        if (variable_struct_exists(_zones[z], "scale")) _rayon = 40 * _zones[z].scale;
+        if (point_distance(_mx, _my, _zones[z].x, _zones[z].y) <= _rayon) {
             _hit = _zones[z].index;
             break;
         }
@@ -1106,11 +1446,12 @@ function combat_menu_deplacement_draw(_combat) {
     for (var i = 0; i < array_length(_zones); i++) {
         var _z = _zones[i];
         var _on = (_z.index == _sel);
+        var _sc = variable_struct_exists(_z, "scale") ? _z.scale : 1;
         draw_set_alpha(_on ? 0.95 : 0.45);
         draw_set_color(_on ? make_color_rgb(255, 196, 64) : make_color_rgb(255, 230, 170));
-        draw_circle(_z.x, _z.y, _on ? 28 : 22, true);
-        if (_on) draw_circle(_z.x, _z.y, 20, true);
-        draw_text(_z.x, _z.y + 34, _z.label);
+        draw_circle(_z.x, _z.y, (_on ? 28 : 22) * _sc, true);
+        if (_on) draw_circle(_z.x, _z.y, 20 * _sc, true);
+        draw_text(_z.x, _z.y + 34 * _sc, _z.label);
     }
     draw_set_alpha(1);
     draw_set_halign(fa_left);
@@ -1244,6 +1585,7 @@ function combat_menu_draw_file(_combat, _x, _y) {
 
 /// @description Dessine le menu. À appeler après le terrain, hors ciblage.
 function combat_menu_draw(_combat) {
+    aventure_gui_ortho();
     if (!instance_exists(_combat) || !_combat.actif) return;
     if (!variable_instance_exists(_combat, "menu_page")) return;
     if (_combat.equipe_joueur == noone || _combat.equipe_ennemi == noone) return;
@@ -1254,6 +1596,10 @@ function combat_menu_draw(_combat) {
     if (_combat.menu_page == "deplacement") {
         combat_menu_reconstruire(_combat);
         combat_menu_deplacement_draw(_combat);
+        return;
+    }
+    if (_combat.menu_page == "resume") {
+        combat_menu_draw_resume(_combat);
         return;
     }
 
@@ -1327,11 +1673,6 @@ function combat_menu_draw(_combat) {
                 combat_menu_draw_move(_combat, _act.move_pool_act[_mi], _act, _fz.x1, _fz.y1, _fz.x2, _fz.y2);
             }
         }
-    }
-
-    if (_combat.menu_page == "resume") {
-        var _fzr = combat_menu_fiche_zone(_ui.rects_r, _ui.rects_p, _gw, _gh);
-        combat_menu_draw_resume(_combat, _fzr.x1, _fzr.y1, _fzr.x2, _fzr.y2);
     }
 
     combat_menu_draw_marqueur_case(_combat);

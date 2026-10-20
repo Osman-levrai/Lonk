@@ -76,7 +76,7 @@ function ai_choisir_cibles(_move, _camp_acteur = "ennemi", _ia_type = "aleatoire
             break;
     }
 
-    return combat_appliquer_taunt_cibles(_move, _result);
+    return combat_appliquer_taunt_cibles(_move, _result, _camp_acteur);
 }
 
 /// @description Choisit une capacité selon le profil d'IA.
@@ -209,6 +209,11 @@ function ai_optimal_paquets(_move, _acteur, _camp) {
     var _ennemis = ai_cibles_vivantes(_adv);
     var _range = variable_instance_exists(_move, "range") ? string(_move.range) : "solo";
     var _off = !combat_move_is_non_offensif(_move);
+
+    if (_range == "soi") {
+        array_push(_out, [_acteur]);
+        return _out;
+    }
 
     if (_range == "solo") {
         var _liste = _ennemis;
@@ -344,6 +349,30 @@ function ai_optimal_utilite(_move, _acteur, _cibles) {
             var _add = _ss.delta * _p2 * _ch2;
             if (_ss.delta > 0 && _cur2 >= 4) _add *= 0.25;
             _score += _add;
+        }
+    }
+
+    if (variable_instance_exists(_move, "effets_self_statuts") && is_array(_move.effets_self_statuts)) {
+        for (var _sg = 0; _sg < array_length(_move.effets_self_statuts); _sg++) {
+            var _st_s = _move.effets_self_statuts[_sg];
+            if (!is_struct(_st_s) || !variable_struct_exists(_st_s, "statut")) continue;
+            var _sid_s = string(_st_s.statut);
+            if (_sid_s == "taunt") _score += 28;
+            else if (_sid_s == "intouchable") _score += 36;
+        }
+    }
+    if (variable_instance_exists(_move, "effets") && is_array(_move.effets)) {
+        for (var _eg = 0; _eg < array_length(_move.effets); _eg++) {
+            var _bloc = _move.effets[_eg];
+            if (!is_struct(_bloc) || !variable_struct_exists(_bloc, "actions") || !is_array(_bloc.actions)) continue;
+            if ((_bloc[$ "cibles"] ?? "") != "owner") continue;
+            for (var _ag = 0; _ag < array_length(_bloc.actions); _ag++) {
+                var _ac = _bloc.actions[_ag];
+                if (!is_struct(_ac)) continue;
+                if (string(_ac[$ "type"] ?? "") == "appliquer_statut" && string(_ac[$ "statut"] ?? "") == "intouchable") {
+                    _score += 36;
+                }
+            }
         }
     }
     return _score;
@@ -735,6 +764,14 @@ function ai_planifier_un_acteur(_combat, _acteur) {
         return true;
     }
 
+    if (combat_move_range_soi(_move)) {
+        combat_planning_commit_action(_combat, _acteur, "capacite", {
+            move: _move,
+            cibles: [_acteur]
+        });
+        return true;
+    }
+
     var _cibles = ai_choisir_cibles(_move, _camp, _ia_type);
     if (array_length(_cibles) == 0) return false;
 
@@ -828,6 +865,17 @@ function ai_jouer_tour_camp(_combat, _camp, _finir_tour = true) {
                     _paye = true;
                     _cout_paye = _act_t.cout_pa;
                 }
+            } else if (combat_move_range_soi(_move)) {
+                var _act_soi = {
+                    acteur      : _acteur,
+                    type_action : "capacite",
+                    data        : { move: _move, cibles: [_acteur] }
+                };
+                if (combat_action_payer(_act_soi)) {
+                    combat_actions_camp_push(_combat, _act_soi);
+                    _paye = true;
+                    _cout_paye = _act_soi.cout_pa;
+                }
             } else {
                 var _cibles = ai_choisir_cibles(_move, _camp, _ia_type);
                 if (array_length(_cibles) == 0) break;
@@ -888,7 +936,10 @@ function combat_construire(_combat_id, _layer = "Instances") {
     if (!is_struct(global.data_combats) || !variable_struct_exists(global.data_combats, _combat_id)) {
         show_debug_message("[DATA] Combat inconnu : " + string(_combat_id) + " — repli sur le premier combat");
         var _ids = variable_struct_get_names(global.data_combats);
-        if (array_length(_ids) == 0) return undefined;
+        if (array_length(_ids) == 0) {
+            progression_files_vider();
+            return undefined;
+        }
         _combat_id = _ids[0];
     }
     var _def = global.data_combats[$ _combat_id];
@@ -932,13 +983,18 @@ function combat_construire(_combat_id, _layer = "Instances") {
 
     if (!instance_exists(_dr_e) && array_length(_eq_e.creatures) == 0) {
         show_debug_message("[COMBAT] Camp ennemi vide pour : " + string(_combat_id));
+        progression_files_vider();
         return undefined;
     }
     if (!instance_exists(_dr_j) && array_length(_eq_j.creatures) == 0) {
         show_debug_message("[COMBAT] Camp joueur vide pour : " + string(_combat_id));
+        progression_files_vider();
         return undefined;
     }
 
+    progression_arrimer(_dr_j, _eq_j.creatures, "joueur");
+    progression_arrimer(_dr_e, _eq_e.creatures, "ennemi");
+    progression_files_vider();
     return {
         type             : _def.type,
         equipe_joueur    : _eq_j,
@@ -968,6 +1024,8 @@ function combat_tenter_capture(_acteur) {
         if (variable_instance_exists(_cible, "data_id")) {
             if (variable_global_exists("combat_retour_room") && global.combat_retour_room == aventure_room_cible()) {
                 global.aventure_capture_id = string(_cible.data_id);
+                global.aventure_capture_gen = progression_exporter(_cible);
+                global.aventure_capture_hp = _cible.hp;
             } else {
                 ow_capturer_creature(_cible.data_id);
             }

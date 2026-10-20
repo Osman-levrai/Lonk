@@ -31,12 +31,16 @@
       "jap": ""
     },
     "description": {
-      "fr": "Réduit de 20 % les attaques dont le type est affaibli par Océan si l'attaquant ou la cible est sur la zone.",
-      "eng": "Reduces by 20% attacks whose type is weak to Ocean when attacker or target is on the zone.",
+      "fr": "Dès qu'une créature Océan entre, la zone se pose sous elle si elle n'y est pas déjà. Les coups Enfer, Héroïque, Brasier et Ténèbres infligent leurs dégâts divisés par 1,5 tant que l'attaquant ou la cible est dessus.",
+      "eng": "When an Ocean creature enters, the zone is placed under it if it is not already down. Enfer, Heroic, Brasier and Darkness moves deal damage divided by 1.5 while the attacker or the target stands on it.",
       "jap": ""
     },
-    "effet": "ocean_resist",
+    "effet": "",
     "resist_reduction": 0.2,
+    "regles": [
+      { "type": "poser_si_type", "type_creature": "OCEAN", "w": 2, "h": 2, "tours": -1 },
+      { "type": "degats_type_move", "types": ["ENFER", "HEROIQUE", "BRASIER", "TENEBRES"], "div": 1.5 }
+    ],
     "fill_color": [
       30,
       80,
@@ -79,15 +83,19 @@
   "Désert": {
     "nom": {
       "fr": "Désert",
-      "eng": "",
+      "eng": "Desert",
       "jap": ""
     },
     "description": {
-      "fr": "",
-      "eng": "",
+      "fr": "Les créatures qui ne sont pas Tellurique gagnent 15 % de vitesse. Les attaques Océan infligent ×0,75.",
+      "eng": "Creatures that are not Telluric gain 15% speed. Ocean attacks deal ×0.75.",
       "jap": ""
     },
-    "effet": "swap_atk_def",
+    "effet": "",
+    "regles": [
+      { "type": "stat", "stat": "vitesse", "mult": 1.15, "sauf_type": "TELLURIQUE" },
+      { "type": "degats_type_move", "types": ["OCEAN"], "mult": 0.75 }
+    ],
     "fill_color": [
       204,
       160,
@@ -103,16 +111,20 @@
   },
   "Foret": {
     "nom": {
-      "fr": "Foret",
-      "eng": "",
+      "fr": "Forêt",
+      "eng": "Forest",
       "jap": ""
     },
     "description": {
-      "fr": "",
-      "eng": "",
+      "fr": "En fin de tour, ceux qui sont sur la zone récupèrent 8 % de leurs PV max et le poison est soigné.",
+      "eng": "At the end of the turn, those on the zone recover 8% of their max HP and poison is cured.",
       "jap": ""
     },
-    "effet": "swap_atk_def",
+    "effet": "",
+    "regles": [
+      { "type": "fin_tour_soin_pct", "pct": 8 },
+      { "type": "soigne_poison" }
+    ],
     "fill_color": [
       44,
       135,
@@ -129,15 +141,19 @@
   "Zone Maudite": {
     "nom": {
       "fr": "Zone Maudite",
-      "eng": "",
+      "eng": "Cursed Zone",
       "jap": ""
     },
     "description": {
-      "fr": "",
-      "eng": "",
+      "fr": "En fin de tour, les créatures qui ne sont pas Maudit récupèrent 4 PV. Les créatures Maudit n'ont plus de faiblesse.",
+      "eng": "At the end of the turn, creatures that are not Cursed recover 4 HP. Cursed creatures have no weakness.",
       "jap": ""
     },
-    "effet": "swap_atk_def",
+    "effet": "",
+    "regles": [
+      { "type": "fin_tour_soin_plat", "plat": 4, "sauf_type": "MAUDIT" },
+      { "type": "annule_faiblesses", "si_type": "MAUDIT" }
+    ],
     "fill_color": [
       0,
       0,
@@ -154,15 +170,18 @@
   "Fosse de l'Hydre": {
     "nom": {
       "fr": "Fosse de l'Hydre",
-      "eng": "",
+      "eng": "Hydra Pit",
       "jap": ""
     },
     "description": {
-      "fr": "",
-      "eng": "",
+      "fr": "Les créatures sur la zone sont empoisonnées.",
+      "eng": "Creatures on the zone are poisoned.",
       "jap": ""
     },
-    "effet": "swap_atk_def",
+    "effet": "",
+    "regles": [
+      { "type": "empoisonne" }
+    ],
     "fill_color": [
       199,
       22,
@@ -179,15 +198,18 @@
   "Miasme Infernal": {
     "nom": {
       "fr": "Miasme Infernal",
-      "eng": "",
+      "eng": "Infernal Miasma",
       "jap": ""
     },
     "description": {
-      "fr": "",
-      "eng": "",
+      "fr": "Les créatures qui ne sont pas Enfer ont leur défense réduite de 20 %.",
+      "eng": "Creatures that are not Enfer have their defense reduced by 20%.",
       "jap": ""
     },
-    "effet": "swap_atk_def",
+    "effet": "",
+    "regles": [
+      { "type": "stat", "stat": "defense", "mult": 0.8, "sauf_type": "ENFER" }
+    ],
     "fill_color": [
       156,
       14,
@@ -204,12 +226,12 @@
   "Antre du Chaos": {
     "nom": {
       "fr": "Antre du Chaos",
-      "eng": "",
+      "eng": "Chaos Lair",
       "jap": ""
     },
     "description": {
-      "fr": "",
-      "eng": "",
+      "fr": "Les stats offensives et défensives sont inversées : attaque ↔ attaque spéciale, défense ↔ défense spéciale.",
+      "eng": "Offensive and defensive stats are swapped: attack ↔ special attack, defense ↔ special defense.",
       "jap": ""
     },
     "effet": "swap_atk_def",
@@ -229,15 +251,19 @@
   "Belialuin": {
     "nom": {
       "fr": "Belialuin",
-      "eng": "",
+      "eng": "Belialune",
       "jap": ""
     },
     "description": {
-      "fr": "",
-      "eng": "",
+      "fr": "Les créatures Ténèbres ou Arcane sur la zone infligent 15 % de dégâts en plus. Les immunités y sont annulées.",
+      "eng": "Darkness or Arcane creatures on the zone deal 15% more damage. Immunities are cancelled there.",
       "jap": ""
     },
-    "effet": "swap_atk_def",
+    "effet": "",
+    "regles": [
+      { "type": "degats_attaquant_type", "types": ["TENEBRES", "ARCANE"], "mult": 1.15 },
+      { "type": "annule_immunites" }
+    ],
     "fill_color": [
       56,
       0,
@@ -254,15 +280,18 @@
   "Cité de Lave": {
     "nom": {
       "fr": "Cité de Lave",
-      "eng": "",
+      "eng": "Lava City",
       "jap": ""
     },
     "description": {
-      "fr": "",
-      "eng": "",
+      "fr": "Les créatures Brasier sont immunisées contre Arcane et Tellurique.",
+      "eng": "Brasier creatures are immune to Arcane and Telluric.",
       "jap": ""
     },
-    "effet": "swap_atk_def",
+    "effet": "",
+    "regles": [
+      { "type": "immunite_types", "si_type": "BRASIER", "types": ["ARCANE", "TELLURIQUE"] }
+    ],
     "fill_color": [
       232,
       48,

@@ -18,6 +18,7 @@ Documentation technique du jeu **Lonk** (GameMaker). Destinée aux développeurs
    → [Formule des dégâts](16-formule.md)  
    → [Analyse d'un combattant](17-analyse.md)  
    → [Test aventure](18-aventure.md)  
+   → [Niveau, nature, PT, PE, évolution](19-progression.md)  
    → Écran de fin immédiat (coupe dès le K.O.) et aperçu au lancement — [03](03-combat.md), [08](08-debug-menus.md)
 5. [Overworld & dialogues](04-overworld-dialogue.md) — zones, PNJ, texte riche, acteurs
 6. [Extension](05-extending.md) — ajouter créature, move, talent, dialogue

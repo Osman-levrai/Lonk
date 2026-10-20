@@ -347,5 +347,92 @@
         ]
       }
     ]
+  },
+  "beni_des_dieux": {
+    "nom": {
+      "fr": "Béni des Dieux",
+      "eng": "Blessed by the Gods",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Double les boosts appliqués sur cette créature.",
+      "eng": "Doubles the boosts applied to this creature.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_BOOST",
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "multiplier_boost",
+            "valeur": 2,
+            "signe": "positif",
+            "stat": "toutes"
+          }
+        ]
+      }
+    ]
+  },
+  "gourmandise": {
+    "nom": { "fr": "Gourmandise", "eng": "Gluttony", "jap": "" },
+    "description": {
+      "fr": "L'utilisateur se soigne de 30 % des dégâts qu'il inflige.",
+      "eng": "The user heals 30% of the damage they deal.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_DAMAGE_DEALT",
+        "cibles": "owner",
+        "actions": [{ "type": "soin_sur_degats", "pct": 30 }]
+      }
+    ]
+  },
+  "double_attaque": {
+    "nom": { "fr": "Double attaque", "eng": "Double Attack", "jap": "" },
+    "description": {
+      "fr": "Double l'attaque de la créature.",
+      "eng": "Doubles the creature's attack.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_STAT_QUERY",
+        "cibles": "owner",
+        "actions": [{ "type": "multiplicateur_stat", "stat": "attaque", "valeur": 2 }]
+      }
+    ]
+  },
+  "hemophage": {
+    "nom": { "fr": "Hémophage", "eng": "Hemophage", "jap": "" },
+    "description": {
+      "fr": "Toutes ses attaques ont du vampirisme, y compris les contres. Soin de 50 % des dégâts infligés.",
+      "eng": "All of its attacks have vampirism, including counters. Heals 50% of damage dealt.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_DAMAGE_DEALT",
+        "cibles": "owner",
+        "actions": [{ "type": "soin_sur_degats", "pct": 50 }]
+      }
+    ]
+  },
+  "vaudou": {
+    "nom": { "fr": "Vaudou", "eng": "Voodoo", "jap": "" },
+    "description": {
+      "fr": "Si cette créature est déplacée, la créature en face fait le même mouvement.",
+      "eng": "If this creature is moved, the creature across from it makes the same movement.",
+      "jap": ""
+    },
+    "effets": [
+      {
+        "hook": "ON_MOVE",
+        "cibles": "en_face",
+        "limites": { "chaine_max": 1 },
+        "actions": [{ "type": "meme_deplacement" }]
+      }
+    ]
   }
 }

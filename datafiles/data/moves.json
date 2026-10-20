@@ -12,8 +12,8 @@
     },
     "type": "OCEAN",
     "categorie": "PHYSIQUE",
-    "attaque": 20,
-    "pp_max": 10,
+    "attaque": 40,
+    "pp_max": 3,
     "priorite": 0,
     "range": "double",
     "effets_stats": [],
@@ -44,9 +44,7 @@
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_self_statuts": []
   },
   "vent_glacial": {
     "nom": {
@@ -61,16 +59,14 @@
     },
     "type": "OCEAN",
     "categorie": "PHYSIQUE",
-    "attaque": 25,
-    "pp_max": 5,
+    "attaque": 40,
+    "pp_max": 3,
     "priorite": 0,
     "range": "zone",
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_self_statuts": []
   },
   "Intimidationn": {
     "nom": {
@@ -98,9 +94,7 @@
       }
     ],
     "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_self_statuts": []
   },
   "foudre_vive": {
     "nom": {
@@ -135,8 +129,7 @@
     ],
     "effets_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "jugement_celeste": {
     "nom": {
@@ -164,9 +157,7 @@
     ],
     "effets_stats": [],
     "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_self_statuts": []
   },
   "ambroisie": {
     "nom": {
@@ -195,8 +186,7 @@
         "chance": 1
       }
     ],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "Test Reckless": {
     "nom": {
@@ -231,8 +221,7 @@
     ],
     "effets_self_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "deferlement_chaotique": {
     "nom": {
@@ -255,9 +244,7 @@
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_self_statuts": []
   },
   "antre_chaos": {
     "nom": {
@@ -285,9 +272,7 @@
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_self_statuts": []
   },
   "antre_chaos_large": {
     "nom": {
@@ -345,8 +330,7 @@
     "effets_statuts": [],
     "effets_self_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "souffle_contagieux": {
     "nom": {
@@ -375,8 +359,7 @@
     "effets_stats": [],
     "effets_self_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "purification": {
     "nom": {
@@ -401,9 +384,7 @@
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_self_statuts": []
   },
   "test antre du chaaos": {
     "nom": {
@@ -431,9 +412,7 @@
       "w": 3,
       "h": 3,
       "tours": 3
-    },
-    "effets_triggers": [],
-    "effets": []
+    }
   },
   "trident": {
     "nom": {
@@ -474,8 +453,7 @@
     ],
     "effets_stats": [],
     "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets": []
+    "effets_self_statuts": []
   },
   "redirection": {
     "nom": {
@@ -505,8 +483,7 @@
     ],
     "effets_self_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "combo_heroique": {
     "nom": {
@@ -530,8 +507,7 @@
     "effets_statuts": [],
     "effets_self_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "inversement_heroique": {
     "nom": {
@@ -555,8 +531,7 @@
     "effets_statuts": [],
     "effets_self_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "reprise_de_volee": {
     "nom": {
@@ -586,8 +561,7 @@
         "chance": 1
       }
     ],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "CanonHydro": {
     "nom": {
@@ -610,8 +584,7 @@
     "effets_statuts": [],
     "effets_self_stats": [],
     "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
+    "effets_triggers": []
   },
   "Drainage_Stellaire": {
     "nom": {
@@ -645,16 +618,16 @@
       "jap": ""
     },
     "description": {
-      "fr": "L'utilisateur provoc ses adversaires.",
-      "eng": "The user taunts their opponents.",
-      "jap": ""
+      "fr": "Provoque toute l'équipe adverse : leurs attaques physiques et spéciales ciblent l'utilisateur.",
+      "eng": "Taunts the whole opposing team: their physical and special attacks target the user.",
+      "jap": "相手全員の物理・特殊攻撃を自分に引きつける。"
     },
     "type": "TELLURIQUE",
     "categorie": "NON_OFFENSIF",
     "attaque": 0,
     "pp_max": 8,
     "priorite": 1,
-    "range": "solo",
+    "range": "soi",
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
@@ -756,16 +729,16 @@
   "Brise des sables": {
     "nom": {
       "fr": "Brise des sables",
-      "eng": "",
-      "jap": ""
+      "eng": "Sand Breeze",
+      "jap": "すなのあらし"
     },
     "description": {
-      "fr": "invoque le terrain desert",
-      "eng": "",
-      "jap": ""
+      "fr": "Pose le terrain Désert, 3×3 pendant 3 tours. Hors Tellurique : vitesse +15 %. Attaques Océan : ×0,75.",
+      "eng": "Places the Desert terrain, 3×3 for 3 turns. Non-Telluric: speed +15%. Ocean attacks: ×0.75.",
+      "jap": "砂漠を3×3、3ターン設置する。地以外は素早さ+15%。水の攻撃は×0.75。"
     },
     "type": "TELLURIQUE",
-    "categorie": "NON_OFFENSIF",
+    "categorie": "TERRAIN",
     "attaque": 0,
     "pp_max": 10,
     "priorite": 0,
@@ -1251,354 +1224,245 @@
     "effets_triggers": [],
     "effets": []
   },
-  "Provoc": {
+  "larcin": {
     "nom": {
-      "fr": "Provoc",
-      "eng": "Taunt",
+      "fr": "Larcin",
+      "eng": "Pilfer",
       "jap": ""
     },
     "description": {
-      "fr": "",
-      "eng": "",
+      "fr": "Avant de frapper, vole le plus haut palier positif de la cible.",
+      "eng": "Before hitting, steals the target's highest positive stage.",
       "jap": ""
     },
-    "type": "TENEBRES",
-    "categorie": "NON_OFFENSIF",
-    "attaque": 0,
-    "pp_max": 10,
+    "type": "ARCANE",
+    "categorie": "SPECIAL",
+    "attaque": 20,
+    "pp_max": 3,
     "priorite": 0,
     "range": "solo",
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
-    "effets_self_statuts": [
-      {
-        "statut": "taunt",
-        "tours": 3,
-        "chance": 1
-      }
-    ],
+    "effets_self_statuts": [],
     "effets_triggers": [],
-    "effets": []
+    "effets": [
+      {
+        "hook": "BEFORE_ATTACK",
+        "cibles": "cibles_du_move",
+        "actions": [
+          {
+            "type": "voler_boost",
+            "stat": "plus_haut"
+          }
+        ]
+      }
+    ]
   },
-  "Posture du Héros": {
+  "festin_clos": {
     "nom": {
-      "fr": "Posture du Héros",
-      "eng": "",
+      "fr": "Festin clos",
+      "eng": "Closed Feast",
       "jap": ""
     },
     "description": {
-      "fr": "s'octroie taunt et contre",
-      "eng": "",
-      "jap": ""
+      "fr": "Abri à priorité maximale. Aucun dégât jusqu'à la fin du tour. Échoue s'il est répété.",
+      "eng": "Full-priority shelter. No damage until the end of the turn. Fails if repeated.",
+      "jap": "最優先の守り。ターン終了までダメージを受けない。連続では失敗する。"
     },
     "type": "HEROIQUE",
     "categorie": "NON_OFFENSIF",
     "attaque": 0,
-    "pp_max": 5,
-    "priorite": 0,
-    "range": "solo",
+    "pp_max": 3,
+    "priorite": 5,
+    "range": "soi",
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
-    "effets_self_statuts": [
-      {
-        "statut": "taunt",
-        "tours": 3,
-        "chance": 1
-      }
-    ],
+    "effets_self_statuts": [],
     "effets_triggers": [],
-    "effets": []
+    "effets": [
+      {
+        "hook": "BEFORE_ATTACK",
+        "cibles": "owner",
+        "conditions": [
+          {
+            "type": "coup_precedent"
+          }
+        ],
+        "actions": [
+          {
+            "type": "annuler_coup"
+          }
+        ],
+        "feedback": {
+          "popup": {
+            "fr": "Échoue",
+            "eng": "Fails",
+            "jap": ""
+          }
+        }
+      },
+      {
+        "hook": "AFTER_ATTACK",
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "intouchable",
+            "tours": 1
+          }
+        ]
+      }
+    ]
   },
-  "Bals des sorcières": {
+  "malefice": {
     "nom": {
-      "fr": "Bals des sorcières",
-      "eng": "Witch's Fest",
+      "fr": "Maléfice",
+      "eng": "Hex",
       "jap": ""
     },
     "description": {
-      "fr": "invoque le terrain Belialuin",
-      "eng": "",
+      "fr": "Applique Ensorcelé à la cible.",
+      "eng": "Applies Enchanted to the target.",
       "jap": ""
     },
     "type": "ARCANE",
-    "categorie": "NON_OFFENSIF",
-    "attaque": 0,
-    "pp_max": 8,
-    "priorite": 0,
-    "range": "solo",
-    "effets_stats": [],
-    "effets_statuts": [],
-    "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": [],
-    "terrain": {
-      "id": "Belialuin",
-      "w": 2,
-      "h": 2,
-      "tours": 3
-    }
-  },
-  "Malédiction": {
-    "nom": {
-      "fr": "Malédiction",
-      "eng": "Malediction",
-      "jap": ""
-    },
-    "description": {
-      "fr": "fait perdre les statuts de la cible",
-      "eng": "Clean's all target status",
-      "jap": ""
-    },
-    "type": "TENEBRES",
     "categorie": "SPECIAL",
-    "attaque": 25,
-    "pp_max": 5,
+    "attaque": 20,
+    "pp_max": 3,
     "priorite": 0,
     "range": "solo",
     "effets_stats": [],
     "effets_statuts": [],
-    "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": [],
-    "effets_dispel": {
-      "chance": 1
-    }
-  },
-  "Eau Bénite": {
-    "nom": {
-      "fr": "Eau bénite",
-      "eng": "Holy water",
-      "jap": ""
-    },
-    "description": {
-      "fr": "confère jouvence à l'utilisateur",
-      "eng": "",
-      "jap": ""
-    },
-    "type": "CELESTE",
-    "categorie": "PHYSIQUE",
-    "attaque": 25,
-    "pp_max": 5,
-    "priorite": 0,
-    "range": "solo",
-    "effets_stats": [],
-    "effets_statuts": [],
-    "effets_self_stats": [],
-    "effets_self_statuts": [
-      {
-        "statut": "jouvence",
-        "tours": 3,
-        "chance": 1
-      }
-    ],
-    "effets_triggers": [],
-    "effets": []
-  },
-  "Aqua'drainage": {
-    "nom": {
-      "fr": "Aqua'drainage",
-      "eng": "Aqua'drain",
-      "jap": ""
-    },
-    "description": {
-      "fr": "Vampirisme (20%)",
-      "eng": "Vampirism (20%)",
-      "jap": ""
-    },
-    "type": "OCEAN",
-    "categorie": "PHYSIQUE",
-    "attaque": 25,
-    "pp_max": 8,
-    "priorite": 0,
-    "range": "solo",
-    "effets_stats": [],
-    "effets_statuts": [],
-    "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": [],
-    "vampirisme_pct": 20
-  },
-  "Graine magique": {
-    "nom": {
-      "fr": "Graine magique",
-      "eng": "Magic seed",
-      "jap": ""
-    },
-    "description": {
-      "fr": "Invoque le terrain forêt",
-      "eng": "",
-      "jap": ""
-    },
-    "type": "SYLVESTRE",
-    "categorie": "NON_OFFENSIF",
-    "attaque": 0,
-    "pp_max": 8,
-    "priorite": 0,
-    "range": "solo",
-    "effets_stats": [],
-    "effets_statuts": [],
-    "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": [],
-    "terrain": {
-      "id": "Foret",
-      "w": 2,
-      "h": 2,
-      "tours": 3
-    }
-  },
-  "Fureur anarchique": {
-    "nom": {
-      "fr": "Fureur anarchique",
-      "eng": "Anarchic fury",
-      "jap": ""
-    },
-    "description": {
-      "fr": "inflige emprise du chaos au cible (manque statut)",
-      "eng": "inflicts Chaos Grip on the target",
-      "jap": ""
-    },
-    "type": "CHAOS",
-    "categorie": "SPECIAL",
-    "attaque": 15,
-    "pp_max": 8,
-    "priorite": 0,
-    "range": "zone",
-    "effets_stats": [],
-    "effets_statuts": [],
-    "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": [],
-    "radius": 3
-  },
-  "Barrage de boue": {
-    "nom": {
-      "fr": "Barrage de boue",
-      "eng": "Mud barrage",
-      "jap": ""
-    },
-    "description": {
-      "fr": "augmente la défense Spé. des créature dans cette zone de *1.5",
-      "eng": "Increases the Special Defense of creatures in this area by 1.5×.",
-      "jap": ""
-    },
-    "type": "TELLURIQUE",
-    "categorie": "NON_OFFENSIF",
-    "attaque": 0,
-    "pp_max": 5,
-    "priorite": 0,
-    "range": "zone",
-    "effets_stats": [],
-    "effets_statuts": [],
-    "effets_self_stats": [
-      {
-        "stat": "defense_spe",
-        "delta": 3,
-        "chance": 1
-      }
-    ],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": [],
-    "radius": 2
-  },
-  "Pacte infernal": {
-    "nom": {
-      "fr": "Pacte infernal",
-      "eng": "Infernal pact",
-      "jap": ""
-    },
-    "description": {
-      "fr": "sacrifie 10HP pour donner jouvence à tout les alliés et retirer un malus",
-      "eng": "Sacrifices 10 HP to grant Jouvence to all allies and remove one debuff.",
-      "jap": ""
-    },
-    "type": "ENFER",
-    "categorie": "NON_OFFENSIF",
-    "attaque": 0,
-    "pp_max": 5,
-    "priorite": 0,
-    "range": "solo",
-    "effets_stats": [],
-    "effets_statuts": [
-      {
-        "statut": "jouvence",
-        "tours": 3,
-        "chance": 1
-      }
-    ],
     "effets_self_stats": [],
     "effets_self_statuts": [],
     "effets_triggers": [],
     "effets": [
       {
         "hook": "ON_HIT_DEALT",
-        "conditions": [],
-        "cibles": "attaquant",
+        "cibles": "cible",
         "actions": [
           {
-            "type": "degats_pct_pv",
-            "pct": 8
+            "type": "appliquer_statut",
+            "statut": "ensorcele",
+            "tours": 3
           }
         ]
       }
-    ],
-    "effets_dispel": {
-      "chance": 1
-    }
+    ]
   },
-  "Çyâma": {
+  "benediction": {
     "nom": {
-      "fr": "Çyâma",
-      "eng": "Çyâma",
+      "fr": "Bénédiction",
+      "eng": "Blessing",
       "jap": ""
     },
     "description": {
-      "fr": "applique un effet de brulure infernal",
-      "eng": "Applies an Infernal Burn effect.",
+      "fr": "Multiplie l'attaque spéciale de la cible par 1,3.",
+      "eng": "Multiplies the target's special attack by 1.3.",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "AFTER_ATTACK",
+        "cibles": "cible",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "benediction",
+            "tours": -1
+          }
+        ]
+      }
+    ]
+  },
+  "sceau_celeste": {
+    "nom": {
+      "fr": "Sceau céleste",
+      "eng": "Celestial Seal",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Applique Ensorcelé à la cible.",
+      "eng": "Applies Enchanted to the target.",
+      "jap": ""
+    },
+    "type": "CELESTE",
+    "categorie": "SPECIAL",
+    "attaque": 25,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "cible",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "ensorcele",
+            "tours": 3
+          }
+        ]
+      }
+    ]
+  },
+  "etau": {
+    "nom": {
+      "fr": "Étau",
+      "eng": "Clamp",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Coup physique sans effet supplémentaire.",
+      "eng": "Physical hit with no extra effect.",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 35,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "purge": {
+    "nom": {
+      "fr": "Purge",
+      "eng": "Purge",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Retire les malus et tous les statuts de la cible.",
+      "eng": "Removes the target's penalties and all statuses.",
       "jap": ""
     },
     "type": "ENFER",
     "categorie": "PHYSIQUE",
-    "attaque": 15,
-    "pp_max": 10,
-    "priorite": 0,
-    "range": "solo",
-    "effets_stats": [],
-    "effets_statuts": [
-      {
-        "statut": "brulure",
-        "tours": 3,
-        "chance": 1
-      }
-    ],
-    "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": []
-  },
-  "Çyâva": {
-    "nom": {
-      "fr": "Çyâva",
-      "eng": "Çyâva",
-      "jap": ""
-    },
-    "description": {
-      "fr": "aucun effet additionnel",
-      "eng": "No additionnal effect",
-      "jap": ""
-    },
-    "type": "TENEBRES",
-    "categorie": "PHYSIQUE",
-    "attaque": 40,
-    "pp_max": 5,
+    "attaque": 20,
+    "pp_max": 3,
     "priorite": 0,
     "range": "solo",
     "effets_stats": [],
@@ -1606,121 +1470,220 @@
     "effets_self_stats": [],
     "effets_self_statuts": [],
     "effets_triggers": [],
-    "effets": []
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "cible",
+        "actions": [
+          {
+            "type": "retirer_malus"
+          },
+          {
+            "type": "retirer_tous_statuts"
+          }
+        ]
+      }
+    ]
   },
-  "Miasme": {
+  "seve": {
     "nom": {
-      "fr": "Miasme",
-      "eng": "Miasme",
+      "fr": "Sève",
+      "eng": "Sap",
       "jap": ""
     },
     "description": {
-      "fr": "invoque la fosse de l'hydre",
-      "eng": "Summons the Hydra's Pit.",
+      "fr": "Octroie Jouvence à l'utilisateur.",
+      "eng": "Grants Rejuvenation to the user.",
       "jap": ""
     },
-    "type": "TENEBRES",
+    "type": "SYLVESTRE",
+    "categorie": "SPECIAL",
+    "attaque": 20,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "jouvence",
+            "tours": 3
+          }
+        ]
+      }
+    ]
+  },
+  "riposte": {
+    "nom": {
+      "fr": "Riposte",
+      "eng": "Riposte",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Octroie Contre à l'utilisateur.",
+      "eng": "Grants Counter to the user.",
+      "jap": ""
+    },
+    "type": "CHAOS",
+    "categorie": "SPECIAL",
+    "attaque": 15,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "appliquer_statut",
+            "statut": "contre",
+            "tours": 3
+          }
+        ]
+      }
+    ]
+  },
+  "invocation_lunaire": {
+    "nom": {
+      "fr": "Invocation lunaire",
+      "eng": "Lunar Summon",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Pose le terrain Belialuin sous l'utilisateur.",
+      "eng": "Places the Belialuin terrain under the user.",
+      "jap": ""
+    },
+    "type": "ARCANE",
     "categorie": "NON_OFFENSIF",
     "attaque": 0,
-    "pp_max": 8,
+    "pp_max": 3,
     "priorite": 0,
-    "range": "solo",
+    "range": "all",
     "effets_stats": [],
     "effets_statuts": [],
     "effets_self_stats": [],
     "effets_self_statuts": [],
     "effets_triggers": [],
-    "effets": [],
-    "terrain": {
-      "id": "Fosse de l'Hydre",
-      "w": 2,
-      "h": 2,
-      "tours": 3
-    }
+    "effets": [
+      {
+        "hook": "AFTER_ATTACK",
+        "cibles": "owner",
+        "actions": [
+          {
+            "type": "poser_terrain",
+            "terrain": "Belialuin",
+            "w": 2,
+            "h": 2,
+            "tours": 3
+          }
+        ]
+      }
+    ]
   },
-  "Taxes": {
+  "aiguille": {
     "nom": {
-      "fr": "Taxes",
-      "eng": "Tax",
+      "fr": "Aiguille",
+      "eng": "Needle",
       "jap": ""
     },
     "description": {
-      "fr": "Vampirisme (50%)",
-      "eng": "Vampirism (50%)",
+      "fr": "La cible perd tous ses statuts.",
+      "eng": "The target loses all of its statuses.",
       "jap": ""
     },
-    "type": "CHAOS",
-    "categorie": "PHYSIQUE",
-    "attaque": 20,
-    "pp_max": 8,
-    "priorite": 0,
-    "range": "solo",
-    "effets_stats": [],
-    "effets_statuts": [],
-    "effets_self_stats": [],
-    "effets_self_statuts": [],
-    "effets_triggers": [],
-    "effets": [],
-    "vampirisme_pct": 50
-  },
-  "Morsure": {
-    "nom": {
-      "fr": "Morsure du destin",
-      "eng": "Bite of destiny",
-      "jap": ""
-    },
-    "description": {
-      "fr": "empoisonne la cible ",
-      "eng": "Poisons the target.",
-      "jap": ""
-    },
-    "type": "CHAOS",
+    "type": "TENEBRES",
     "categorie": "SPECIAL",
     "attaque": 25,
-    "pp_max": 8,
+    "pp_max": 3,
     "priorite": 0,
     "range": "solo",
     "effets_stats": [],
-    "effets_statuts": [
-      {
-        "statut": "empoisonne",
-        "tours": 3,
-        "chance": 1
-      }
-    ],
+    "effets_statuts": [],
     "effets_self_stats": [],
     "effets_self_statuts": [],
     "effets_triggers": [],
-    "effets": []
+    "effets": [
+      {
+        "hook": "ON_HIT_DEALT",
+        "cibles": "cible",
+        "actions": [
+          {
+            "type": "retirer_tous_statuts"
+          }
+        ]
+      }
+    ]
   },
-  "Brasier héroïque": {
+  "parade": {
     "nom": {
-      "fr": "Brasier héroïque",
-      "eng": "Heroic blaze",
-      "jap": ""
+      "fr": "Parade",
+      "eng": "Parry",
+      "jap": "受け流し"
     },
     "description": {
-      "fr": "",
-      "eng": "",
-      "jap": ""
+      "fr": "Prioritaire. Jusqu'à la fin du tour, renvoie les dégâts physiques et spéciaux reçus.",
+      "eng": "Priority. Until the end of the turn, returns physical and special damage taken.",
+      "jap": "優先。ターンの終わりまで、受けた物理と特殊のダメージを返す。"
     },
     "type": "HEROIQUE",
-    "categorie": "SPECIAL",
-    "attaque": 30,
-    "pp_max": 4,
-    "priorite": 0,
-    "range": "solo",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 3,
+    "range": "soi",
     "effets_stats": [],
-    "effets_statuts": [
-      {
-        "statut": "brulure",
-        "tours": 3,
-        "chance": 1
-      }
-    ],
+    "effets_statuts": [],
     "effets_self_stats": [],
     "effets_self_statuts": [],
     "effets_triggers": [],
-    "effets": []
+    "effets": [],
+    "contre": {
+      "pct": 1,
+      "tours": 1,
+      "categories": ["PHYSIQUE", "SPECIAL"]
+    }
+  },
+  "bousculade": {
+    "nom": {
+      "fr": "Bousculade",
+      "eng": "Shove",
+      "jap": "突き放し"
+    },
+    "description": {
+      "fr": "Inflige des dégâts et pousse la cible d'une case.",
+      "eng": "Deals damage and pushes the target back one space.",
+      "jap": "ダメージを与え、対象を1マス押し出す。"
+    },
+    "type": "HEROIQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 25,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "forcage": {
+      "sens": "push",
+      "blocs": 1
+    }
   }
 }

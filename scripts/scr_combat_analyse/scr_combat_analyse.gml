@@ -783,6 +783,40 @@ function combat_analyse_rows(_ctrl) {
         return _rows;
     }
 
+    if (_acteur.object_index == obj_creature) {
+    combat_analyse_ajouter(_rows, "sec_fiche", "section", "", "Fiche");
+    var _evo_txt = progression_evolution_texte(progression_data_espece(_acteur));
+    combat_analyse_ajouter(_rows, "fiche_evo", "detail", "", _evo_txt);
+    if (variable_instance_exists(_acteur, "pt") && variable_instance_exists(_acteur, "pe")) {
+        var _ids_f = progression_stats_ids();
+        var _labs_f = ["PV", "ATQ", "DEF", "ASP", "DSP", "VIT"];
+        var _pt_l = "PT";
+        var _pe_l = "PE";
+        for (var f = 0; f < array_length(_ids_f); f++) {
+            var _fk = _ids_f[f];
+            _pt_l += "  " + _labs_f[f] + " " + string(_acteur.pt[$ _fk] ?? 0);
+            _pe_l += "  " + _labs_f[f] + " " + string(_acteur.pe[$ _fk] ?? 0);
+        }
+        combat_analyse_ajouter(_rows, "fiche_pt", "detail", "", _pt_l);
+        combat_analyse_ajouter(_rows, "fiche_pe", "detail", "", _pe_l);
+    }
+    if (variable_instance_exists(_acteur, "courbe_xp")) {
+        combat_analyse_ajouter(_rows, "fiche_courbe", "detail", "", "Courbe  " + progression_courbe_nom(_acteur.courbe_xp));
+    }
+    }
+    if (_acteur.object_index == obj_dresseur) {
+        combat_analyse_ajouter(_rows, "sec_fiche", "section", "", "Fiche");
+        if (variable_instance_exists(_acteur, "courbe_xp")) {
+            combat_analyse_ajouter(_rows, "fiche_courbe", "detail", "", "Courbe  " + progression_courbe_nom(_acteur.courbe_xp));
+        }
+        var _barre = progression_barre_xp(_acteur);
+        if (is_struct(_barre) && !_barre.plein) {
+            combat_analyse_ajouter(_rows, "fiche_xp", "detail", "", "XP  " + string(_barre.xp) + " / " + string(_barre.cout));
+        } else if (is_struct(_barre) && _barre.plein) {
+            combat_analyse_ajouter(_rows, "fiche_xp", "detail", "", "XP  niveau maximum");
+        }
+    }
+
     combat_analyse_ajouter(_rows, "sec_stats", "section", "", "Stats");
     var _ids = combat_analyse_stats_ids();
     for (var i = 0; i < array_length(_ids); i++) {
@@ -1086,6 +1120,9 @@ function combat_analyse_step(_ctrl) {
     if (!variable_instance_exists(_ctrl, "analyse_hover_fait")) _ctrl.analyse_hover_fait = false;
     if (!variable_instance_exists(_ctrl, "analyse_hover_cible")) _ctrl.analyse_hover_cible = noone;
     _ctrl.analyse_mange = false;
+    var _vise = variable_global_exists("combat_clic_vise") && global.combat_clic_vise;
+    if (_vise) global.combat_clic_vise = false;
+    _ctrl.analyse_clic_vise = _vise;
     if (_ctrl.etat_combat == "FIN" || _ctrl.etat_combat == "ORDRE_EGALITE") {
         _ctrl.analyse_on = false;
     } else {
@@ -1158,7 +1195,9 @@ function combat_analyse_step_corps(_ctrl) {
     combat_analyse_suivre_hover(_ctrl, _sous);
 
     // Le clic sur un combattant ouvre l'analyse même pendant le verrou souris.
+    // Un clic qui vient de confirmer une visée ne compte pas : il a déjà lancé le coup.
     var _clic = mouse_check_button_pressed(mb_left);
+    if (_ctrl.analyse_clic_vise || combat_analyse_souris_au_menu()) _clic = false;
 
     if (!_ctrl.analyse_on) {
         if (_clic && instance_exists(_sous)) {
@@ -1394,6 +1433,8 @@ function combat_analyse_draw() {
         draw_text(_pan.x1 + 16, _pan.y1 + 34, combat_analyse_nom(_acteur));
         var _role = combat_acteur_est_dresseur(_acteur) ? "Dresseur" : "Créature";
         var _talent = combat_analyse_talent(_acteur);
+        if (variable_instance_exists(_acteur, "niveau")) _role += "   ·   Nv " + string(_acteur.niveau);
+        if (variable_instance_exists(_acteur, "nature_id")) _role += "   ·   " + progression_nature_nom(_acteur.nature_id);
         if (_talent != "") _role += "   ·   " + _talent;
         if (variable_instance_exists(_acteur, "case_")) _role += "   ·   " + combat_menu_label_case(_acteur.case_);
         draw_set_color(make_color_rgb(180, 196, 220));

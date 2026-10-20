@@ -1,3 +1,4 @@
+aventure_gui_ortho();
 if (!actif) exit;
 
 var gw = display_get_gui_width();
@@ -14,6 +15,14 @@ var labels_cases = ["G Soi", "C Soi", "D Soi", "G Ennemi", "C Ennemi", "D Ennemi
 var surlignage = [];
 if (!_is_terrain) {
 switch (move.range) {
+
+    case "soi":
+        var _soi_draw = noone;
+        if (instance_exists(obj_combat)) _soi_draw = obj_combat.combat_get_acteur_planification();
+        if (instance_exists(_soi_draw)) {
+            array_push(surlignage, { acteur: _soi_draw, couleur: c_yellow });
+        }
+        break;
 
     case "all":
         var nb_j = min(obj_combat.nb_actives, array_length(obj_combat.equipe_joueur.creatures));
@@ -63,8 +72,8 @@ switch (move.range) {
         draw_set_alpha(0.25);
         var c_min = max(0, curseur_zone - 1);
         var c_max = min(5, curseur_zone + 1);
-        var pos_gauche = get_pos_terrain_case(c_min, 1, gw, gh);
-        var pos_droite = get_pos_terrain_case(c_max, 1, gw, gh);
+        var pos_gauche = combat_cam_transform_pos_struct(get_pos_terrain_case(c_min, 1, gw, gh));
+        var pos_droite = combat_cam_transform_pos_struct(get_pos_terrain_case(c_max, 1, gw, gh));
         draw_rectangle(pos_gauche.x - 50, 0, pos_droite.x + 50, gh, false);
         draw_set_alpha(1);
         break;
@@ -78,7 +87,7 @@ switch (move.range) {
         // Gros rectangle sur la case entière (toute la hauteur)
         draw_set_color(make_color_rgb(255, 200, 0));
         draw_set_alpha(0.25);
-        var pos_zone = get_pos_terrain_case(curseur_zone, curseur.slot, gw, gh);
+        var pos_zone = combat_cam_transform_pos_struct(get_pos_terrain_case(curseur_zone, curseur.slot, gw, gh));
         draw_rectangle(pos_zone.x - 50, 0, pos_zone.x + 50, gh, false);
         draw_set_alpha(1);
         break;
@@ -91,8 +100,8 @@ switch (move.range) {
 
         draw_set_color(make_color_rgb(255, 200, 0));
         draw_set_alpha(0.25);
-        var pos_l_g = get_pos_terrain_case((_camp_adv_l == "joueur") ? 0 : 3, curseur.slot, gw, gh);
-        var pos_l_d = get_pos_terrain_case((_camp_adv_l == "joueur") ? 2 : 5, curseur.slot, gw, gh);
+        var pos_l_g = combat_cam_transform_pos_struct(get_pos_terrain_case((_camp_adv_l == "joueur") ? 0 : 3, curseur.slot, gw, gh));
+        var pos_l_d = combat_cam_transform_pos_struct(get_pos_terrain_case((_camp_adv_l == "joueur") ? 2 : 5, curseur.slot, gw, gh));
         var _ly = pos_l_g.y - 40;
         draw_rectangle(pos_l_g.x - 50, _ly, pos_l_d.x + 50, _ly + 80, false);
         draw_set_alpha(1);
@@ -152,6 +161,17 @@ if (_is_terrain) {
 
 combat_hud_bandeau_haut(move.nom[$ global.langue], _sous);
 
+var _desc_cible = "";
+if (variable_instance_exists(move, "description")) _desc_cible = combat_menu_texte(move.description);
+if (_desc_cible != "" && mode_ciblage != "retarget") {
+    draw_set_font(fnt_base);
+    draw_set_halign(fa_center);
+    draw_set_color(make_color_rgb(210, 215, 230));
+    draw_text_ext(gw / 2, 52, _desc_cible, 18, min(780, gw - 80));
+    draw_set_halign(fa_left);
+    draw_set_color(c_white);
+}
+
 if (mode_ciblage == "retarget") {
     var _bw = min(gw - 40, 520);
     var _bx1 = gw / 2 - _bw / 2;
@@ -179,6 +199,12 @@ if (_is_terrain) {
     _bas = "Survol = viser  |  ←→ colonnes  ↑↓ lignes  |  CLIC ou ENTRÉE confirmer";
 } else if (move.range == "ligne") {
     _bas = "Survol = viser la ligne  |  ↑↓ ou souris  |  CLIC ou ENTRÉE confirmer";
+} else if (move.range == "all") {
+    _bas = "Toute la scène  |  CLIC ou ENTRÉE confirmer  |  PAUSE retour";
+} else if (move.range == "ennemies") {
+    _bas = "Tout le camp adverse  |  CLIC ou ENTRÉE confirmer  |  PAUSE retour";
+} else if (move.range == "soi") {
+    _bas = "Sur vous  |  CLIC ou ENTRÉE confirmer  |  PAUSE retour";
 } else {
     _bas = "←→ équipe adverse (même ligne)  |  ↑↓ ordre équipe  |  PAUSE = Retour";
 }

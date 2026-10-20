@@ -30,6 +30,7 @@ Ouvrir dans **Chrome/Edge** (pas `file://`, pas l’aperçu IDE) pour le sélect
 | `effect-builder.js` | Constructeur d'effets (talents + moves), piloté par `effects_registry.json` |
 | `formule-studio.js` | Catégorie Formule : expressions physique / spécial — [16-formule.md](16-formule.md) |
 | `registre-studio.js` | Aventure → Registre : Pokédex de départ dans `aventure.json` — [18-aventure.md](18-aventure.md) |
+| `evolution-studio.js` | Combat → Évolution : manière d'évoluer, courbe d'XP, XP de base, coups par niveau ou objet — [19-progression.md](19-progression.md) |
 | `validator.js` | Validateur de références (Labo → Validateur) |
 | `lonk_manifest.json` | Index projet |
 
@@ -37,7 +38,7 @@ Ouvrir dans **Chrome/Edge** (pas `file://`, pas l’aperçu IDE) pour le sélect
 
 Alignées sur `Core.DATA_FILES` : creatures, moves, talents, status, terrain, types, combats, **acteurs**, dialogues, cinématiques, zones, **regles, effects_registry, scenarios, aventure** (+ rooms via manifest).
 
-Groupe **Combat** : après Attaques, **Formule** (`formule-studio.js`) édite l'expression des dégâts (stats du lanceur et du receveur). Détail : [16-formule.md](16-formule.md).
+Groupe **Combat** : après Créatures, **Évolution** (`evolution-studio.js`) règle la manière d'évoluer, la courbe d'XP et les coups appris par niveau ou par objet. Après Attaques, **Formule** (`formule-studio.js`) édite l'expression des dégâts (stats du lanceur et du receveur). **Terrain** a un formulaire (nom, effet historique, règles, couleurs) : les `regles[]` se règlent sans passer par le JSON brut. Détail : [19-progression.md](19-progression.md), [16-formule.md](16-formule.md), [02-data-json.md](02-data-json.md).
 
 Groupe **Labo** : Scénarios de test (bouton **▶ Tester dans le jeu** → `datafiles/_launch.json`), Validateur, Règles, Registre d'effets. Un fichier sans schéma dédié s'édite en JSON direct. Détail : [14-effets.md](14-effets.md).
 
@@ -55,7 +56,7 @@ La coquille (en-tête, volet, barre du bas, palette) est dans `index.html` + `st
 | **Ctrl+B** | Masque ou montre le volet des pages. |
 | **?** ou **Raccourcis** | Liste des gestes. |
 | Filtre du volet | Réduit les pages. **Entrée** ouvre la première restante. **Échap** vide le filtre. |
-| Liste d'entrées | Le filtre reste collé en haut, avec le compte `affichées/total`. **↑↓** depuis ce champ change d'entrée. |
+| Liste d'entrées | Le filtre reste collé en haut, avec le compte `affichées/total`. **↑↓** depuis ce champ change d'entrée. Pastilles **Type**, **Genre** ou **A–Z** selon la page (créatures et dresseurs par type, attaques par genre ou par type, talents par déclencheur). Un titre de groupe se replie. Le choix est gardé dans le navigateur. **Ctrl+K** cherche aussi le type, le genre et le déclencheur. |
 
 Le fil d'Ariane (`#crumb`) est `groupe / page / entrée`. Le compte à droite d'une page du volet est le nombre de clés du JSON (pas pour la formule, la table des types, les règles, le registre).
 

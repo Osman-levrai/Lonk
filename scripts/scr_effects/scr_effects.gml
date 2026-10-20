@@ -138,6 +138,11 @@ function effects_resolve_cibles(_mode, _ctx, _owner) {
     var _out = [];
     var _team = get_actor_team(_owner);
     switch (_mode) {
+        case "en_face": {
+            var _face = effects_acteur_en_face(_owner);
+            if (instance_exists(_face)) array_push(_out, _face);
+            return _out;
+        }
         case "owner": case "soi": case "attaquant": case "cible": case "mort": case "entrant": {
             var _a = effects_resolve_one(_mode, _ctx, _owner);
             if (instance_exists(_a)) array_push(_out, _a);
@@ -244,9 +249,97 @@ function __effects_condition_eval(_c, _ctx, _owner, _hook) {
             return variable_instance_exists(_qui, _bv) && variable_instance_get(_qui, _bv) >= (_c[$ "valeur"] ?? 1);
         case "meme_camp":
             return instance_exists(_qui) && get_actor_team(_qui) == get_actor_team(_owner);
+        case "coup_precedent":
+            if (!instance_exists(_move) || !instance_exists(_owner)) return false;
+            if (!variable_instance_exists(_move, "move_id")) return false;
+            if (!variable_instance_exists(_owner, "dernier_move_id")) return false;
+            return string(_owner.dernier_move_id) == string(_move.move_id);
     }
     show_debug_message("[EFFETS] Condition inconnue : " + string(_c[$ "type"]));
     return false;
+}
+
+// ------------------------------------------------------------
+// Gestes des fiches (vol, purge, miroir) — voir docs/14-effets.md
+// ------------------------------------------------------------
+
+function effects_boost_lire(_acteur, _stat) {
+    var _var = "boost_" + string(_stat);
+    if (!instance_exists(_acteur) || !variable_instance_exists(_acteur, _var)) return 0;
+    return variable_instance_get(_acteur, _var);
+}
+
+function effects_voler_palier(_depuis, _vers, _stat, _label) {
+    if (!instance_exists(_depuis) || !instance_exists(_vers) || _depuis == _vers) return;
+    var _ordre = ["attaque", "defense", "attaque_spe", "defense_spe", "vitesse"];
+    var _pick = string(_stat);
+    if (_pick == "" || _pick == "plus_haut") {
+        var _best = "";
+        var _bestv = 0;
+        for (var i = 0; i < array_length(_ordre); i++) {
+            var _v = effects_boost_lire(_depuis, _ordre[i]);
+            if (_v > _bestv) {
+                _bestv = _v;
+                _best = _ordre[i];
+            }
+        }
+        if (_best == "") return;
+        _pick = _best;
+    }
+    var _n = effects_boost_lire(_depuis, _pick);
+    if (_n <= 0) return;
+    var _varn = "boost_" + _pick;
+    apply_combat_boost(_depuis, _varn, -_n, _vers, _label);
+    apply_combat_boost(_vers, _varn, _n, _depuis, _label);
+    effects_log(_label, "vole " + _pick + " +" + string(_n));
+}
+
+function effects_retirer_malus(_acteur) {
+    if (!instance_exists(_acteur)) return;
+    var _ordre = ["attaque", "defense", "attaque_spe", "defense_spe", "vitesse"];
+    for (var i = 0; i < array_length(_ordre); i++) {
+        var _var = "boost_" + _ordre[i];
+        if (!variable_instance_exists(_acteur, _var)) continue;
+        if (variable_instance_get(_acteur, _var) < 0) variable_instance_set(_acteur, _var, 0);
+    }
+}
+
+function effects_acteur_en_face(_acteur) {
+    if (!instance_exists(_acteur) || !instance_exists(obj_combat)) return noone;
+    var _all = get_tous_acteurs();
+    var _slot = -1;
+    var _equipe = "";
+    for (var i = 0; i < array_length(_all); i++) {
+        if (_all[i].acteur != _acteur) continue;
+        _slot = _all[i].slot;
+        _equipe = _all[i].equipe;
+        break;
+    }
+    if (_slot < 0) return noone;
+    for (var j = 0; j < array_length(_all); j++) {
+        if (_all[j].equipe == _equipe || _all[j].slot != _slot) continue;
+        if (!combat_acteur_est_vivant(_all[j].acteur)) continue;
+        return _all[j].acteur;
+    }
+    return noone;
+}
+
+function effects_meme_deplacement(_acteur, _delta) {
+    if (!instance_exists(_acteur) || !is_real(_delta) || _delta == 0) return;
+    if (!variable_instance_exists(_acteur, "case_")) return;
+    var _dest = _acteur.case_ + _delta;
+    if (_dest < 0 || _dest > 5) return;
+    var _all = get_tous_acteurs();
+    var _slot = -1;
+    for (var i = 0; i < array_length(_all); i++) {
+        if (_all[i].acteur != _acteur) continue;
+        _slot = _all[i].slot;
+        break;
+    }
+    if (_slot < 0) return;
+    var _occ = get_acteur_sur_case_et_ligne(_dest, _slot);
+    if (_occ != noone && _occ != _acteur) return;
+    update_actor_case(_acteur, _dest);
 }
 
 // ------------------------------------------------------------
@@ -270,6 +363,36 @@ function effects_apply_action(_a, _cibles, _ctx, _owner, _label) {
             && variable_struct_exists(_ctx, "value")) {
                 _ctx.value *= (_a[$ "valeur"] ?? 1);
             }
+            return;
+        case "multiplier_boost":
+            if (!variable_struct_exists(_ctx, "delta") || !is_real(_ctx.delta) || _ctx.delta == 0) return;
+            var _signe_b = string(_a[$ "signe"] ?? "positif");
+            if (_signe_b == "positif" && _ctx.delta < 0) return;
+            if (_signe_b == "negatif" && _ctx.delta > 0) return;
+            var _stat_b = string(_a[$ "stat"] ?? "");
+            if (_stat_b != "" && _stat_b != "toutes" && string(_ctx[$ "stat"] ?? "") != _stat_b) return;
+            var _avant_b = _ctx.delta;
+            _ctx.delta = round(_avant_b * (_a[$ "valeur"] ?? 2));
+            effects_log(_label, "palier " + string(_avant_b) + " → " + string(_ctx.delta));
+            return;
+        case "soin_sur_degats": {
+            if (!variable_struct_exists(_ctx, "damage") || !is_real(_ctx.damage) || _ctx.damage <= 0) return;
+            if (!instance_exists(_owner) || _owner.hp <= 0) return;
+            var _pct_s = _a[$ "pct"] ?? 30;
+            var _soin_s = ceil(_ctx.damage * _pct_s / 100);
+            if (_soin_s <= 0) return;
+            var _av_s = _owner.hp;
+            _owner.hp = min(_owner.hp_max, _owner.hp + _soin_s);
+            var _gagne = _owner.hp - _av_s;
+            if (_gagne > 0) {
+                combat_statut_popup(_owner, "+" + string(_gagne));
+                effects_log(_label, "soin sur dégâts +" + string(_gagne));
+            }
+            return;
+        }
+        case "annuler_coup":
+            _ctx.annule = true;
+            effects_log(_label, "coup annulé");
             return;
         case "popup":
             combat_statut_popup(_owner, is_struct(_a[$ "texte"]) ? (_a.texte[$ global.langue] ?? "") : string(_a[$ "texte"] ?? ""));
@@ -296,6 +419,20 @@ function effects_apply_action(_a, _cibles, _ctx, _owner, _label) {
             case "retirer_statut":
                 combat_statut_remove(_t, _a[$ "statut"] ?? "");
                 break;
+            case "voler_boost":
+                effects_voler_palier(_t, _owner, _a[$ "stat"] ?? "plus_haut", _label);
+                break;
+            case "retirer_malus":
+                effects_retirer_malus(_t);
+                effects_log(_label, "malus retirés");
+                break;
+            case "retirer_tous_statuts":
+                combat_statut_clear_all(_t);
+                effects_log(_label, "statuts retirés");
+                break;
+            case "meme_deplacement":
+                effects_meme_deplacement(_t, _ctx[$ "delta"]);
+                break;
             case "soin_pct": {
                 if (_t.hp <= 0) break;
                 var _soin = ceil(_t.hp_max * (_a[$ "pct"] ?? 10) / 100);
@@ -309,7 +446,10 @@ function effects_apply_action(_a, _cibles, _ctx, _owner, _label) {
                 _t.hp = max(0, _t.hp - _dg);
                 combat_acteur_apply_damage_vfx(_t, _dg);
                 effects_log(_label, "dégâts directs " + string(_dg) + " PV");
-                if (_t.hp <= 0) notify_death_hooks(_t, _owner, _ctx[$ "action"]);
+                if (_t.hp <= 0) {
+                    notify_death_hooks(_t, _owner, _ctx[$ "action"]);
+                    progression_gain_ko(_owner, _t);
+                }
                 break;
             }
             default:

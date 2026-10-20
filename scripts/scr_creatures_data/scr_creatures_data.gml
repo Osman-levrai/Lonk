@@ -154,6 +154,13 @@ function data_validate() {
             if (is_string(_tal) && _tal != "" && _tal != "none" && is_struct(global.data_talents) && !variable_struct_exists(global.data_talents, _tal)) {
                 array_push(_err, "creatures." + _ck[i] + " : talent inconnu « " + _tal + " »");
             }
+            var _evo = _c[$ "evolution"];
+            if (is_struct(_evo) && string(_evo[$ "methode"] ?? "") == "niveau") {
+                var _vers = string(_evo[$ "vers"] ?? "");
+                if (_vers != "" && !variable_struct_exists(global.data_creatures, _vers)) {
+                    array_push(_err, "creatures." + _ck[i] + " : évolution vers une créature inconnue « " + _vers + " »");
+                }
+            }
         }
     }
 
@@ -428,6 +435,12 @@ function move_create(_move_id, _layer = "Instances") {
     if (variable_struct_exists(_data, "terrain_h")) _move.terrain_h = _data.terrain_h;
     if (variable_struct_exists(_data, "terrain_tours")) _move.terrain_tours = _data.terrain_tours;
     if (variable_struct_exists(_data, "vampirisme_pct")) _move.vampirisme_pct = _data.vampirisme_pct;
+    if (variable_struct_exists(_data, "contre") && is_struct(_data.contre)) {
+        _move.contre = json_parse(json_stringify(_data.contre));
+    }
+    if (variable_struct_exists(_data, "forcage") && is_struct(_data.forcage)) {
+        _move.forcage = json_parse(json_stringify(_data.forcage));
+    }
     if (variable_struct_exists(_data, "effets_dispel")) _move.effets_dispel = _data.effets_dispel;
     _move.effets = (variable_struct_exists(_data, "effets") && is_array(_data.effets)) ? _data.effets : [];
 
@@ -519,6 +532,7 @@ function __data_appliquer_acteur(_inst, _data, _id, _layer) {
     if (variable_struct_exists(_data, "taux_capture")) _inst.taux_capture = _data.taux_capture;
 
     _inst.talent = talent_create(_data.talent, _inst, _layer);
+    progression_init_creature(_inst, _data);
 }
 
 /// @description Crée une créature à partir de son id dans creatures.json.

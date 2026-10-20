@@ -1,3 +1,4 @@
+aventure_gui_ortho();
 if (!actif) exit;
 
 var gw = display_get_gui_width();

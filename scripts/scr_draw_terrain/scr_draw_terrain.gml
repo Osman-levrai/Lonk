@@ -74,12 +74,21 @@ function combat_draw_acteur_terrain(_info, _surlignage, _gw, _gh, _ctrl) {
 
     pos.x += ox;
     pos.y += oy;
-
     var _xf = combat_cam_transform_pos(pos.x, pos.y);
     pos.x = _xf.x;
     pos.y = _xf.y;
     var _spr_scale = _xf.scale;
-    var _ui_scale = 1;
+    var _ui_scale = _spr_scale;
+    var _rect = undefined;
+    if (variable_global_exists("aventure_horizon") && global.aventure_horizon && spr_ok) {
+        var _wm = aventure_acteur_monde(acteur, _info.case_, _info.slot);
+        _rect = aventure_acteur_ecran_rect(acteur, _wm.x, _wm.y, _wm.scx, _wm.scy);
+        pos.x = _rect.cx;
+        pos.y = _rect.cy;
+        var _hh = max(8, _rect.y2 - _rect.y1);
+        _spr_scale = _hh / max(1, sprite_get_height(_draw_spr) * abs(acteur.image_yscale));
+        _ui_scale = _spr_scale;
+    }
 
     var couleur_surligna = -1;
     for (var c = 0; c < array_length(_surlignage); c++) {
@@ -99,11 +108,15 @@ function combat_draw_acteur_terrain(_info, _surlignage, _gw, _gh, _ctrl) {
         draw_set_alpha(1);
 
         draw_set_color(couleur_surligna);
-        draw_rectangle(
-            pos.x - spr_w / 2 - 3, pos.y - spr_h / 2 - 3,
-            pos.x + spr_w / 2 + 3, pos.y + spr_h / 2 + 3,
-            true
-        );
+        if (is_struct(_rect)) {
+            draw_rectangle(_rect.x1 - 3, _rect.y1 - 3, _rect.x2 + 3, _rect.y2 + 3, true);
+        } else {
+            draw_rectangle(
+                pos.x - spr_w / 2 - 3, pos.y - spr_h / 2 - 3,
+                pos.x + spr_w / 2 + 3, pos.y + spr_h / 2 + 3,
+                true
+            );
+        }
 
         var _flottaison = sin(current_time / 150) * 5;
         var _fleche_y = pos.y - (spr_h / 2) - 15 + _flottaison;
@@ -115,17 +128,21 @@ function combat_draw_acteur_terrain(_info, _surlignage, _gw, _gh, _ctrl) {
 
     if (spr_ok && !aventure_combat_sur_place()) {
         var _flip = sign(acteur.image_xscale == 0 ? 1 : acteur.image_xscale);
-        var _xs = _flip * abs(acteur.image_xscale) * _spr_scale;
-        var _ys = abs(acteur.image_yscale) * _spr_scale;
+        var _evo = progression_evo_echelle(acteur);
+        var _xs = _flip * abs(acteur.image_xscale) * _spr_scale * _evo;
+        var _ys = abs(acteur.image_yscale) * _spr_scale * _evo;
         draw_sprite_ext(_draw_spr, _draw_sub, pos.x, pos.y, _xs, _ys, acteur.image_angle, c_white, acteur.image_alpha);
+        progression_evo_dessiner(acteur, pos.x, pos.y);
     }
 
     var demi_h = spr_ok ? sprite_get_height(_draw_spr) * abs(acteur.image_yscale) * _spr_scale / 2 : 16;
     var _bar_y = pos.y + demi_h + 6;
-    combat_hud_barre_hp(pos.x, _bar_y, acteur.hp, acteur.hp_max, 84);
+    combat_hud_barre_hp(pos.x, _bar_y, acteur.hp, acteur.hp_max, 84 * _ui_scale);
     draw_set_halign(fa_center);
     draw_set_color(couleur_surligna != -1 ? couleur_surligna : c_white);
-    draw_text(pos.x, _bar_y + 12, acteur.name[$ global.langue]);
+    var _nom_barre = acteur.name[$ global.langue];
+    if (variable_instance_exists(acteur, "niveau")) _nom_barre += "  Nv." + string(acteur.niveau);
+    draw_text(pos.x, _bar_y + 12, _nom_barre);
     draw_set_color(make_color_rgb(170, 170, 190));
     draw_text(pos.x, _bar_y + 26, string(acteur.hp) + " / " + string(acteur.hp_max));
 

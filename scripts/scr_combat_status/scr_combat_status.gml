@@ -1,5 +1,8 @@
 // ============================================================
 // scr_combat_status — Statuts de combat + attaques non offensives
+// voir docs/14-effets.md et docs/03-combat.md — un statut peut porter annule_degats ou contre
+// Un move peut aussi porter contre { pct, categories, tours } et forcage { sens, blocs }.
+// Provocation : toute attaque physique ou spéciale du camp adverse vise le provocateur.
 // ============================================================
 
 function combat_move_is_non_offensif(_move) {
@@ -139,15 +142,25 @@ function combat_get_taunt_acteur(_camp) {
     return _found;
 }
 
-/// @description Redirige les attaques physiques/spéciales vers le provocateur adverse.
-function combat_appliquer_taunt_cibles(_move, _cibles) {
+/// @description Toute attaque physique ou spéciale du camp adverse vise le provocateur.
+/// _attaquant : instance, ou "joueur" / "ennemi". Sans ça, on retombe sur le camp de la première cible.
+function combat_appliquer_taunt_cibles(_move, _cibles, _attaquant = noone) {
     if (!combat_move_soumise_taunt(_move)) return _cibles;
-    if (array_length(_cibles) == 0) return _cibles;
 
-    var _camp = get_actor_team(_cibles[0]);
-    if (_camp == "") return _cibles;
+    var _camp_att = "";
+    if (is_string(_attaquant)) {
+        _camp_att = _attaquant;
+    } else if (instance_exists(_attaquant)) {
+        _camp_att = get_actor_team(_attaquant);
+    }
 
-    var _taunter = combat_get_taunt_acteur(_camp);
+    var _camp_adv = "";
+    if (_camp_att == "joueur") _camp_adv = "ennemi";
+    else if (_camp_att == "ennemi") _camp_adv = "joueur";
+    else if (array_length(_cibles) > 0) _camp_adv = get_actor_team(_cibles[0]);
+    if (_camp_adv == "") return _cibles;
+
+    var _taunter = combat_get_taunt_acteur(_camp_adv);
     if (!instance_exists(_taunter) || _taunter.hp <= 0) return _cibles;
 
     return [_taunter];
@@ -199,6 +212,144 @@ function combat_reset_hits_resolution() {
         var _a = _tous[i].acteur;
         if (instance_exists(_a)) _a.combat_hits_resolution = 0;
     }
+}
+
+/// @description Vrai si un statut du porteur annule les dégâts (champ annule_degats).
+function combat_statut_annule_degats(_acteur) {
+    if (!instance_exists(_acteur)) return false;
+    combat_statut_ensure_acteur(_acteur);
+    for (var i = 0; i < array_length(_acteur.combat_statuts); i++) {
+        var _def = combat_statut_def(_acteur.combat_statuts[i].id);
+        if (_def != undefined && _def[$ "annule_degats"] == true) return true;
+    }
+    return false;
+}
+
+/// @description PHYSIQUE ou SPECIAL. Le reste ne se contre pas quand le move a filtré les catégories.
+function combat_categorie_clef(_cat) {
+    if (_cat == TYPE_MOOV.PHYSIQUE) return "PHYSIQUE";
+    if (_cat == TYPE_MOOV.SPECIAL) return "SPECIAL";
+    return "";
+}
+
+/// @description Sans liste, le contre historique renvoie tout. Avec une liste, seulement ces catégories.
+function combat_contre_categorie_ok(_entree, _def, _clef) {
+    var _cats = undefined;
+    var _filtre = false;
+    if (is_struct(_entree) && variable_struct_exists(_entree, "contre_categories")) {
+        _cats = _entree.contre_categories;
+        _filtre = true;
+    } else if (_def != undefined && variable_struct_exists(_def, "contre_categories")) {
+        _cats = _def.contre_categories;
+        _filtre = true;
+    }
+    if (!_filtre) return true;
+    if (!is_array(_cats) || array_length(_cats) == 0) return false;
+    if (_clef == "") return false;
+    for (var k = 0; k < array_length(_cats); k++) {
+        if (string(_cats[k]) == _clef) return true;
+    }
+    return false;
+}
+
+/// @description Riposte : un statut contre renvoie les dégâts reçus. Un contre n'en déclenche pas un autre.
+function combat_appliquer_contre(_defenseur, _attaquant, _degats, _move = undefined) {
+    if (_degats <= 0) return;
+    if (!instance_exists(_defenseur) || _defenseur.hp <= 0) return;
+    if (!instance_exists(_attaquant) || _attaquant.hp <= 0) return;
+    if (_defenseur == _attaquant) return;
+    combat_statut_ensure_acteur(_defenseur);
+    var _clef = "";
+    if (instance_exists(_move) && variable_instance_exists(_move, "categorie")) {
+        _clef = combat_categorie_clef(_move.categorie);
+    }
+    var _pct = 0;
+    var _trouve = false;
+    for (var i = 0; i < array_length(_defenseur.combat_statuts); i++) {
+        var _entree = _defenseur.combat_statuts[i];
+        var _def = combat_statut_def(_entree.id);
+        if (_def == undefined || _def[$ "contre"] != true) continue;
+        if (!combat_contre_categorie_ok(_entree, _def, _clef)) continue;
+        _trouve = true;
+        var _p = _def[$ "contre_pct"];
+        if (variable_struct_exists(_entree, "contre_pct") && is_real(_entree.contre_pct)) _p = _entree.contre_pct;
+        if (!is_real(_p)) _p = 1;
+        if (_p > _pct) _pct = _p;
+    }
+    if (!_trouve || _pct <= 0) return;
+    var _rip = ceil(_degats * _pct);
+    if (_rip <= 0) return;
+    var _ctx = {
+        acteur: _defenseur,
+        attaquant: _defenseur,
+        cible: _attaquant,
+        damage: _rip,
+        est_contre: true
+    };
+    emit_combat_hook(COMBAT_HOOK.ON_DAMAGE_DEALT, _defenseur, _ctx);
+    _rip = max(0, _ctx.damage);
+    if (_rip <= 0 || !instance_exists(_attaquant) || _attaquant.hp <= 0) return;
+    _attaquant.hp = max(0, _attaquant.hp - _rip);
+    combat_acteur_apply_damage_vfx(_attaquant, _rip);
+    combat_statut_popup(_defenseur, "Contre " + string(_rip));
+    if (_attaquant.hp <= 0) {
+        notify_death_hooks(_attaquant, _defenseur, undefined);
+        progression_gain_ko(_defenseur, _attaquant);
+    }
+}
+
+/// @description Le move pose Contre sur le lanceur, avec sa part et ses catégories. voir docs/14-effets.md
+function combat_move_poser_contre(_move, _lanceur) {
+    if (!instance_exists(_move) || !instance_exists(_lanceur) || _lanceur.hp <= 0) return;
+    if (!variable_instance_exists(_move, "contre") || !is_struct(_move.contre)) return;
+    var _c = _move.contre;
+    var _tours = variable_struct_exists(_c, "tours") ? _c.tours : 1;
+    var _pct = variable_struct_exists(_c, "pct") ? _c.pct : 1;
+    var _cats = ["PHYSIQUE", "SPECIAL"];
+    if (variable_struct_exists(_c, "categories") && is_array(_c.categories) && array_length(_c.categories) > 0) {
+        _cats = _c.categories;
+    }
+    var _nom = instance_exists(obj_combat) ? obj_combat.langue_get(_move.nom) : "";
+    if (!combat_statut_apply(_lanceur, "contre", _tours, _lanceur, _nom)) return;
+    combat_statut_ensure_acteur(_lanceur);
+    for (var i = array_length(_lanceur.combat_statuts) - 1; i >= 0; i--) {
+        if (_lanceur.combat_statuts[i].id != "contre") continue;
+        _lanceur.combat_statuts[i].contre_pct = _pct;
+        _lanceur.combat_statuts[i].contre_categories = _cats;
+        return;
+    }
+}
+
+/// @description Pousse ou tire la cible de N cases, vers ou à l'opposé du lanceur. Une case occupée arrête.
+function combat_forcage_appliquer(_move, _source, _cible) {
+    if (!instance_exists(_move) || !instance_exists(_source) || !instance_exists(_cible)) return;
+    if (_source == _cible || _cible.hp <= 0) return;
+    if (!variable_instance_exists(_move, "forcage") || !is_struct(_move.forcage)) return;
+    if (!variable_instance_exists(_source, "case_") || !variable_instance_exists(_cible, "case_")) return;
+    var _f = _move.forcage;
+    var _n = variable_struct_exists(_f, "blocs") ? floor(_f.blocs) : 1;
+    if (_n < 1) return;
+    if (_n > 5) _n = 5;
+    var _sens = variable_struct_exists(_f, "sens") ? string(_f.sens) : "push";
+    var _dir = 0;
+    if (_cible.case_ > _source.case_) _dir = 1;
+    else if (_cible.case_ < _source.case_) _dir = -1;
+    else _dir = (get_actor_team(_source) == "joueur") ? 1 : -1;
+    if (_sens == "pull") _dir = -_dir;
+    var _slot = 1;
+    if (variable_instance_exists(_cible, "slot_visual")) _slot = _cible.slot_visual;
+    else if (variable_instance_exists(_cible, "slot")) _slot = _cible.slot;
+    var _case = _cible.case_;
+    var _pas = 0;
+    while (_pas < _n) {
+        var _dest = _case + _dir;
+        if (_dest < 0 || _dest > 5) break;
+        var _occ = get_acteur_sur_case_et_ligne(_dest, _slot);
+        if (_occ != noone && _occ != _cible) break;
+        _case = _dest;
+        _pas++;
+    }
+    if (_case != _cible.case_) update_actor_case(_cible, _case);
 }
 
 function combat_statut_modify_stat(_acteur, _stat_name, _val) {
@@ -339,6 +490,7 @@ function combat_apply_non_offensif(_move, _source, _cibles) {
         combat_apply_move_stat_effects(_move, _source, _c);
         combat_apply_move_status_effects(_move, _source, _c);
         combat_apply_move_dispel_one(_move, _source, _c);
+        if (_c.hp > 0) combat_forcage_appliquer(_move, _source, _c);
     }
     combat_apply_move_self_effects(_move, _source);
 }
@@ -375,6 +527,7 @@ function combat_apply_move_self_effects(_move, _source) {
 
 /// @description Fin de tour : poison, décompte des durées.
 function combat_statuts_fin_tour() {
+    combat_terrain_presence_tous();
     var _tous = get_tous_acteurs();
     for (var i = 0; i < array_length(_tous); i++) {
         var _acteur = _tous[i].acteur;
@@ -382,7 +535,7 @@ function combat_statuts_fin_tour() {
         combat_statut_ensure_acteur(_acteur);
 
         var _poison_st = combat_statut_stacks(_acteur, "empoisonne");
-        if (_poison_st > 0) {
+        if (_poison_st > 0 && !(combat_statut_annule_degats(_acteur) && !combat_terrain_annule_immunites(_acteur))) {
             var _def = combat_statut_def("empoisonne");
             var _pct = (_def != undefined && variable_struct_exists(_def, "fin_tour_hp_max_pct"))
                 ? _def.fin_tour_hp_max_pct : 0.1;
@@ -404,6 +557,8 @@ function combat_statuts_fin_tour() {
                 combat_statut_popup(_acteur, "Jouvence +" + string(_acteur.hp - _av_hp));
             }
         }
+
+        combat_terrain_soins(_acteur);
 
         for (var j = array_length(_acteur.combat_statuts) - 1; j >= 0; j--) {
             var _e = _acteur.combat_statuts[j];

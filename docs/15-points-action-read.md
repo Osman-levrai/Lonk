@@ -40,7 +40,7 @@ Lus via `combat_test_mecanique_active(key, défaut)` ; aussi disponibles dans l'
 
 Une seule UI, dessinée par `combat_menu_draw` / lue par `combat_menu_step`. `obj_combat` n'hérite plus du Step de `menu_parent` : les anciens objets `obj_menu_capacites`, `obj_menu_deplacement`, `obj_menu_creatures`, `obj_menu_actions_creature`, `obj_menu_resume`, `obj_menu_avertissement` restent dans le projet mais sont forcés inactifs (`combat_menu_geler_anciens`). Le ciblage (`obj_menu_ciblage`) reste l'écran de visée sur la grille.
 
-**Position.** Les colonnes ne sont plus collées au bord gauche. `combat_menu_ancrer` les pose à côté de la créature du tour, **après** la caméra (`combat_menu_acteur_ecran`) : camp joueur → menu à gauche du sprite, camp ennemi → à droite. Le clic et le dessin utilisent les mêmes rectangles. La fiche (détail d'un move, résumé) se met dans l'espace libre à côté. L'avertissement Oui/Non reste centré. Pendant la visée, la colonne racine suit la même ancre (elle n'est plus au milieu de l'écran). Sur la page **Déplacement**, les colonnes disparaissent : seules les cases accessibles sont cerclées, et **Annuler** est en bas de l'écran pour ne pas les masquer.
+**Position.** Les colonnes ne sont plus collées au bord gauche. `combat_menu_ancrer` les pose à côté de la créature du tour, **après** la caméra (`combat_menu_acteur_ecran`) : camp joueur → menu à gauche du sprite, camp ennemi → à droite. Le clic et le dessin utilisent les mêmes rectangles. La fiche d'un coup survolé se met dans l'espace libre à côté des colonnes. La page **Résumé** est un autre écran : elle couvre tout le GUI (`resume_plein_ecran_dessiner`). L'avertissement Oui/Non reste centré. Pendant la visée, la colonne racine suit la même ancre (elle n'est plus au milieu de l'écran). Sur la page **Déplacement**, les colonnes disparaissent : seules les cases accessibles sont cerclées, et **Annuler** est en bas de l'écran pour ne pas les masquer.
 
 Géométrie : `combat_menu_modele()` puis `combat_menu_layout()`. Les mêmes rectangles servent au dessin et au clic.
 
@@ -48,7 +48,7 @@ Géométrie : `combat_menu_modele()` puis `combat_menu_layout()`. Les mêmes rec
 |------|--------|------|
 | Colonne gauche | x=16, y=64, boutons 220×40, écart 6 | Actions racine, **toujours là** |
 | Colonne droite | x=252 (16 px de trou, pas de chevauchement) | Page ouverte |
-| Fiche | à droite de la page | Détail du move survolé, ou résumé |
+| Fiche | à droite de la page Capacités | Détail du move survolé |
 | Bandeau | haut gauche | Raccourcis. **F9** aussi en haut à droite |
 
 | Contexte | Colonne gauche |
@@ -56,8 +56,8 @@ Géométrie : `combat_menu_modele()` puis `combat_menu_layout()`. Les mêmes rec
 | Créature | Capacités, Déplacement, Changer, [Capturer], [Passer] |
 | Dresseur | Capacités, Déplacement, [Capturer], [Read], [Passer] |
 | Read — `cible` | « Read : <nom> » par créature adverse active |
-| Read — `prediction` | Capacités, Déplacement, Changer — **valide la prédiction**, n'ouvre pas la page. Cible surlignée orange |
-| Read — `bonus` | Capacités, Déplacement, Terminer |
+| Read — `prediction` | Capacités, Déplacement, Changer, Passer — **valide la prédiction**, n'ouvre pas la page. Cible surlignée orange |
+| Read — `bonus` | Capacités, Déplacement, Passer, Terminer |
 
 | Page | Contenu | Validation |
 |------|---------|------------|
@@ -65,7 +65,7 @@ Géométrie : `combat_menu_modele()` puis `combat_menu_layout()`. Les mêmes rec
 | `deplacement` | **pas de boutons** sur les cases. Cercles sur les cases adjacentes, **Annuler** seul, en bas de l'écran (la colonne racine est masquée le temps du choix) | clic sur un cercle, ou ↑↓ puis Entrée → `confirmer_action("deplacement", case)`. Annuler / Échap → racine |
 | `creatures` | équipe du camp qui joue (terrain / banc / prévu / KO) | ouvre `actions` |
 | `actions` | Switch si pas dresseur, pas sur le terrain, pas déjà prévu ; Résumé ; Retour | le slot sortant est celui de l'acteur en train de planifier (séquence **et** file globale) |
-| `resume` | fiche du camp courant (plus seulement l'équipe joueur) | Retour → actions |
+| `resume` | page plein écran de la créature choisie (camp courant) | Retour, Entrée ou Échap → actions |
 | `avertissement` | message + Non / Oui, **sans** colonne gauche | Oui rappelle `confirmer_action(..., true)` ; Non revient à la page d'avant |
 | `switch_ko` | réservistes vivantes seulement, **sans** colonne gauche, Échap ignoré | `combat_switch_ko_immediat` |
 
@@ -79,10 +79,15 @@ Le coût (si `points_action`) est écrit sur le bouton racine (`Capacités  · 1
 - Clic gauche = le bouton sous le curseur. Entrée = la sélection clavier.
 - ← → passe d'une colonne à l'autre, sauf sur une page modale (Capacités, Oui/Non, switch KO) où ↑↓ suffit. Échap ou **Retour** quitte Capacités.
 - Échap recule d'un cran : résumé → action → équipe → racine → annule la dernière intention. Fenêtre Oui/Non : Échap = Non. Switch après KO : Échap ne saute pas le choix.
+- Sur la page **Résumé**, la molette et ↑↓ font défiler. Le clavier ne change pas de colonne : la page est seule à l'écran.
 - Oui/Non se parcourt avec ← →. Le switch KO se parcourt avec ↑↓.
 - Une barre dorée marque la sélection clavier. Une barre bleue marque la page ouverte dans la colonne gauche.
 
 `menu_parent` sert encore aux autres écrans (hub, équipe, choix). Il n'est plus le menu de combat.
+
+### Page Résumé
+
+Changer → une créature → **Résumé** ouvre `resume_plein_ecran_dessiner`. Le voile couvre le terrain et les colonnes. À gauche : description, évolution, stats (avec PT et PE quand ils existent), nom du talent et sa description. À droite : une carte par capacité de `move_pool_act` (nom, type, catégorie, puissance, PP, description). **Retour**, Entrée ou Échap revient aux actions de cette créature. Le défilement est `menu_resume_scroll`, remis à 0 à l'ouverture.
 
 ## Quitter le combat vers le hub
 
@@ -94,10 +99,10 @@ Le coût (si `points_action`) est écrit sur le bouton racine (`Capacités  · 1
 
 1. Dresseur → **Read** (il faut `cout_read` points) → choisir la créature adverse.
 2. L'interface de la créature lue apparaît : cliquer **Capacités / Déplacement / Changer** valide la prédiction (`"capacite"`, `"deplacement"`, `"switch"`), paie `cout_read` et pousse `{ type_action: "read", data: { cible, prediction, reussie } }`.
-3. Le dresseur reçoit `lecture.points_potentiels` (2) points **potentiels** (`spr_point_action_potentielle`, animés) : chaque action bonus est poussée avec `pa_source: "potentiel"` et `read_ref` → `read_data`. **Terminer** ou 0 point restant → acteur suivant.
-4. Résolution (`combat_read_resoudre`, au début de `resolve_turn`) : la read réussit si la 1re action planifiée de la cible a le même `type_action` que la prédiction (aucune action = ratée).
-   - Réussie : `spr_read` au-dessus de la cible, les actions bonus s'exécutent.
-   - Ratée : `spr_rate_read` au-dessus de la cible, les actions bonus sont retirées de la file (log `[READ]`).
+3. Le dresseur reçoit `lecture.points_potentiels` (2) points **potentiels** (`spr_point_action_potentielle`, animés) : chaque action bonus est poussée avec `pa_source: "potentiel"` et `read_ref` → `read_data`. **Terminer** garde le dresseur s'il lui reste des points réels. **Passer** clôt son tour. Les deux mémorisent le potentiel non dépensé.
+4. Résolution (`combat_read_resoudre`, au début de `resolve_turn`) : la read réussit si la 1re action planifiée de la cible a le même `type_action` que la prédiction. **Passer compte** : on peut lire un skip. Aucune action = ratée.
+   - Réussie : `spr_read` au-dessus de la cible, les actions bonus s'exécutent, et le potentiel non dépensé **s'ajoute** aux points réels (`combat_read_points_a_stacker`, plafonné à `lien.max`).
+   - Ratée : `spr_rate_read` au-dessus de la cible, les actions bonus sont retirées, rien n'est ajouté.
    - Les actions `read` et `passer` sont toujours retirées de la file.
 5. Le feedback reste affiché jusqu'au début du tour suivant (`combat_pa_debut_tour`).
 
@@ -117,7 +122,7 @@ Le coût (si `points_action`) est écrit sur le bouton racine (`Capacités  · 1
 - Souris : après une touche ou la manette, survol et clic se taisent 30 s si le curseur ne bouge pas, 2 s dès qu'il bouge. ↑↓ change la sélection même si le curseur reste posé.
 - Depuis la racine, **Retour** ou Échap quitte Capacités (la colonne d'actions n'est plus affichée à côté de la liste). Échap du ciblage revient aux capacités, puis à la racine.
 - Switch en file globale : la créature qui sort est bien celle qui planifie, pas l'index lu dans `sequence`.
-- Résumé d'une créature ennemie (combat libre, camp humain ennemi) affiche cette créature.
+- Résumé d'une créature ennemie (combat libre, camp humain ennemi) affiche cette créature, en plein écran, avec le talent et chaque capacité.
 - **F9** ramène au menu Home au milieu du combat, y compris pendant le ciblage ou un switch KO.
 
 Tests automatiques : `python3 tools/test_menu_combat.py` (colonnes, survol, Échap, read, `regles.json`). Au lancement d'un combat, `combat_menu_run_self_tests()` écrit `[menu] All self-tests passed.` dans la sortie GameMaker. GameMaker lui-même n'est pas lancé par ce test.

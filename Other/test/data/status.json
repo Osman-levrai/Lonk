@@ -1,0 +1,161 @@
+{
+  "ensorcele": {
+    "nom": {
+      "fr": "Ensorcelé",
+      "eng": "Enchanted",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Réduit la vitesse de 15% par stack.",
+      "eng": "Reduces speed by 15% per stack.",
+      "jap": ""
+    },
+    "stat_mods": {
+      "vitesse": 0.85
+    }
+  },
+  "brulure": {
+    "nom": {
+      "fr": "Brûlure",
+      "eng": "Burn",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Empêche tout déplacement.",
+      "eng": "Prevents movement.",
+      "jap": ""
+    },
+    "bloque_deplacement": true
+  },
+  "empoisonne": {
+    "nom": {
+      "fr": "Empoisonné",
+      "eng": "Poisoned",
+      "jap": ""
+    },
+    "description": {
+      "fr": "10% des PV max perdus en fin de tour par stack.",
+      "eng": "Loses 10% max HP at end of turn per stack.",
+      "jap": ""
+    },
+    "fin_tour_hp_max_pct": 0.1
+  },
+  "reckless": {
+    "nom": {
+      "fr": "Reckless",
+      "eng": "Reckless",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Subit 15% des dégâts infligés lors de ses attaques.",
+      "eng": "Takes 15% of damage dealt when attacking.",
+      "jap": ""
+    },
+    "recoil_degats_pct": 0.15
+  },
+  "taunt": {
+    "nom": {
+      "fr": "Provocation",
+      "eng": "Taunt",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Toutes les attaques physiques et spéciales ennemies ciblent ce combattant.",
+      "eng": "All enemy physical and special attacks target this fighter.",
+      "jap": ""
+    }
+  },
+  "taunt_pending": {
+    "nom": {
+      "fr": "Provocation (prochain tour)",
+      "eng": "Taunt (next turn)",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Sera provoqué au prochain tour.",
+      "eng": "Will be taunted next turn.",
+      "jap": ""
+    }
+  },
+  "ambroisie_pending": {
+    "nom": {
+      "fr": "Ambroisie (prochain tour)",
+      "eng": "Ambrosia (next turn)",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Gagnera +50 % sur toutes les stats au prochain tour.",
+      "eng": "Will gain +50% on all stats next turn.",
+      "jap": ""
+    }
+  },
+  "ambroisie_buff": {
+    "nom": {
+      "fr": "Ambroisie",
+      "eng": "Ambrosia",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Toutes les stats augmentées de 50%.",
+      "eng": "All stats increased by 50%.",
+      "jap": ""
+    },
+    "stat_mods": {
+      "attaque": 1.5,
+      "defense": 1.5,
+      "attaque_spe": 1.5,
+      "defense_spe": 1.5,
+      "vitesse": 1.5
+    }
+  },
+  "jouvence": {
+    "nom": {
+      "fr": "Jouvence",
+      "eng": "Rejuvenation",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Régénère 4 PV en fin de tour par stack.",
+      "eng": "Restores 4 HP at end of turn per stack.",
+      "jap": ""
+    },
+    "fin_tour_hp_flat": 4
+  },
+  "mouvement_inverse": {
+    "nom": {
+      "fr": "Mouvement inversé",
+      "eng": "Reversed movement",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Les déplacements vont dans la direction opposée.",
+      "eng": "Movement goes in the opposite direction.",
+      "jap": ""
+    }
+  },
+  "reprise_volee": {
+    "nom": {
+      "fr": "Reprise de volée",
+      "eng": "Rallying Return",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Renvoie la prochaine attaque spéciale reçue vers l'attaquant.",
+      "eng": "Reflects the next special attack received back at the attacker.",
+      "jap": ""
+    },
+    "consommable": true
+  },
+  "trident_enfonce": {
+    "nom": {
+      "fr": "Trident enfoncé",
+      "eng": "Embedded Trident",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Le trident de Poséidon est planté. Réactiver l'attaque provoque un flinch prioritaire.",
+      "eng": "Poseidon's trident is embedded. Reusing the move causes priority flinch.",
+      "jap": ""
+    }
+  }
+}

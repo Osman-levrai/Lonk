@@ -1,3 +1,4 @@
+aventure_gui_ortho();
 // Draw GUI End — rappel hub, analyse, et la colonne gauche au-dessus du ciblage.
 // voir docs/17-analyse.md
 combat_draw_hint_hub();

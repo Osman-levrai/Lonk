@@ -1,5 +1,6 @@
 // Résolution des actions. Formule des dégâts : docs/16-formule.md
 // Dernier coup reçu (panneau d'analyse) : docs/17-analyse.md
+// Effets avant le coup, immunité, contre, forçage : docs/14-effets.md
 /// @function get_type_multiplier(_att, _def)
 function get_type_multiplier(_att, _def) {
     if (_att == TYPE.NOTHING || _def == TYPE.NOTHING) return 1.0;
@@ -54,7 +55,7 @@ function get_type_multiplier_vs_defender(_att, _defender) {
     var _mult = 1.0;
     for (var i = 0; i < array_length(_types); i++)
         _mult *= get_type_multiplier(_att, _types[i]);
-    return _mult;
+    return combat_terrain_affinite(_att, _defender, _mult);
 }
 
 /// @function get_zone_boost(_acteur, _case)
@@ -133,6 +134,12 @@ function get_final_stat_detail(_acteur, _stat_base_name) {
     if (val != _ctx_stat.value) {
         array_push(_lines, "Hooks ON_STAT_QUERY : " + string(val) + " → " + string(_ctx_stat.value));
         val = _ctx_stat.value;
+    }
+
+    var _av_zone = val;
+    val = combat_terrain_modifie_stat(_acteur, _stat_base_name, val);
+    if (val != _av_zone) {
+        array_push(_lines, "Terrain : " + string(_av_zone) + " → " + string(val));
     }
 
     _ctx_stat.value = val;
@@ -462,6 +469,8 @@ function _hook_method_name(_hook) {
         case COMBAT_HOOK.ON_HIT_DEALT: return "on_hit_dealt";
         case COMBAT_HOOK.ON_KO_DEALT: return "on_ko_dealt";
         case COMBAT_HOOK.ON_DAMAGE_DEALT: return "on_damage_dealt";
+        case COMBAT_HOOK.ON_BOOST: return "on_boost";
+        case COMBAT_HOOK.ON_MOVE: return "on_move";
     }
     return "";
 }
@@ -583,9 +592,28 @@ function queue_talent_action(_source, _target, _sprite_ref, _text, _pause_frames
     });
 }
 
+/// @description Palier de stat (±6). ON_BOOST part avant l'écriture : le talent du receveur peut changer ctx.delta (voir docs/14-effets.md).
 function apply_combat_boost(_target, _boost_var, _delta, _source, _reason_text) {
     if (!instance_exists(_target) || _delta == 0) return 0;
     if (!variable_instance_exists(_target, _boost_var)) return 0;
+
+    var _stat = string(_boost_var);
+    if (string_length(_stat) > 6 && string_copy(_stat, 1, 6) == "boost_") {
+        _stat = string_delete(_stat, 1, 6);
+    }
+    var _ctx_boost = {
+        acteur: _target,
+        receveur: _target,
+        source: _source,
+        stat: _stat,
+        delta: _delta,
+        raison: _reason_text
+    };
+    emit_combat_hook(COMBAT_HOOK.ON_BOOST, _target, _ctx_boost);
+    _delta = _ctx_boost.delta;
+    if (!is_real(_delta)) return 0;
+    _delta = round(_delta);
+    if (_delta == 0) return 0;
 
     var _old = variable_instance_get(_target, _boost_var);
     var _next = clamp(_old + _delta, -6, 6);
@@ -1059,9 +1087,20 @@ function apply_action_logic(_action) {
 
         move = _ctx_before_attack.move;
         cibles = _ctx_before_attack.cibles;
-        cibles = combat_appliquer_taunt_cibles(move, cibles);
+        cibles = combat_appliquer_taunt_cibles(move, cibles, acteur);
         cibles = combat_appliquer_redirection_cibles(move, cibles);
         cibles = combat_appliquer_reprise_volee(move, cibles, acteur);
+        _ctx_before_attack.move = move;
+        _ctx_before_attack.cibles = cibles;
+        // voir docs/14-effets.md — vol de palier et échec, avant les dégâts
+        effects_run_move(move, COMBAT_HOOK.BEFORE_ATTACK, _ctx_before_attack, acteur);
+        if (instance_exists(move) && variable_instance_exists(move, "move_id")) {
+            acteur.dernier_move_id = string(move.move_id);
+        }
+        if (_ctx_before_attack[$ "annule"] == true) {
+            if (combat_debug_active()) combat_debug_log("Capacité annulée", COMBAT_DBG_CAT_ACTION);
+            return;
+        }
 
         if (combat_move_is_terrain(move)) {
             if (combat_debug_active()) {
@@ -1077,6 +1116,7 @@ function apply_action_logic(_action) {
                 combat_debug_log("Capacité non offensive (stats / statuts)", COMBAT_DBG_CAT_ACTION);
             }
             combat_apply_non_offensif(move, acteur, cibles);
+            combat_move_poser_contre(move, acteur);
             handle_custom_move_effects(move, acteur, cibles);
             var _ctx_after_no = { action: _action, acteur: acteur, move: move, cibles: cibles };
             emit_combat_hook(COMBAT_HOOK.AFTER_ATTACK, acteur, _ctx_after_no);
@@ -1235,9 +1275,14 @@ function apply_action_logic(_action) {
             }
 
             var _av_oc = degats;
-            degats = combat_terrain_modifie_degats_ocean(acteur, cible, _move_eff, degats);
+            degats = combat_terrain_modifie_degats(acteur, cible, _move_eff, degats);
             if (degats != _av_oc) {
-                array_push(_etapes_an, "Terrain océan : " + string(_av_oc) + " → " + string(degats));
+                array_push(_etapes_an, "Terrain : " + string(_av_oc) + " → " + string(degats));
+            }
+
+            if (combat_statut_annule_degats(cible) && !combat_terrain_annule_immunites(cible)) {
+                if (degats != 0) array_push(_etapes_an, "Intouchable → 0");
+                degats = 0;
             }
 
             if (combat_debug_active()) {
@@ -1254,6 +1299,8 @@ function apply_action_logic(_action) {
             combat_acteur_apply_damage_vfx(cible, degats, combat_acteur_impact_hold_frames(acteur, _move_eff));
 
             combat_apply_vampirisme(move, acteur, degats);
+
+            if (cible.hp > 0) combat_appliquer_contre(cible, acteur, degats, move);
 
             combat_statut_recoil_attaque(acteur, degats);
 
@@ -1281,16 +1328,19 @@ function apply_action_logic(_action) {
                 };
                 emit_combat_hook(COMBAT_HOOK.ON_KO_DEALT, acteur, _ctx_ko);
                 effects_run_move(move, COMBAT_HOOK.ON_KO_DEALT, _ctx_ko, acteur);
+                progression_gain_ko(acteur, cible);
             }
 
             combat_apply_move_status_effects(move, acteur, cible);
             combat_apply_move_stat_effects(move, acteur, cible);
             combat_apply_move_dispel_one(move, acteur, cible);
+            if (cible.hp > 0) combat_forcage_appliquer(move, acteur, cible);
             combat_trigger_poser_apres_degats(move, acteur, cible);
             combat_combo_heroique_register_hit(acteur, _move_eff, cible);
         }
         
         combat_apply_move_self_effects(move, acteur);
+        combat_move_poser_contre(move, acteur);
         
         // --- EFFETS DE MOVES SPÉCIAUX ---
         handle_custom_move_effects(move, acteur, cibles);
@@ -1448,6 +1498,7 @@ function execute_switch_logic(_action) {
         emit_combat_hook(COMBAT_HOOK.ON_SWITCH, creature_out, _ctx_switch);
         emit_combat_hook(COMBAT_HOOK.ON_SWITCH, creature_in, _ctx_switch);
         combat_talent_environnement_marin_entree(creature_in);
+        combat_terrain_poser_pour(creature_in);
     }
 }
 
@@ -1557,5 +1608,16 @@ function update_actor_case(_acteur, _nouvelle_case) {
         }
     }
 
+    var _avant_case = variable_instance_exists(_acteur, "case_") ? _acteur.case_ : _nouvelle_case;
     _acteur.case_ = _nouvelle_case;
+    if (_nouvelle_case != _avant_case) {
+        // voir docs/14-effets.md — ON_MOVE (Vaudou)
+        emit_combat_hook(COMBAT_HOOK.ON_MOVE, _acteur, {
+            acteur: _acteur,
+            avant: _avant_case,
+            apres: _nouvelle_case,
+            delta: _nouvelle_case - _avant_case
+        });
+    }
+    combat_terrain_presence(_acteur);
 }

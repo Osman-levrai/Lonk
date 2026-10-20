@@ -272,6 +272,7 @@ function bouton_sous_souris(_mx, _my) {
 
 /// @description Boutons du menu — toujours au-dessus des panneaux HUD.
 dessiner_boutons_gui = function() {
+    if (variable_global_exists("aventure_horizon") && global.aventure_horizon) return;
     var _force = variable_instance_exists(id, "forcer_dessin_boutons") && forcer_dessin_boutons;
     if (!actif && !tjrs_visible && !_force) return;
 

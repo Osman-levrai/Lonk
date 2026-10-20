@@ -1,0 +1,759 @@
+{
+  "charge_duo": {
+    "nom": {
+      "fr": "Charge duo",
+      "eng": "Tackle",
+      "jap": ""
+    },
+    "description": {
+      "fr": "La créature charge",
+      "eng": "The creature tackle",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 40,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "double",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "charge_radius": {
+    "nom": {
+      "fr": "Charge zone",
+      "eng": "Tackle",
+      "jap": ""
+    },
+    "description": {
+      "fr": "La créature charge",
+      "eng": "The creature tackle",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 40,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "double_colle",
+    "radius": 1,
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": []
+  },
+  "vent_glacial": {
+    "nom": {
+      "fr": "Vent glacial",
+      "eng": "Icy Wind",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Un vent glacial frappe toute la zone",
+      "eng": "An icy wind hits the whole area",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 40,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "zone",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": []
+  },
+  "Intimidationn": {
+    "nom": {
+      "fr": "Test Ensorcele",
+      "eng": "Test Ensorcele",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Réduit la vitesse et peut brûler la cible.",
+      "eng": "Lowers speed and may burn the target.",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [
+      {
+        "statut": "ensorcele",
+        "chance": 1,
+        "tours": 3
+      }
+    ],
+    "effets_self_stats": [],
+    "effets_self_statuts": []
+  },
+  "foudre_vive": {
+    "nom": {
+      "fr": "Foudre vive",
+      "eng": "Swift Lightning",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Frappe électrique rapide. Augmente la vitesse de l'utilisateur et provoque la cible.",
+      "eng": "A swift electric strike. Boosts user's speed and taunts the target.",
+      "jap": ""
+    },
+    "type": "ZODIAQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 15,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "effets_self_stats": [
+      {
+        "stat": "vitesse",
+        "delta": 1,
+        "chance": 1
+      }
+    ],
+    "effets_statuts": [
+      {
+        "statut": "taunt",
+        "chance": 1,
+        "tours": 2
+      }
+    ],
+    "effets_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": []
+  },
+  "jugement_celeste": {
+    "nom": {
+      "fr": "Jugement céleste",
+      "eng": "Celestial Judgment",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Un jugement divin frappe la cible. Elle sera provoquée au prochain tour.",
+      "eng": "A divine judgment strikes the target. They will be taunted next turn.",
+      "jap": ""
+    },
+    "type": "ZODIAQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 30,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_statuts": [
+      {
+        "statut": "taunt_pending",
+        "chance": 1,
+        "tours": 1
+      }
+    ],
+    "effets_stats": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": []
+  },
+  "ambroisie": {
+    "nom": {
+      "fr": "Ambroisie",
+      "eng": "Ambrosia",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Une vague céleste sur une ligne. Augmente toutes les stats de l'utilisateur au prochain tour.",
+      "eng": "A celestial wave along a line. Boosts all of the user's stats next turn.",
+      "jap": ""
+    },
+    "type": "CELESTE",
+    "categorie": "SPECIAL",
+    "attaque": 30,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "zone",
+    "effets_self_statuts": [],
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [
+      {
+        "stat": "attaque",
+        "delta": 5,
+        "chance": 1
+      }
+    ],
+    "effets_triggers": []
+  },
+  "Test Reckless": {
+    "nom": {
+      "fr": "test reckless",
+      "eng": "test reckless",
+      "jap": ""
+    },
+    "description": {
+      "fr": "test reckless",
+      "eng": "test reckless",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "radius": 1,
+    "effets_stats": [],
+    "effets_statuts": [
+      {
+        "statut": "reckless",
+        "chance": 1,
+        "tours": 3
+      },
+      {
+        "statut": "brulure",
+        "chance": 1,
+        "tours": 3
+      }
+    ],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": []
+  },
+  "deferlement_chaotique": {
+    "nom": {
+      "fr": "Déferlement chaotique",
+      "eng": "Chaotic Surge",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Vague chaotique (puissance 30 dans l'antre du chaos).",
+      "eng": "Chaotic wave (power 30 inside the Chaos Lair).",
+      "jap": ""
+    },
+    "type": "CHAOS",
+    "categorie": "SPECIAL",
+    "attaque": 20,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "effect_id": "deferlement_chaotique",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": []
+  },
+  "antre_chaos": {
+    "nom": {
+      "fr": "Antre du chaos",
+      "eng": "Chaos Lair",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Pose un antre du chaos (1×1). Inverse attaque/défense physiques et spéciales sur la zone.",
+      "eng": "Places a 1×1 Chaos Lair. Swaps physical and special attack/defense on the zone.",
+      "jap": ""
+    },
+    "type": "CHAOS",
+    "categorie": "TERRAIN",
+    "attaque": 0,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "terrain": {
+      "id": "antre_chaos",
+      "w": 1,
+      "h": 1,
+      "tours": 4
+    },
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": []
+  },
+  "antre_chaos_large": {
+    "nom": {
+      "fr": "Antre du chaos (large)",
+      "eng": "Chaos Lair (wide)",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Pose un antre du chaos 2×1 sur la colonne visée.",
+      "eng": "Places a 2×1 Chaos Lair on the targeted column.",
+      "jap": ""
+    },
+    "type": "CHAOS",
+    "categorie": "TERRAIN",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "terrain": {
+      "id": "antre_chaos",
+      "w": 2,
+      "h": 1,
+      "tours": 4
+    },
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": []
+  },
+  "griffe_vampirique": {
+    "nom": {
+      "fr": "Griffe vampirique",
+      "eng": "Vampiric Claw",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Griffe qui restaure 50 % des dégâts infligés.",
+      "eng": "Claw that restores 50% of damage dealt.",
+      "jap": ""
+    },
+    "type": "ZODIAQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 25,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "vampirisme_pct": 0.5,
+    "effets_stats": [
+      {
+        "stat": "attaque",
+        "delta": 1,
+        "chance": 1
+      }
+    ],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": []
+  },
+  "souffle_contagieux": {
+    "nom": {
+      "fr": "Souffle contagieux",
+      "eng": "Contagious Breath",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Souffle maudit qui empoisonne la cible.",
+      "eng": "Cursed breath that poisons the target.",
+      "jap": ""
+    },
+    "type": "ENFER",
+    "categorie": "SPECIAL",
+    "attaque": 18,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "effets_statuts": [
+      {
+        "statut": "empoisonne",
+        "chance": 1,
+        "tours": 3
+      }
+    ],
+    "effets_stats": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": []
+  },
+  "purification": {
+    "nom": {
+      "fr": "Purification",
+      "eng": "Purification",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Chance de dissipier tous les statuts de la cible.",
+      "eng": "Chance to dispel all statuses on the target.",
+      "jap": ""
+    },
+    "type": "CELESTE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_dispel": {
+      "chance": 0.5
+    },
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": []
+  },
+  "test antre du chaaos": {
+    "nom": {
+      "fr": "test antre du chaaos",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "test antre du chaaos",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "CHAOS",
+    "categorie": "TERRAIN",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "terrain": {
+      "id": "antre_chaos",
+      "w": 3,
+      "h": 3,
+      "tours": 3
+    }
+  },
+  "trident": {
+    "nom": {
+      "fr": "Trident",
+      "eng": "Trident",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Enfonce un trident. Tant qu'il est planté, réactiver flinch la cible (priorité +5).",
+      "eng": "Embeds a trident. While embedded, reusing flinches the target (priority +5).",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 20,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "effets_statuts": [
+      {
+        "statut": "trident_enfonce",
+        "chance": 1,
+        "tours": -1
+      }
+    ],
+    "effets_triggers": [
+      {
+        "chance": 1,
+        "portee": "global_unique_par_lanceur",
+        "limite": 1,
+        "activation": {
+          "flinch": true,
+          "annule_degats": true,
+          "priorite_bonus": 5,
+          "consomme": false
+        }
+      }
+    ],
+    "effets_stats": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": []
+  },
+  "redirection": {
+    "nom": {
+      "fr": "Redirection",
+      "eng": "Redirection",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Renvoie les attaques ciblant le lanceur ce tour vers l'allié choisi.",
+      "eng": "Redirects attacks targeting the user this turn to the chosen ally.",
+      "jap": ""
+    },
+    "type": "ARCANE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 3,
+    "priorite": 1,
+    "range": "solo",
+    "effect_id": "redirection_poseidon",
+    "effets_stats": [],
+    "effets_statuts": [
+      {
+        "statut": "taunt",
+        "tours": 1,
+        "chance": 1
+      }
+    ],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": []
+  },
+  "combo_heroique": {
+    "nom": {
+      "fr": "Combo héroïque",
+      "eng": "Heroic Combo",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Frappe un adversaire. +10 % de dégâts à chaque réutilisation sur la même cible (cumulable).",
+      "eng": "Strikes one foe. +10% damage each time it hits the same target again (stacking).",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 10,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "effect_id": "combo_heroique",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": []
+  },
+  "inversement_heroique": {
+    "nom": {
+      "fr": "Inversement héroïque",
+      "eng": "Heroic Reversal",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Inverse le sens des déplacements des adversaires (2 tours).",
+      "eng": "Reverses enemy movement direction (2 turns).",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 5,
+    "priorite": 3,
+    "range": "solo",
+    "effect_id": "inversement_heroique",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": []
+  },
+  "reprise_de_volee": {
+    "nom": {
+      "fr": "Reprise de volée",
+      "eng": "Rallying Return",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Priorité +3. Se prépare à renvoyer la première attaque spéciale reçue vers l'attaquant.",
+      "eng": "Priority +3. Prepares to reflect the first special attack received back at the attacker.",
+      "jap": ""
+    },
+    "type": "HEROIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 5,
+    "priorite": 3,
+    "range": "solo",
+    "effect_id": "reprise_de_volee",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [
+      {
+        "statut": "reprise_volee",
+        "tours": 1,
+        "chance": 1
+      }
+    ],
+    "effets_triggers": []
+  },
+  "CanonHydro": {
+    "nom": {
+      "fr": "CanonHydro",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Gros canon d'eau ",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "OCEAN",
+    "categorie": "PHYSIQUE",
+    "attaque": 40,
+    "pp_max": 3,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": []
+  },
+  "Drainage_Stellaire": {
+    "nom": {
+      "fr": "Drainage_Stellaire",
+      "eng": "Stellar Drain",
+      "jap": ""
+    },
+    "description": {
+      "fr": "La créature utilise sa magie cosmique pour drainer la vie de son adversaire",
+      "eng": "The creature channels cosmic magic to drain the life force from its opponent.",
+      "jap": ""
+    },
+    "type": "ZODIAQUE",
+    "categorie": "SPECIAL",
+    "attaque": 25,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "vampirisme_pct": 33
+  },
+  "Provoc tellurique": {
+    "nom": {
+      "fr": "Provoc tellurique",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "L'utilisateur provoc ses adversaires.",
+      "eng": "The user taunts their opponents.",
+      "jap": ""
+    },
+    "type": "TELLURIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 8,
+    "priorite": 1,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [
+      {
+        "statut": "taunt",
+        "tours": 2,
+        "chance": 1
+      }
+    ],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "Chatiment Divin": {
+    "nom": {
+      "fr": "Chatiment Divin",
+      "eng": "Divine Punishment",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "CELESTE",
+    "categorie": "SPECIAL",
+    "attaque": 25,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [
+      {
+        "statut": "empoisonne",
+        "tours": 3,
+        "chance": 1
+      }
+    ],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "Morsure des sables": {
+    "nom": {
+      "fr": "Morsure des sables",
+      "eng": "Sand's bite",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "TELLURIQUE",
+    "categorie": "PHYSIQUE",
+    "attaque": 20,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "vampirisme_pct": 33
+  },
+  "taunt_brasier": {
+    "nom": {
+      "fr": "taunt_brasier",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "BRASIER",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 5,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [
+      {
+        "statut": "taunt",
+        "tours": 2,
+        "chance": 1
+      }
+    ],
+    "effets_triggers": [],
+    "effets": []
+  },
+  "Brise des sables": {
+    "nom": {
+      "fr": "Brise des sables",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "type": "TELLURIQUE",
+    "categorie": "NON_OFFENSIF",
+    "attaque": 0,
+    "pp_max": 10,
+    "priorite": 0,
+    "range": "solo",
+    "effets_stats": [],
+    "effets_statuts": [],
+    "effets_self_stats": [],
+    "effets_self_statuts": [],
+    "effets_triggers": [],
+    "effets": [],
+    "terrain": {
+      "id": "Désert",
+      "w": 3,
+      "h": 3,
+      "tours": 3
+    }
+  }
+}

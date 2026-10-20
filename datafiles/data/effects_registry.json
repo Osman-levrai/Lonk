@@ -59,6 +59,14 @@
     "LEAVE_TERRAIN": {
       "label": "En quittant un terrain",
       "porteur": "le porteur"
+    },
+    "ON_BOOST": {
+      "label": "Quand un palier lui est appliqué",
+      "porteur": "la créature qui reçoit le palier"
+    },
+    "ON_MOVE": {
+      "label": "Quand elle se déplace",
+      "porteur": "la créature qui change de case"
     }
   },
   "qui": {
@@ -104,6 +112,9 @@
     },
     "dresseur_ennemi": {
       "label": "le dresseur ennemi"
+    },
+    "en_face": {
+      "label": "la créature en face"
     }
   },
   "conditions": {
@@ -320,6 +331,11 @@
           "requis": true
         }
       }
+    },
+    "coup_precedent": {
+      "label": "Même coup que le précédent",
+      "phrase": "le coup précédent est le même",
+      "params": {}
     }
   },
   "actions": {
@@ -461,6 +477,75 @@
           "requis": true
         }
       }
+    },
+    "multiplier_boost": {
+      "label": "Multiplie un palier reçu",
+      "phrase": "×{valeur} les paliers {signe} ({stat})",
+      "contexte": true,
+      "params": {
+        "valeur": {
+          "type": "number",
+          "defaut": 2,
+          "requis": true
+        },
+        "signe": {
+          "type": "enum",
+          "defaut": "positif",
+          "options": [
+            { "v": "positif", "l": "positifs seulement" },
+            { "v": "negatif", "l": "malus seulement" },
+            { "v": "tous", "l": "boosts et malus" }
+          ]
+        },
+        "stat": {
+          "type": "stat_toute",
+          "defaut": "toutes"
+        }
+      }
+    },
+    "soin_sur_degats": {
+      "label": "Soin selon les dégâts infligés",
+      "phrase": "se soigne de {pct}% des dégâts infligés",
+      "contexte": true,
+      "params": {
+        "pct": {
+          "type": "number",
+          "defaut": 30,
+          "requis": true
+        }
+      }
+    },
+    "annuler_coup": {
+      "label": "Le coup échoue",
+      "phrase": "le coup échoue",
+      "contexte": true,
+      "params": {}
+    },
+    "voler_boost": {
+      "label": "Voler un palier positif",
+      "phrase": "vole {stat}",
+      "params": {
+        "stat": {
+          "type": "stat_vol",
+          "defaut": "plus_haut",
+          "requis": true
+        }
+      }
+    },
+    "retirer_malus": {
+      "label": "Retirer les malus",
+      "phrase": "perd ses malus",
+      "params": {}
+    },
+    "retirer_tous_statuts": {
+      "label": "Retirer tous les statuts",
+      "phrase": "perd ses statuts",
+      "params": {}
+    },
+    "meme_deplacement": {
+      "label": "Même déplacement",
+      "phrase": "reproduit le déplacement",
+      "params": {}
     }
   },
   "stats": [

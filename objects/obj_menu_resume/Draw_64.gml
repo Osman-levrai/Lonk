@@ -1,3 +1,4 @@
+aventure_gui_ortho();
 if (!actif) exit;
 if (creature_ref == noone) exit;
 

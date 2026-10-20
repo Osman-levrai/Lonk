@@ -1,0 +1,10 @@
+Le terrain du test aventure est la room GameMaker `test`.
+
+Ouvre-la dans l'éditeur de room. Pose tes tuiles et tes sprites.
+Le jeu ne lit pas test.tmx pour cette room.
+
+obj_colision : bloque.
+Calque nommé solide : ses tuiles et ses sprites bloquent.
+obj_av_spawn : le départ. L'origine de l'instance.
+
+Stop, puis Play, après un changement.

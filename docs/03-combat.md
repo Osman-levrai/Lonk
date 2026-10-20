@@ -70,7 +70,11 @@ Chaque entrée de file ressemble à :
 | `deplacement` | +2 |
 | `capacite` | `move.priorite` (+ triggers) |
 
-Les capacités restent en **−5…+5** dans les données ; le switch est volontairement au-dessus de cette échelle.
+Les capacités restent en **−5…+5** dans les données ; le switch est volontairement au-dessus de cette échelle. **+5** est la priorité pleine d'un coup : Festin clos est à +5, donc l'abri (Intouchable, jusqu'à la fin du tour) est posé avant les attaques. Sa portée est `soi` : le coup part sur l'utilisateur, sans écran de visée. Il échoue si le coup précédent était déjà celui-ci.
+
+**Provocation** (`taunt`) : tant que le statut tient, chaque attaque physique ou spéciale du camp adverse cible ce combattant (`combat_appliquer_taunt_cibles` regarde l'attaquant, pas seulement la cible déjà visée). Provoc tellurique pose le statut sur l'utilisateur (portée `soi`, priorité 1). Un seul provocateur par camp.
+
+**Brise des sables** : catégorie `TERRAIN`. Le bloc `terrain` (Désert, 3×3, 3 tours) n'est posé que dans ce cas. Une capacité `NON_OFFENSIF` qui porte seulement ce bloc ne pose rien. La fiche du coup affiche la description et ces effets — [14-effets.md](14-effets.md).
 
 **Planification jeu** : mode **statique** (séquence par camp) puis **une** résolution `resolve_turn` — voir [11-vision-roadmap.md](11-vision-roadmap.md).
 
@@ -106,6 +110,7 @@ Les colonnes G et D de chaque camp restent vides au départ. Un déplacement peu
 À l'écran, les six colonnes sont à 8 %, 21 %, 34 %, 66 %, 79 % et 92 % de la largeur, et les trois lignes à 25 %, 50 % et 75 % de la hauteur (`combat_terrain_frac_x` / `combat_terrain_frac_y`). Le test aventure pose les mêmes cases dans la room, joueur à gauche et ennemi à droite, sous une vue 1366×768 centrée sur le terrain. Un zoom qui cadre une case en 1vs1 cadre donc le même point de l'écran.
 
 - Cases numérotées ; poids pour poussée
+- `forcage` sur un coup (`push` / `pull`, nombre de cases) déplace la cible après le coup, si la case est libre — [14-effets.md](14-effets.md). Exemple : `bousculade`.
 - Statuts : entrave, `mouvement_inverse` (déplacement inversé — `scr_move_effects` / `combat_deplacement_case_effective`)
 - Talent terrain : placement via `obj_menu_ciblage` mode `terrain_place` (fix input : `input_attente_relachement`, bloquer souris si direction clavier tenue)
 
@@ -118,6 +123,8 @@ Les colonnes G et D de chaque camp restent vides au départ. Un déplacement peu
 ## Capacités non offensives
 
 `categorie` NON_OFFENSIF : buffs, statuts, terrain — souvent `combat_apply_non_offensif` puis `handle_custom_move_effects` pour `effect_id`.
+
+`contre` sur un coup pose Contre sur le lanceur (part des dégâts, physique / spécial / les deux, durée). La priorité se règle avec `priorite`. Exemple : `parade` (priorité +3, 100 %, les deux, 1 tour). Le statut `contre` déjà posé par un autre coup, comme Riposte, continue de tout renvoyer.
 
 ## Moves documentés (Lockpin / héroïque)
 
@@ -211,6 +218,8 @@ En **planification**, si aucune touche, aucun clic et la souris ne bouge pas pen
 | `defile` | Défilement | **1,55** | Travelling du bord gauche du terrain vers le bord droit (~8 s), légère vague verticale. |
 | `mob` | Gros plan aléatoire | **1,88** | Un combattant vivant, **n'importe quel camp**. La case vient de `get_tous_acteurs` (pas du champ `case_` de l'instance). Tant que les deux camps ont un vivant, le camp **alterne** ; le premier plan cadre l'autre camp que la créature qui choisit. Dans le camp, une personne au hasard, pas deux fois de suite s'il y en a une autre. Petit balancement (~3,8 s). |
 | `tour` | Tour du terrain | **1,16** | Ellipse lente autour du centre (~9 s), vue plus globale. |
+
+Sur le combat d'aventure (horizon), les mêmes trois plans et les mêmes zooms de coup ou d'analyse sont demandés. Le regard 3D suit `cam_x` / `cam_y` dès le zoom 1, et il n'est pas ramené au centre de la carte : ce bornage figeait le travelling. `combat_cam_zoom_scene` garde 85 % de l'écart au-dessus de 1, parce que la perspective grossit déjà le premier plan. Le défilement traverse les deux camps en remontant vers l'horizon. Le gros plan regarde un peu au-delà de la créature. Le tour est une ellipse plus courte, pour garder le ciel dans le cadre. Un léger déplacement de souris ne coupe pas ces plans : la perspective faisait bouger le curseur GUI tout seul. Les tests rapide et libre gardent les chiffres du tableau, et leur vue reste bornée à la carte.
 
 ## Fichiers à modifier selon le besoin
 

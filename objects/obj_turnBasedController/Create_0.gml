@@ -42,6 +42,7 @@ combat.combat_sync_nb_actives();
 // Les acteurs TB sont dessinés en GUI — masqués dans la room
 combat_prepare_acteurs_tb(_setup);
 combat_sync_acteurs_terrain();
+combat_terrain_poser_entrees();
 combat.init_sequence();
 
 // --- Initialisation visuelle (flip sprites pour le terrain GUI) ---

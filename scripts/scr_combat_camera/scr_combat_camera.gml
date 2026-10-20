@@ -20,6 +20,15 @@ function combat_cam_acteur_pos(_acteur) {
     var _p = get_pos_terrain_case(_acteur.case_, _slot, _gw, _gh);
     var _ox = variable_instance_exists(_acteur, "x_offset") ? _acteur.x_offset : 0;
     var _oy = variable_instance_exists(_acteur, "y_offset") ? _acteur.y_offset : 0;
+    if (aventure_combat_sur_place() && variable_global_exists("aventure_horizon") && global.aventure_horizon) {
+        return { x: _p.x + _ox, y: _p.y + _oy };
+    }
+    if (aventure_combat_sur_place() && instance_exists(obj_turnBasedController)) {
+        var _z = obj_turnBasedController.cam_zoom;
+        if (_z < 0.05) _z = 1;
+        _ox *= _z;
+        _oy *= _z;
+    }
     return { x: _p.x + _ox, y: _p.y + _oy };
 }
 
@@ -33,6 +42,14 @@ function combat_cam_is_active(_ctrl = undefined) {
 /// @description Transforme une position terrain → écran (pan + zoom autour du focus).
 /// Rapide, libre et aventure lisent le même cam_x / cam_y / cam_zoom.
 function combat_cam_transform_pos(_wx, _wy) {
+    if (aventure_combat_sur_place() && variable_global_exists("aventure_horizon") && global.aventure_horizon) {
+        var _sol = aventure_plan_monde(_wx, _wy);
+        var _ecran = aventure_monde_gui(_sol.x, _sol.y);
+        var _s = 1;
+        if (variable_struct_exists(_ecran, "scale")) _s = _ecran.scale;
+        return { x: _ecran.x, y: _ecran.y, scale: _s };
+    }
+    if (aventure_combat_sur_place()) return { x: _wx, y: _wy, scale: 1 };
     var _ctrl = obj_turnBasedController;
     if (!instance_exists(_ctrl) || !combat_cam_is_active(_ctrl)) {
         return { x: _wx, y: _wy, scale: 1 };
@@ -46,11 +63,20 @@ function combat_cam_transform_pos(_wx, _wy) {
     };
 }
 
+/// @description Même projection, à partir du struct renvoyé par get_pos_terrain_case.
+function combat_cam_transform_pos_struct(_pos) {
+    var _t = combat_cam_transform_pos(_pos.x, _pos.y);
+    if (!variable_struct_exists(_t, "scale")) _t.scale = 1;
+    return _t;
+}
+
 /// @description Vue monde qui reproduit ce zoom. _base est le plan zoom 1 : coin haut-gauche, largeur, hauteur.
-/// À zoom 1 la vue reste ce cadre. Au-dessus, elle se resserre sur cam_x / cam_y, comme le HUD des autres tests.
+/// Hors horizon, à zoom 1 la vue reste ce cadre. Livre ouvert, le regard suit cam_x / cam_y même à zoom 1.
 function combat_cam_vue_monde(_base) {
     var _ctrl = obj_turnBasedController;
-    if (!instance_exists(_ctrl) || !combat_cam_is_active(_ctrl)) {
+    // Horizon : le regard suit cam_x / cam_y même à zoom 1. Sinon le défilement ne part qu'après le zoom.
+    var _horizon = aventure_popup_ouverture() >= 0.02;
+    if (!instance_exists(_ctrl) || (!_horizon && !combat_cam_is_active(_ctrl))) {
         return { x: _base.x, y: _base.y, w: _base.w, h: _base.h };
     }
     var _zoom = _ctrl.cam_zoom;
@@ -116,10 +142,18 @@ function combat_cam_idle_autorise(_ctrl) {
 function combat_cam_joueur_actif(_ctrl) {
     var _mx = device_mouse_x_to_gui(0);
     var _my = device_mouse_y_to_gui(0);
-    var _moved = point_distance(_mx, _my, _ctrl.cam_mouse_x, _ctrl.cam_mouse_y) > 6;
+    // La perspective fait dériver la souris GUI : ça remettait le repos à zéro à chaque image.
+    var _horizon = aventure_popup_ouverture() >= 0.02;
+    if (!_horizon) {
+        var _moved = point_distance(_mx, _my, _ctrl.cam_mouse_x, _ctrl.cam_mouse_y) > 6;
+        if (_moved) {
+            _ctrl.cam_mouse_x = _mx;
+            _ctrl.cam_mouse_y = _my;
+            return true;
+        }
+    }
     _ctrl.cam_mouse_x = _mx;
     _ctrl.cam_mouse_y = _my;
-    if (_moved) return true;
     if (mouse_check_button(mb_left) || mouse_check_button(mb_right)) return true;
     if (keyboard_check(vk_anykey)) return true;
     return false;
@@ -237,21 +271,45 @@ function combat_cam_idle_appliquer(_ctrl) {
     var _u = 0;
     if (_ctrl.cam_idle_hold > 0) _u = clamp(_ctrl.cam_idle_t / _ctrl.cam_idle_hold, 0, 1);
 
+    var _horizon = variable_global_exists("aventure_horizon") && global.aventure_horizon;
     if (_ctrl.cam_idle_mode == "mob") {
         var _w = current_time / 1000;
-        _ctrl.cam_tx = _ctrl.cam_idle_bx + sin(_w * 0.55) * 10;
-        _ctrl.cam_ty = _ctrl.cam_idle_by + cos(_w * 0.4) * 6;
+        if (_horizon) {
+            _ctrl.cam_tx = _ctrl.cam_idle_bx + sin(_w * 0.55) * 8;
+            _ctrl.cam_ty = _ctrl.cam_idle_by - _gh * 0.05 + cos(_w * 0.4) * 5;
+        } else {
+            _ctrl.cam_tx = _ctrl.cam_idle_bx + sin(_w * 0.55) * 10;
+            _ctrl.cam_ty = _ctrl.cam_idle_by + cos(_w * 0.4) * 6;
+        }
         _ctrl.cam_tz = 1.88;
     } else if (_ctrl.cam_idle_mode == "tour") {
         var _ang = _u * pi * 2;
-        _ctrl.cam_tx = _gw * 0.5 + cos(_ang) * (_gw * 0.22);
-        _ctrl.cam_ty = _gh * 0.5 + sin(_ang) * (_gh * 0.12);
+        if (_horizon) {
+            _ctrl.cam_tx = _gw * 0.5 + cos(_ang) * (_gw * 0.14);
+            _ctrl.cam_ty = _gh * 0.46 + sin(_ang) * (_gh * 0.06);
+        } else {
+            _ctrl.cam_tx = _gw * 0.5 + cos(_ang) * (_gw * 0.22);
+            _ctrl.cam_ty = _gh * 0.5 + sin(_ang) * (_gh * 0.12);
+        }
         _ctrl.cam_tz = 1.16;
     } else {
-        _ctrl.cam_tx = lerp(_gw * 0.12, _gw * 0.88, _u);
-        _ctrl.cam_ty = _gh * 0.48 + sin(_u * pi * 2) * (_gh * 0.06);
+        if (_horizon) {
+            _ctrl.cam_tx = lerp(_gw * 0.30, _gw * 0.70, _u);
+            _ctrl.cam_ty = lerp(_gh * 0.64, _gh * 0.40, _u);
+        } else {
+            _ctrl.cam_tx = lerp(_gw * 0.12, _gw * 0.88, _u);
+            _ctrl.cam_ty = _gh * 0.48 + sin(_u * pi * 2) * (_gh * 0.06);
+        }
         _ctrl.cam_tz = 1.55;
     }
+}
+
+/// @description En horizon, la perspective grossit déjà le premier plan. On garde 85 % de l'écart au-dessus de 1.
+function combat_cam_zoom_scene(_z) {
+    var _horizon = aventure_popup_ouverture() >= 0.02;
+    if (!_horizon && !(variable_global_exists("aventure_horizon") && global.aventure_horizon)) return _z;
+    if (_z <= 1.02) return 1;
+    return 1 + (_z - 1) * 0.85;
 }
 
 /// @description Vue large (déplacement, ou retour neutre).
@@ -324,8 +382,9 @@ function combat_cam_update(_ctrl) {
         _spd = 0.10 * global.animation_speed;
         _zspd = 0.055 * global.animation_speed;
     } else if (_ctrl.cam_idle_on) {
-        _spd = 0.03 * global.animation_speed;
-        _zspd = 0.035 * global.animation_speed;
+        var _horizon_idle = variable_global_exists("aventure_horizon") && global.aventure_horizon;
+        _spd = (_horizon_idle ? 0.12 : 0.03) * global.animation_speed;
+        _zspd = (_horizon_idle ? 0.10 : 0.035) * global.animation_speed;
     } else if (combat_analyse_ouverte()) {
         _spd = 0.12 * global.animation_speed;
         _zspd = 0.09 * global.animation_speed;
@@ -335,7 +394,7 @@ function combat_cam_update(_ctrl) {
     }
     _ctrl.cam_x = lerp(_ctrl.cam_x, _ctrl.cam_tx, _spd);
     _ctrl.cam_y = lerp(_ctrl.cam_y, _ctrl.cam_ty, _spd);
-    _ctrl.cam_zoom = lerp(_ctrl.cam_zoom, _ctrl.cam_tz, _zspd);
+    _ctrl.cam_zoom = lerp(_ctrl.cam_zoom, combat_cam_zoom_scene(_ctrl.cam_tz), _zspd);
 }
 
 /// @description Retour progressif à la vue d'ensemble.

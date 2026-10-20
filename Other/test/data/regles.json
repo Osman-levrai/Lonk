@@ -1,0 +1,57 @@
+{
+  "priorites_actions": {
+    "switch": 6,
+    "capture": 4,
+    "deplacement": 2
+  },
+  "equipe": {
+    "min": 1,
+    "max": 6
+  },
+  "lien": {
+    "depart": 1,
+    "max": 3,
+    "regen_par_tour": 1,
+    "cout_attaque": 1,
+    "cout_deplacement": 1,
+    "cout_read": 1,
+    "cout_switch": 1,
+    "switch_gratuit_apres_ko": true,
+    "cout_ordre": 1,
+    "cout_capture": 3,
+    "gains": {
+      "lecture_reussie": 1,
+      "ruee_reussie": 0.5,
+      "interposition": 1,
+      "doctrine_percee": "plein"
+    },
+    "pertes": {
+      "lecture_ratee": 1,
+      "ko_allie": 1,
+      "dresseur_touche": 1,
+      "dresseur_touche_actif": false
+    }
+  },
+  "lecture": {
+    "par_tour": 1,
+    "points_potentiels": 2,
+    "desoriente_mult": 1.5,
+    "fidelite_min": 0.9
+  },
+  "ruee": {
+    "max_par_tour": 1
+  },
+  "talents": {
+    "proc_par_hook_par_tour": 1,
+    "chaine_max": 2
+  },
+  "formule": {
+    "diviseur": 3,
+    "stab": 1.2,
+    "multi_decay": 0.5,
+    "expr": {
+      "PHYSIQUE": "(lanceur.attaque * puissance * lanceur.zone.attaque * affinite) / (diviseur * receveur.defense * receveur.zone.defense)",
+      "SPECIAL": "(lanceur.attaque_spe * puissance * lanceur.zone.attaque_spe * affinite) / (diviseur * receveur.defense_spe * receveur.zone.defense_spe)"
+    }
+  }
+}

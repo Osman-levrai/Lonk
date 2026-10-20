@@ -1,0 +1,279 @@
+{
+  "antre_chaos": {
+    "nom": {
+      "fr": "Antre du chaos",
+      "eng": "Chaos Lair",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Inverse attaque ↔ attaque spéciale et défense ↔ défense spéciale pour les combattants sur la zone.",
+      "eng": "Swaps physical and special attack and defense for fighters on the zone.",
+      "jap": ""
+    },
+    "effet": "swap_atk_def",
+    "fill_color": [
+      72,
+      28,
+      96
+    ],
+    "border_color": [
+      220,
+      120,
+      255
+    ],
+    "alpha": 0.42,
+    "sprite": ""
+  },
+  "ocean": {
+    "nom": {
+      "fr": "Océan",
+      "eng": "Ocean",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Réduit de 20 % les attaques dont le type est affaibli par Océan si l'attaquant ou la cible est sur la zone.",
+      "eng": "Reduces by 20% attacks whose type is weak to Ocean when attacker or target is on the zone.",
+      "jap": ""
+    },
+    "effet": "ocean_resist",
+    "resist_reduction": 0.2,
+    "fill_color": [
+      30,
+      80,
+      160
+    ],
+    "border_color": [
+      100,
+      180,
+      255
+    ],
+    "alpha": 0.38,
+    "sprite": ""
+  },
+  "environnement_marin": {
+    "nom": {
+      "fr": "Environnement marin",
+      "eng": "Marine Environment",
+      "jap": ""
+    },
+    "description": {
+      "fr": "Zone océanique posée par Poséidon. Mêmes effets que l'océan.",
+      "eng": "Oceanic zone placed by Poseidon. Same effects as Ocean.",
+      "jap": ""
+    },
+    "effet": "ocean_resist",
+    "resist_reduction": 0.2,
+    "fill_color": [
+      20,
+      70,
+      140
+    ],
+    "border_color": [
+      80,
+      160,
+      240
+    ],
+    "alpha": 0.4,
+    "sprite": ""
+  },
+  "Désert": {
+    "nom": {
+      "fr": "Désert",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effet": "swap_atk_def",
+    "fill_color": [
+      204,
+      160,
+      6
+    ],
+    "border_color": [
+      220,
+      120,
+      255
+    ],
+    "alpha": 0.42,
+    "sprite": ""
+  },
+  "Foret": {
+    "nom": {
+      "fr": "Foret",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effet": "swap_atk_def",
+    "fill_color": [
+      44,
+      135,
+      33
+    ],
+    "border_color": [
+      220,
+      120,
+      255
+    ],
+    "alpha": 0.42,
+    "sprite": ""
+  },
+  "Zone Maudite": {
+    "nom": {
+      "fr": "Zone Maudite",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effet": "swap_atk_def",
+    "fill_color": [
+      0,
+      0,
+      0
+    ],
+    "border_color": [
+      255,
+      255,
+      255
+    ],
+    "alpha": 0.42,
+    "sprite": ""
+  },
+  "Fosse de l'Hydre": {
+    "nom": {
+      "fr": "Fosse de l'Hydre",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effet": "swap_atk_def",
+    "fill_color": [
+      199,
+      22,
+      197
+    ],
+    "border_color": [
+      220,
+      120,
+      255
+    ],
+    "alpha": 0.42,
+    "sprite": ""
+  },
+  "Miasme Infernal": {
+    "nom": {
+      "fr": "Miasme Infernal",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effet": "swap_atk_def",
+    "fill_color": [
+      156,
+      14,
+      29
+    ],
+    "border_color": [
+      220,
+      120,
+      255
+    ],
+    "alpha": 0.42,
+    "sprite": ""
+  },
+  "Antre du Chaos": {
+    "nom": {
+      "fr": "Antre du Chaos",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effet": "swap_atk_def",
+    "fill_color": [
+      83,
+      45,
+      102
+    ],
+    "border_color": [
+      220,
+      120,
+      255
+    ],
+    "alpha": 0.42,
+    "sprite": ""
+  },
+  "Belialuin": {
+    "nom": {
+      "fr": "Belialuin",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effet": "swap_atk_def",
+    "fill_color": [
+      56,
+      0,
+      230
+    ],
+    "border_color": [
+      220,
+      120,
+      255
+    ],
+    "alpha": 0.42,
+    "sprite": ""
+  },
+  "Cité de Lave": {
+    "nom": {
+      "fr": "Cité de Lave",
+      "eng": "",
+      "jap": ""
+    },
+    "description": {
+      "fr": "",
+      "eng": "",
+      "jap": ""
+    },
+    "effet": "swap_atk_def",
+    "fill_color": [
+      232,
+      48,
+      12
+    ],
+    "border_color": [
+      220,
+      120,
+      255
+    ],
+    "alpha": 0.42,
+    "sprite": ""
+  }
+}
